@@ -67,9 +67,9 @@ test("scene feedback rates the long versions and remembers which version was wat
   assert.equal((await sceneFeedback(req({ scene: "k05", version: "de-long", ratings: { "de-long": 4 }, watched: ["de-long", "en-long", "it-long"] }), env, {})).status, 202);
   assert.equal(DB.rows[2].watched, "de-long,en-long");
 });
-test("scene feedback takes the four B2–C1 films and still refuses unknown scenes", async () => {
+test("scene feedback takes the B2–C1 films and still refuses unknown scenes", async () => {
   const DB = fakeDB(), env = { DB };
-  for (const scene of ["k99", "k97", "k439", "k482"]) assert.equal((await sceneFeedback(req({ scene, version: "de-long", ratings: { "de-long": 5 } }), env, {})).status, 202);
-  assert.deepEqual(DB.rows.map((r) => r.scene), ["k99", "k97", "k439", "k482"]);
+  for (const scene of ["k99", "k97", "k439", "k482", "k89", "k90", "k91"]) assert.equal((await sceneFeedback(req({ scene, version: "de-long", ratings: { "de-long": 5 } }), env, {})).status, 202);
+  assert.deepEqual(DB.rows.map((r) => r.scene), ["k99", "k97", "k439", "k482", "k89", "k90", "k91"]);
   assert.equal((await sceneFeedback(req({ scene: "k98", ratings: { "de-long": 5 } }), env, {})).status, 400);
 });

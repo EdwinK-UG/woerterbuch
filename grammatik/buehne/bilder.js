@@ -970,6 +970,170 @@ export const BILDER = {
     c.fillStyle = '#2a2b33'; c.fillRect(36, 18, 3, 44); c.fillStyle = Math.sin(t * 9) > 0.7 ? '#f4d48a' : '#555a66'; circle(c, 38, 18, 5, c.fillStyle);
     c.fillStyle = '#59636d'; c.fillRect(119, 40, 3, 28); noSign(c, 120, 30, 15, () => { c.strokeStyle = C.ink; c.lineWidth = 1.6; c.beginPath(); c.arc(114, 34, 4, 0, TAU); c.moveTo(130, 34); c.arc(126, 34, 4, 0, TAU); c.moveTo(114, 34); c.lineTo(119, 27); c.lineTo(126, 34); c.stroke(); });
   },
+  // k89 · Der Abend vor der Prüfung: icy pavement, stuck car, careful walk; exam attic; castle hill; map; harbour town
+  glatteis(c, t) {
+    const sw = Math.sin(t * Math.PI) * 0.12;
+    c.fillStyle = '#dce8f2'; c.fillRect(0, 0, 160, 62);
+    c.fillStyle = '#9aa8b5'; c.fillRect(0, 56, 160, 16);
+    c.fillStyle = '#cfe4f5'; c.fillRect(0, 70, 160, 30);
+    c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineWidth = 2;
+    for (const [x, y, w] of [[12, 78, 28], [52, 86, 34], [104, 76, 30], [82, 92, 26]]) { c.beginPath(); c.moveTo(x, y); c.lineTo(x + w, y - 4); c.stroke(); }
+    // car stuck in a snowy parking space
+    c.save(); c.translate(114, 56); c.rotate(-0.08);
+    c.fillStyle = '#3f6fa0'; rr(c, -26, -12, 52, 14, 4); c.fill();
+    c.beginPath(); c.moveTo(-16, -12); c.lineTo(-10, -22); c.lineTo(12, -22); c.lineTo(18, -12); c.closePath(); c.fill();
+    c.fillStyle = '#bfe0f5'; c.fillRect(-9, -20, 9, 7); c.fillRect(2, -20, 9, 7);
+    circle(c, -15, 2, 6, C.ink); circle(c, 15, 2, 6, C.ink);
+    c.restore();
+    for (const [x, y, r] of [[86, 61, 8], [94, 63, 6], [138, 59, 9], [146, 62, 7]]) circle(c, x, y, r, '#f4f9fc');
+    // woman walking carefully with arms out for balance
+    c.save(); c.translate(44, 86); c.rotate(sw);
+    c.strokeStyle = C.ink; c.lineWidth = 3.5; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(0, -10); c.lineTo(-5, 4); c.moveTo(0, -10); c.lineTo(6, 4); c.stroke();
+    c.strokeStyle = '#7a4a2a'; c.lineWidth = 7; c.beginPath(); c.moveTo(0, -28); c.lineTo(0, -10); c.stroke();
+    c.lineWidth = 3.5; c.beginPath(); c.moveTo(0, -23); c.lineTo(-14, -20 - sw * 18); c.moveTo(0, -23); c.lineTo(14, -22 + sw * 18); c.stroke();
+    circle(c, 0, -36, 6.5, C.skin); c.fillStyle = '#5b3b26'; c.beginPath(); c.arc(0, -38, 7, Math.PI, TAU); c.fill();
+    c.fillStyle = C.red; rr(c, -5, -30, 11, 4, 2); c.fill();
+    c.restore();
+  },
+  pruefung(c) {
+    c.fillStyle = '#efe5d4'; c.fillRect(0, 0, 160, 100);
+    c.fillStyle = '#c8b496'; c.fillRect(0, 82, 160, 18);
+    // sloping attic roof beams and skylight
+    c.fillStyle = '#8a5a33';
+    c.beginPath(); c.moveTo(0, 0); c.lineTo(68, 0); c.lineTo(0, 62); c.closePath(); c.fill();
+    c.beginPath(); c.moveTo(160, 0); c.lineTo(92, 0); c.lineTo(160, 62); c.closePath(); c.fill();
+    c.fillStyle = '#a8733f'; c.fillRect(0, 0, 160, 7);
+    c.save(); c.translate(28, 26); c.rotate(-0.74); c.fillStyle = '#cfe7f5'; c.fillRect(-14, -7, 28, 14); c.strokeStyle = '#fbf6ea'; c.lineWidth = 2; c.strokeRect(-14, -7, 28, 14); c.restore();
+    // young woman at exam desk
+    c.fillStyle = C.wood; c.fillRect(46, 62, 68, 5); c.fillRect(52, 67, 5, 18); c.fillRect(103, 67, 5, 18);
+    c.fillStyle = '#fffdf6'; c.fillRect(68, 58, 24, 4);
+    circle(c, 74, 36, 7, C.skin); c.fillStyle = '#5b3b26'; c.beginPath(); c.arc(74, 34, 7.5, Math.PI, TAU); c.fill();
+    c.strokeStyle = '#3d4f6b'; c.lineWidth = 7; c.lineCap = 'round'; c.beginPath(); c.moveTo(72, 44); c.lineTo(68, 62); c.stroke();
+    c.lineWidth = 3.5; c.beginPath(); c.moveTo(72, 48); c.lineTo(83, 58); c.stroke();
+    c.strokeStyle = C.red; c.lineWidth = 2; c.beginPath(); c.moveTo(83, 58); c.lineTo(88, 52); c.stroke();
+  },
+  schlossberg(c) {
+    c.fillStyle = '#cfe7f5'; c.fillRect(0, 0, 160, 100);
+    // wooded hills
+    c.fillStyle = '#5f9960'; c.beginPath(); c.moveTo(0, 68); c.quadraticCurveTo(45, 22, 95, 42); c.quadraticCurveTo(132, 30, 160, 58); c.lineTo(160, 76); c.lineTo(0, 76); c.closePath(); c.fill();
+    c.fillStyle = '#437846'; c.beginPath(); c.moveTo(0, 74); c.quadraticCurveTo(55, 36, 118, 64); c.lineTo(160, 68); c.lineTo(160, 78); c.lineTo(0, 78); c.closePath(); c.fill();
+    // original storybook hilltop castle
+    c.fillStyle = '#d8a47f'; c.fillRect(42, 22, 34, 18); c.fillRect(36, 16, 10, 24); c.fillRect(70, 18, 10, 22);
+    c.fillStyle = '#b5543a';
+    c.beginPath(); c.moveTo(34, 16); c.lineTo(41, 6); c.lineTo(48, 16); c.fill();
+    c.beginPath(); c.moveTo(68, 18); c.lineTo(75, 9); c.lineTo(82, 18); c.fill();
+    c.fillRect(46, 19, 24, 4);
+    c.fillStyle = '#5b3b26'; for (const x of [50, 58, 66]) c.fillRect(x, 27, 4, 6);
+    // old town roofs at the foot of the hill
+    for (const [x, w, h, col] of [[16, 16, 12, '#f5efe2'], [34, 18, 14, '#f2dfc4'], [54, 15, 11, '#f5efe2'], [92, 18, 13, '#f2dfc4'], [112, 16, 12, '#f5efe2']]) {
+      c.fillStyle = col; c.fillRect(x, 74 - h, w, h);
+      c.fillStyle = '#b5543a'; c.beginPath(); c.moveTo(x - 2, 74 - h); c.lineTo(x + w / 2, 74 - h - 8); c.lineTo(x + w + 2, 74 - h); c.fill();
+    }
+    // river and arched bridge
+    c.fillStyle = '#5fa9d8'; c.fillRect(0, 74, 160, 26);
+    c.fillStyle = '#c99a6b'; c.fillRect(28, 72, 96, 6);
+    for (const ax of [46, 76, 106]) { c.fillStyle = '#5fa9d8'; c.beginPath(); c.arc(ax, 84, 10, Math.PI, TAU); c.fill(); c.strokeStyle = '#a87b4f'; c.lineWidth = 2.5; c.beginPath(); c.arc(ax, 82, 11, Math.PI, TAU); c.stroke(); }
+  },
+  karte(c) {
+    c.fillStyle = '#e8f1f8'; c.fillRect(0, 0, 160, 100);
+    c.fillStyle = '#cfe4f5'; c.fillRect(36, 0, 32, 22); c.fillRect(82, 0, 48, 20);
+    // stylised outline of Germany, no letters
+    c.fillStyle = '#f5ecd8'; c.strokeStyle = '#59636d'; c.lineWidth = 2; c.lineJoin = 'round';
+    c.beginPath();
+    c.moveTo(70, 9); c.lineTo(80, 10); c.lineTo(84, 18); c.lineTo(101, 17); c.lineTo(106, 28);
+    c.lineTo(110, 42); c.lineTo(104, 52); c.lineTo(94, 58); c.lineTo(105, 72); c.lineTo(101, 86);
+    c.lineTo(86, 89); c.lineTo(74, 86); c.lineTo(62, 89); c.lineTo(57, 76); c.lineTo(53, 64);
+    c.lineTo(49, 52); c.lineTo(52, 38); c.lineTo(56, 24); c.lineTo(67, 22); c.closePath();
+    c.fill(); c.stroke();
+    // one dot in the south-west
+    circle(c, 65, 73, 6.5, 'rgba(210,69,59,.28)');
+    circle(c, 65, 73, 4, C.red);
+    c.strokeStyle = '#fffdf6'; c.lineWidth = 1.2; c.beginPath(); c.arc(65, 73, 4, 0, TAU); c.stroke();
+  },
+  hafenstadt(c) {
+    c.fillStyle = '#cfe7f5'; c.fillRect(0, 0, 160, 70);
+    circle(c, 140, 18, 10, C.sun);
+    c.fillStyle = '#f5dfa3'; c.fillRect(0, 64, 160, 14);
+    c.fillStyle = '#5fa9d8'; c.fillRect(0, 76, 160, 24);
+    c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 1.5;
+    for (const [x, y] of [[18, 84], [68, 91], [118, 85]]) { c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + 8, y - 3, x + 16, y); c.stroke(); }
+    // four colourful houses symmetrically placed (gap between house 2 and house 3 is right at x = 80): blue, red, green, yellow
+    const cols = ['#2f7fd1', '#d2453b', '#4f8a52', '#f2c94c'], roofs = ['#1e5799', '#992d25', '#356137', '#c2921d'];
+    const xs = [20, 50, 84, 114];
+    for (let i = 0; i < 4; i++) {
+      const x = xs[i], w = 26, h = 28, y = 66 - h;
+      c.fillStyle = cols[i]; c.fillRect(x, y, w, h);
+      c.fillStyle = roofs[i]; c.beginPath(); c.moveTo(x - 2, y); c.lineTo(x + w / 2, y - 13); c.lineTo(x + w + 2, y); c.closePath(); c.fill();
+      c.fillStyle = '#fffdf6'; c.fillRect(x + 4, y + 6, 7, 7); c.fillRect(x + 15, y + 6, 7, 7);
+      c.fillStyle = '#5b3b26'; c.fillRect(x + 10, y + 17, 6, 11);
+    }
+  },
+  // k90 · Das Schachfest: festival vignettes (skateboard, radio listening, speaking Spanish, yoga; no letters)
+  skateboard(c, t) {
+    const dx = Math.sin(t * Math.PI) * 14;
+    c.fillStyle = '#cfe7f5'; c.fillRect(0, 0, 160, 68);
+    c.fillStyle = '#9fcf7a'; c.fillRect(0, 58, 160, 18);
+    c.fillStyle = '#b7bfc7'; c.fillRect(0, 74, 160, 26);
+    for (const [tx, r] of [[24, 14], [138, 16]]) { c.fillStyle = C.wood; c.fillRect(tx - 2, 44, 4, 16); circle(c, tx, 36, r, C.green); }
+    c.save(); c.translate(80 + dx, 80);
+    c.fillStyle = '#d2453b'; rr(c, -20, -2, 40, 5, 2.5); c.fill();
+    circle(c, -12, 5, 3.5, C.ink); circle(c, 12, 5, 3.5, C.ink);
+    c.strokeStyle = C.ink; c.lineWidth = 3.5; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(-2, -16); c.lineTo(-9, -2); c.moveTo(2, -16); c.lineTo(9, -2); c.stroke();
+    c.strokeStyle = '#2f7fd1'; c.lineWidth = 6.5; c.beginPath(); c.moveTo(0, -34); c.lineTo(0, -16); c.stroke();
+    c.lineWidth = 3.5; c.beginPath(); c.moveTo(0, -29); c.lineTo(-13, -23); c.moveTo(0, -29); c.lineTo(13, -25); c.stroke();
+    circle(c, 1, -41, 6.5, C.skin); c.fillStyle = '#e8873a'; c.beginPath(); c.arc(1, -43, 7, Math.PI, TAU); c.fill();
+    c.restore();
+  },
+  radiohoeren(c, t) {
+    const wv = 0.5 + 0.5 * Math.sin(t * Math.PI);
+    c.fillStyle = '#f3ece0'; c.fillRect(0, 0, 160, 100);
+    c.fillStyle = '#c9b89c'; c.fillRect(0, 80, 160, 20);
+    c.fillStyle = C.wood; c.fillRect(72, 62, 58, 5); c.fillRect(78, 67, 5, 16); c.fillRect(120, 67, 5, 16);
+    // small radio on table + sound arcs (no letters)
+    c.fillStyle = '#3d6b7a'; rr(c, 92, 46, 26, 16, 3); c.fill();
+    c.fillStyle = '#f7f0df'; rr(c, 95, 49, 20, 10, 2); c.fill();
+    c.strokeStyle = '#59636d'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(96, 46); c.lineTo(112, 36); c.stroke();
+    c.strokeStyle = C.blue; c.lineWidth = 2; c.globalAlpha = 0.4 + 0.5 * wv;
+    for (const r of [9, 15, 21]) { c.beginPath(); c.arc(92, 48, r, Math.PI * 1.05, Math.PI * 1.48); c.stroke(); }
+    c.globalAlpha = 1;
+    hatMan(c, 46, 82, 1.05, t);
+  },
+  spanisch(c) {
+    c.fillStyle = '#cfe7f5'; c.fillRect(0, 0, 160, 72);
+    c.fillStyle = '#d9ceb8'; c.fillRect(0, 72, 160, 28);
+    // striped coffee stand awning + counter
+    c.fillStyle = '#8f5d34'; c.fillRect(14, 58, 42, 26); c.fillStyle = '#6b4423'; c.fillRect(16, 24, 3, 36); c.fillRect(51, 24, 3, 36);
+    for (let i = 0; i < 6; i++) { c.fillStyle = i % 2 ? '#fbf6ea' : '#d2453b'; c.fillRect(12 + i * 7.5, 18, 7.5, 10); }
+    // couple chatting over coffee
+    c.fillStyle = C.wood; c.fillRect(92, 64, 28, 4); c.fillRect(104, 68, 4, 18);
+    c.fillStyle = '#fffdf6'; c.fillRect(96, 59, 6, 5); c.fillRect(110, 59, 6, 5);
+    person(c, 78, 84, 1.0, '#e8873a', 0);
+    person(c, 134, 84, 1.0, '#4f8a52', 0);
+    // two speech bubbles with colourful dots/waves, no letters
+    for (const [bx, by, tailX, col] of [[86, 26, 82, '#e8873a'], [122, 20, 128, '#2f7fd1']]) {
+      c.fillStyle = '#fffdf6'; rr(c, bx - 14, by - 9, 28, 17, 6); c.fill();
+      c.beginPath(); c.moveTo(bx - 3, by + 8); c.lineTo(tailX, by + 14); c.lineTo(bx + 4, by + 8); c.fill();
+      c.strokeStyle = '#8a95a3'; c.lineWidth = 1.2; rr(c, bx - 14, by - 9, 28, 17, 6); c.stroke();
+      for (let k = -1; k <= 1; k++) circle(c, bx + k * 6, by - 0.5, 2, col);
+    }
+  },
+  yoga(c, t) {
+    const br = Math.sin(t * Math.PI) * 0.08;
+    c.fillStyle = '#cfe7f5'; c.fillRect(0, 0, 160, 66);
+    c.fillStyle = '#9fcf7a'; c.fillRect(0, 62, 160, 38);
+    // purple yoga mat on the meadow
+    c.fillStyle = '#9b6ee8'; c.beginPath(); c.moveTo(34, 84); c.lineTo(126, 84); c.lineTo(134, 92); c.lineTo(26, 92); c.closePath(); c.fill();
+    // woman stretching in warrior/crescent pose
+    c.save(); c.translate(80, 86);
+    c.strokeStyle = C.ink; c.lineWidth = 4; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(0, -14); c.lineTo(-18, 0); c.moveTo(0, -14); c.lineTo(16, -6); c.lineTo(18, 0); c.stroke();
+    c.strokeStyle = '#d2453b'; c.lineWidth = 7; c.beginPath(); c.moveTo(0, -32); c.lineTo(0, -14); c.stroke();
+    c.lineWidth = 3.5; c.beginPath(); c.moveTo(0, -28); c.lineTo(-14, -42 - br * 20); c.moveTo(0, -28); c.lineTo(14, -42 - br * 20); c.stroke();
+    circle(c, 0, -40, 6.5, C.skin); c.fillStyle = '#5b3b26'; c.beginPath(); c.arc(0, -42, 7, Math.PI, TAU); c.fill();
+    c.restore();
+  },
 };
 
 /* the modal verbs' icons (plan Kap 6): drawn in a 28 × 28 badge */

@@ -168,6 +168,10 @@ Item types:
   - Only the item types `image`, `states`, `loop` and `clock` and the field `fade`: nothing new for a player.
   - Bake only this set: `node tools/bake-scene-assets.cjs --only sets,check --set redaktion`.
 
+- **k89 things and pictures:** `fachregal` (the four-compartment wooden shelf on a low cabinet, 1.6 m wide, origin at 0.85 m above the floor, with painted clock, question-mark, open-hand and map-pin icons), `lernkarten` and `radio` are original flat props; `glatteis`, `pruefung`, `schlossberg`, `karte` and `hafenstadt` (four houses painted blue, red, green and yellow along a beach) are original pictures. None contains lettering.
+- **k90 things and pictures:** `klappstuhl` (seat 0.45 m), `klapptisch` (0.75 m, with chessboard), `dame`, `dameschwarz`, `koenig`, `koenigschwarz`, `bauer`, `bauerschwarz`, `geigenkoffer`, `koffer`, `glas`, `glasvoll` and `banner` (2.4 m wide, origin at 0.9 m above the ground) are original chess-festival props; `skateboard`, `radiohoeren`, `spanisch` and `yoga` are original pictures. None contains lettering.
+- **k91 things:** `whiteboard` (2.6 × 1.4 m on a stand, origin at 0.97 m above the floor), `kaffeemaschine` (office coffee machine on a counter, origin at 0.64 m above the floor), `kuchenkarton` and `blumen` are original planning-office props for the existing Redaktion set; none contains lettering.
+
 ### Known differences from the live drawing
 
 - **Pictures and animal loops** are sampled at their fps, while the site draws every frame. The seams of loops whose motions do not share a period are listed in the report.

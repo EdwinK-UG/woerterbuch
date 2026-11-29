@@ -843,6 +843,226 @@
     63,
     86
    ]
+  },
+  "fachregal": {
+   "file": "tiere/thing-fachregal.webp",
+   "size": [
+    664,
+    678
+   ],
+   "centre": [
+    332,
+    343
+   ]
+  },
+  "lernkarten": {
+   "file": "tiere/thing-lernkarten.webp",
+   "size": [
+    116,
+    92
+   ],
+   "centre": [
+    59,
+    57
+   ]
+  },
+  "radio": {
+   "file": "tiere/thing-radio.webp",
+   "size": [
+    122,
+    123
+   ],
+   "centre": [
+    61,
+    121
+   ]
+  },
+  "klappstuhl": {
+   "file": "tiere/thing-klappstuhl.webp",
+   "size": [
+    163,
+    329
+   ],
+   "centre": [
+    85,
+    321
+   ]
+  },
+  "klapptisch": {
+   "file": "tiere/thing-klapptisch.webp",
+   "size": [
+    350,
+    335
+   ],
+   "centre": [
+    175,
+    327
+   ]
+  },
+  "dame": {
+   "file": "tiere/thing-dame.webp",
+   "size": [
+    104,
+    236
+   ],
+   "centre": [
+    52,
+    227
+   ]
+  },
+  "dameschwarz": {
+   "file": "tiere/thing-dameschwarz.webp",
+   "size": [
+    104,
+    236
+   ],
+   "centre": [
+    52,
+    227
+   ]
+  },
+  "koenig": {
+   "file": "tiere/thing-koenig.webp",
+   "size": [
+    111,
+    249
+   ],
+   "centre": [
+    56,
+    240
+   ]
+  },
+  "koenigschwarz": {
+   "file": "tiere/thing-koenigschwarz.webp",
+   "size": [
+    111,
+    246
+   ],
+   "centre": [
+    56,
+    237
+   ]
+  },
+  "bauer": {
+   "file": "tiere/thing-bauer.webp",
+   "size": [
+    84,
+    149
+   ],
+   "centre": [
+    42,
+    143
+   ]
+  },
+  "bauerschwarz": {
+   "file": "tiere/thing-bauerschwarz.webp",
+   "size": [
+    84,
+    149
+   ],
+   "centre": [
+    42,
+    143
+   ]
+  },
+  "geigenkoffer": {
+   "file": "tiere/thing-geigenkoffer.webp",
+   "size": [
+    226,
+    89
+   ],
+   "centre": [
+    100,
+    49
+   ]
+  },
+  "koffer": {
+   "file": "tiere/thing-koffer.webp",
+   "size": [
+    182,
+    154
+   ],
+   "centre": [
+    91,
+    149
+   ]
+  },
+  "glas": {
+   "file": "tiere/thing-glas.webp",
+   "size": [
+    60,
+    87
+   ],
+   "centre": [
+    30,
+    83
+   ]
+  },
+  "glasvoll": {
+   "file": "tiere/thing-glasvoll.webp",
+   "size": [
+    60,
+    87
+   ],
+   "centre": [
+    30,
+    83
+   ]
+  },
+  "banner": {
+   "file": "tiere/thing-banner.webp",
+   "size": [
+    954,
+    725
+   ],
+   "centre": [
+    477,
+    370
+   ]
+  },
+  "whiteboard": {
+   "file": "tiere/thing-whiteboard.webp",
+   "size": [
+    1042,
+    764
+   ],
+   "centre": [
+    519,
+    378
+   ]
+  },
+  "kaffeemaschine": {
+   "file": "tiere/thing-kaffeemaschine.webp",
+   "size": [
+    350,
+    520
+   ],
+   "centre": [
+    175,
+    253
+   ]
+  },
+  "kuchenkarton": {
+   "file": "tiere/thing-kuchenkarton.webp",
+   "size": [
+    146,
+    102
+   ],
+   "centre": [
+    73,
+    72
+   ]
+  },
+  "blumen": {
+   "file": "tiere/thing-blumen.webp",
+   "size": [
+    118,
+    160
+   ],
+   "centre": [
+    59,
+    123
+   ]
   }
  },
  "rings": {

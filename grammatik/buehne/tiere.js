@@ -497,4 +497,242 @@ export const THINGS = {
     c.fillStyle = '#2a2f3a'; c.fillRect(-0.11, -0.17, 0.12, 0.02); c.fillStyle = '#b9b2a2'; for (let i = 0; i < 9; i++) c.fillRect(-0.11, -0.12 + i * 0.03, i % 4 === 3 ? 0.13 : 0.22, 0.01);
     c.fillStyle = '#b3263a'; c.beginPath(); c.arc(0.08, 0.15, 0.04, 0, TAU); c.fill(); c.fillStyle = '#d2453b'; c.beginPath(); c.arc(0.08, 0.15, 0.026, 0, TAU); c.fill();
   },
+  /* k89 · Der Abend vor der Prüfung: four-compartment shelf on a low cabinet (1.6 m wide, shelf 0.9 m high; origin at
+     0.85 m above the floor so y: 0.85 stands it on the floor unclipped; compartment centres at x offsets −0.6, −0.2,
+     0.2, 0.6 m from the thing's centre, y 1.3 m when standing on the floor). */
+  fachregal(c) {
+    // low wooden cabinet (0.0–0.80 m above floor → y +0.05 … +0.85)
+    c.fillStyle = '#6b4423'; c.fillRect(-0.76, 0.78, 0.08, 0.07); c.fillRect(0.68, 0.78, 0.08, 0.07);
+    c.fillStyle = '#8f5d34'; c.fillRect(-0.82, 0.05, 1.64, 0.74);
+    c.fillStyle = '#7a4d29'; c.fillRect(-0.84, 0.02, 1.68, 0.05);
+    for (const dx of [-0.4, 0.4]) {
+      c.fillStyle = '#a46e41'; c.beginPath(); c.roundRect(dx - 0.36, 0.11, 0.72, 0.62, 0.02); c.fill();
+      c.strokeStyle = '#6b4423'; c.lineWidth = 0.012; c.stroke();
+    }
+    c.fillStyle = '#d9b24a'; c.beginPath(); c.arc(-0.07, 0.42, 0.02, 0, TAU); c.arc(0.07, 0.42, 0.02, 0, TAU); c.fill();
+    // open four-compartment wooden shelf (0.80–1.70 m → y −0.85 … +0.05; compartments 1.00–1.60 m → y −0.75 … −0.15)
+    c.fillStyle = '#b57c48'; c.fillRect(-0.82, -0.85, 1.64, 0.88);
+    c.fillStyle = '#9c6839'; c.fillRect(-0.84, -0.87, 1.68, 0.04);
+    const cols = ['#2f7fd1', '#d2453b', '#4f8a52', '#f2c94c'], xs = [-0.6, -0.2, 0.2, 0.6];
+    for (let i = 0; i < 4; i++) {
+      const cx = xs[i];
+      c.fillStyle = cols[i]; c.fillRect(cx - 0.175, -0.75, 0.35, 0.6);
+      c.fillStyle = 'rgba(0,0,0,.14)'; c.fillRect(cx - 0.175, -0.75, 0.35, 0.035);
+      c.fillStyle = '#8a582e'; c.fillRect(cx - 0.175, -0.15, 0.35, 0.04);
+    }
+    // painted icons (upper half of each compartment, no text)
+    const iy = -0.57;
+    // 0: blue + clock
+    c.fillStyle = '#fffdf6'; c.beginPath(); c.arc(-0.6, iy, 0.085, 0, TAU); c.fill();
+    c.strokeStyle = '#1f4e8c'; c.lineWidth = 0.016; c.stroke();
+    c.lineCap = 'round'; c.beginPath(); c.moveTo(-0.6, iy); c.lineTo(-0.6, iy - 0.055); c.moveTo(-0.6, iy); c.lineTo(-0.555, iy + 0.015); c.stroke();
+    // 1: red + question mark shape (drawn as path, no font)
+    c.strokeStyle = '#fffdf6'; c.lineWidth = 0.026; c.lineCap = 'round';
+    c.beginPath(); c.arc(-0.2, iy - 0.03, 0.042, Math.PI * 0.85, TAU + 0.35); c.quadraticCurveTo(-0.158, iy + 0.005, -0.2, iy + 0.02); c.lineTo(-0.2, iy + 0.038); c.stroke();
+    c.fillStyle = '#fffdf6'; c.beginPath(); c.arc(-0.2, iy + 0.075, 0.016, 0, TAU); c.fill();
+    // 2: green + open hand
+    c.fillStyle = '#fffdf6';
+    for (const [fx, fh] of [[-0.042, 0.065], [-0.014, 0.08], [0.014, 0.076], [0.042, 0.06]]) { c.beginPath(); c.roundRect(0.2 + fx - 0.011, iy - fh, 0.022, fh + 0.02, 0.011); c.fill(); }
+    c.save(); c.translate(0.258, iy + 0.015); c.rotate(0.65); c.beginPath(); c.roundRect(-0.012, -0.055, 0.024, 0.065, 0.012); c.fill(); c.restore();
+    c.beginPath(); c.roundRect(0.2 - 0.054, iy + 0.005, 0.108, 0.075, 0.025); c.fill();
+    // 3: yellow + map pin
+    c.fillStyle = '#7a2e22'; c.beginPath(); c.arc(0.6, iy - 0.02, 0.062, Math.PI * 0.82, Math.PI * 0.18); c.lineTo(0.6, iy + 0.085); c.closePath(); c.fill();
+    c.fillStyle = '#fffdf6'; c.beginPath(); c.arc(0.6, iy - 0.02, 0.026, 0, TAU); c.fill();
+  },
+  // k89: a messy stack of index cards (0.25 m wide)
+  lernkarten(c) {
+    const tint = ['#fffdf6', '#e8f2fc', '#fceae8', '#eaf5ec', '#fdf4d7'];
+    const bar = ['#2f7fd1', '#d2453b', '#4f8a52', '#e5b535', '#2f7fd1'];
+    for (let i = 0; i < 7; i++) {
+      c.save(); c.translate(((i * 19) % 5 - 2) * 0.012, -i * 0.011); c.rotate(((i * 31) % 7 - 3) * 0.045);
+      c.fillStyle = tint[i % 5]; c.fillRect(-0.11, -0.065, 0.22, 0.13);
+      c.strokeStyle = '#c5bcab'; c.lineWidth = 0.005; c.strokeRect(-0.11, -0.065, 0.22, 0.13);
+      c.fillStyle = bar[i % 5]; c.fillRect(-0.11, -0.065, 0.22, 0.022);
+      c.fillStyle = '#b9b2a2'; for (let j = 0; j < 3; j++) c.fillRect(-0.085, -0.022 + j * 0.025, j === 2 ? 0.11 : 0.16, 0.008);
+      c.restore();
+    }
+  },
+  // k89: a small retro kitchen radio (0.3 m wide, origin at its feet)
+  radio(c) {
+    c.strokeStyle = '#8b97a3'; c.lineWidth = 0.01; c.lineCap = 'round'; c.beginPath(); c.moveTo(-0.09, -0.19); c.lineTo(0.09, -0.29); c.stroke();
+    c.fillStyle = '#d2453b'; c.beginPath(); c.arc(0.09, -0.29, 0.014, 0, TAU); c.fill();
+    c.fillStyle = '#3a2a1a'; c.fillRect(-0.12, -0.02, 0.035, 0.02); c.fillRect(0.085, -0.02, 0.035, 0.02);
+    c.fillStyle = '#3d6b7a'; c.beginPath(); c.roundRect(-0.15, -0.2, 0.3, 0.185, 0.03); c.fill();
+    c.fillStyle = '#f7f0df'; c.beginPath(); c.roundRect(-0.13, -0.175, 0.26, 0.135, 0.02); c.fill();
+    c.fillStyle = '#2a2f3a'; c.fillRect(-0.11, -0.155, 0.22, 0.028);
+    c.fillStyle = '#e5b535'; c.fillRect(-0.1, -0.144, 0.2, 0.006); c.fillStyle = '#d2453b'; c.fillRect(-0.02, -0.153, 0.012, 0.024);
+    c.fillStyle = '#8b97a3'; for (let i = 0; i < 4; i++) c.fillRect(-0.11, -0.11 + i * 0.016, 0.12, 0.008);
+    for (const [kx, r] of [[0.045, 0.024], [0.098, 0.018]]) {
+      c.fillStyle = '#3d4f6b'; c.beginPath(); c.arc(kx, -0.082, r, 0, TAU); c.fill();
+      c.fillStyle = '#f7f0df'; c.fillRect(kx - 0.004, -0.082 - r * 0.75, 0.008, r * 0.75);
+    }
+  },
+  /* k90 · Das Schachfest: folding chair (seat 0.45 m), chess folding table (0.75 m), garden chess pieces (white & black),
+     violin case, suitcase, empty/full glass, and cloth banner (2.4 m wide; origin 0.9 m above floor so y: 0.9 stands it
+     on the ground unclipped). */
+  klappstuhl(c) {
+    c.strokeStyle = '#7a4d29'; c.lineWidth = 0.028; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(-0.18, 0); c.lineTo(0.14, -0.45); c.moveTo(0.18, 0); c.lineTo(-0.16, -0.8); c.stroke();
+    c.fillStyle = '#b57c48'; c.beginPath(); c.roundRect(-0.2, -0.48, 0.38, 0.05, 0.015); c.fill();
+    c.fillStyle = '#a46e41'; c.beginPath(); c.roundRect(-0.21, -0.78, 0.14, 0.16, 0.02); c.fill();
+    c.fillStyle = '#59636d'; c.beginPath(); c.arc(-0.01, -0.24, 0.014, 0, TAU); c.fill();
+  },
+  klapptisch(c) {
+    c.strokeStyle = '#59636d'; c.lineWidth = 0.028; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(-0.34, 0); c.lineTo(0.28, -0.72); c.moveTo(0.34, 0); c.lineTo(-0.28, -0.72); c.stroke();
+    c.fillStyle = '#8f5d34'; c.beginPath(); c.roundRect(-0.44, -0.76, 0.88, 0.06, 0.015); c.fill();
+    // perspective chessboard on top
+    c.fillStyle = '#f7f0df'; c.beginPath(); c.moveTo(-0.32, -0.76); c.lineTo(0.32, -0.76); c.lineTo(0.26, -0.83); c.lineTo(-0.26, -0.83); c.closePath(); c.fill();
+    c.fillStyle = '#3a2a1a';
+    for (let i = 0; i < 6; i++) { if (i % 2 === 0) c.fillRect(-0.27 + i * 0.09, -0.795, 0.085, 0.03); else c.fillRect(-0.25 + i * 0.085, -0.825, 0.08, 0.028); }
+  },
+  dame(c) {
+    c.fillStyle = '#f5efe2'; c.strokeStyle = '#9c9282'; c.lineWidth = 0.012;
+    c.beginPath(); c.ellipse(0, -0.02, 0.12, 0.03, 0, 0, TAU); c.fill(); c.stroke();
+    c.beginPath(); c.moveTo(-0.1, -0.03); c.quadraticCurveTo(-0.05, -0.24, -0.055, -0.4); c.lineTo(0.055, -0.4); c.quadraticCurveTo(0.05, -0.24, 0.1, -0.03); c.closePath(); c.fill(); c.stroke();
+    c.beginPath(); c.moveTo(-0.065, -0.4); c.lineTo(-0.095, -0.51); c.lineTo(-0.04, -0.46); c.lineTo(0, -0.53); c.lineTo(0.04, -0.46); c.lineTo(0.095, -0.51); c.lineTo(0.065, -0.4); c.closePath(); c.fill(); c.stroke();
+    c.beginPath(); c.arc(0, -0.545, 0.022, 0, TAU); c.fill(); c.stroke();
+  },
+  dameschwarz(c) {
+    c.fillStyle = '#2d333d'; c.strokeStyle = '#171b21'; c.lineWidth = 0.012;
+    c.beginPath(); c.ellipse(0, -0.02, 0.12, 0.03, 0, 0, TAU); c.fill(); c.stroke();
+    c.beginPath(); c.moveTo(-0.1, -0.03); c.quadraticCurveTo(-0.05, -0.24, -0.055, -0.4); c.lineTo(0.055, -0.4); c.quadraticCurveTo(0.05, -0.24, 0.1, -0.03); c.closePath(); c.fill(); c.stroke();
+    c.beginPath(); c.moveTo(-0.065, -0.4); c.lineTo(-0.095, -0.51); c.lineTo(-0.04, -0.46); c.lineTo(0, -0.53); c.lineTo(0.04, -0.46); c.lineTo(0.095, -0.51); c.lineTo(0.065, -0.4); c.closePath(); c.fill(); c.stroke();
+    c.beginPath(); c.arc(0, -0.545, 0.022, 0, TAU); c.fill(); c.stroke();
+    c.strokeStyle = 'rgba(255,255,255,.22)'; c.lineWidth = 0.01; c.beginPath(); c.moveTo(-0.03, -0.08); c.lineTo(-0.025, -0.38); c.stroke();
+  },
+  koenig(c) {
+    c.fillStyle = '#f5efe2'; c.strokeStyle = '#9c9282'; c.lineWidth = 0.012;
+    c.beginPath(); c.ellipse(0, -0.02, 0.13, 0.032, 0, 0, TAU); c.fill(); c.stroke();
+    c.beginPath(); c.moveTo(-0.105, -0.03); c.quadraticCurveTo(-0.055, -0.26, -0.06, -0.43); c.lineTo(0.06, -0.43); c.quadraticCurveTo(0.055, -0.26, 0.105, -0.03); c.closePath(); c.fill(); c.stroke();
+    c.beginPath(); c.moveTo(-0.075, -0.43); c.lineTo(-0.09, -0.52); c.lineTo(0.09, -0.52); c.lineTo(0.075, -0.43); c.closePath(); c.fill(); c.stroke();
+    c.fillRect(-0.014, -0.6, 0.028, 0.085); c.strokeRect(-0.014, -0.6, 0.028, 0.085);
+    c.fillRect(-0.04, -0.575, 0.08, 0.026); c.strokeRect(-0.04, -0.575, 0.08, 0.026);
+  },
+  koenigschwarz(c) {
+    c.fillStyle = '#2d333d'; c.strokeStyle = '#171b21'; c.lineWidth = 0.012;
+    c.beginPath(); c.ellipse(0, -0.02, 0.13, 0.032, 0, 0, TAU); c.fill(); c.stroke();
+    c.beginPath(); c.moveTo(-0.105, -0.03); c.quadraticCurveTo(-0.055, -0.26, -0.06, -0.43); c.lineTo(0.06, -0.43); c.quadraticCurveTo(0.055, -0.26, 0.105, -0.03); c.closePath(); c.fill(); c.stroke();
+    c.beginPath(); c.moveTo(-0.075, -0.43); c.lineTo(-0.09, -0.52); c.lineTo(0.09, -0.52); c.lineTo(0.075, -0.43); c.closePath(); c.fill(); c.stroke();
+    c.fillRect(-0.014, -0.6, 0.028, 0.085); c.fillRect(-0.04, -0.575, 0.08, 0.026);
+    c.strokeStyle = 'rgba(255,255,255,.22)'; c.lineWidth = 0.01; c.beginPath(); c.moveTo(-0.032, -0.08); c.lineTo(-0.028, -0.41); c.stroke();
+  },
+  bauer(c) {
+    c.fillStyle = '#f5efe2'; c.strokeStyle = '#9c9282'; c.lineWidth = 0.011;
+    c.beginPath(); c.ellipse(0, -0.02, 0.095, 0.025, 0, 0, TAU); c.fill(); c.stroke();
+    c.beginPath(); c.moveTo(-0.08, -0.025); c.quadraticCurveTo(-0.04, -0.15, -0.042, -0.24); c.lineTo(0.042, -0.24); c.quadraticCurveTo(0.04, -0.15, 0.08, -0.025); c.closePath(); c.fill(); c.stroke();
+    c.beginPath(); c.ellipse(0, -0.245, 0.055, 0.016, 0, 0, TAU); c.fill(); c.stroke();
+    c.beginPath(); c.arc(0, -0.305, 0.05, 0, TAU); c.fill(); c.stroke();
+  },
+  bauerschwarz(c) {
+    c.fillStyle = '#2d333d'; c.strokeStyle = '#171b21'; c.lineWidth = 0.011;
+    c.beginPath(); c.ellipse(0, -0.02, 0.095, 0.025, 0, 0, TAU); c.fill(); c.stroke();
+    c.beginPath(); c.moveTo(-0.08, -0.025); c.quadraticCurveTo(-0.04, -0.15, -0.042, -0.24); c.lineTo(0.042, -0.24); c.quadraticCurveTo(0.04, -0.15, 0.08, -0.025); c.closePath(); c.fill(); c.stroke();
+    c.beginPath(); c.ellipse(0, -0.245, 0.055, 0.016, 0, 0, TAU); c.fill(); c.stroke();
+    c.beginPath(); c.arc(0, -0.305, 0.05, 0, TAU); c.fill(); c.stroke();
+    c.strokeStyle = 'rgba(255,255,255,.22)'; c.lineWidth = 0.009; c.beginPath(); c.moveTo(-0.025, -0.06); c.lineTo(-0.02, -0.22); c.stroke();
+  },
+  geigenkoffer(c) {
+    c.fillStyle = '#4a2e1b'; c.strokeStyle = '#2b190d'; c.lineWidth = 0.01;
+    c.beginPath(); c.ellipse(-0.14, 0.01, 0.11, 0.085, 0, 0, TAU); c.ellipse(0.02, 0.01, 0.085, 0.068, 0, 0, TAU); c.fill();
+    c.beginPath(); c.roundRect(0.06, -0.028, 0.22, 0.056, 0.022); c.fill(); c.stroke();
+    c.beginPath(); c.arc(0.28, 0.0, 0.032, 0, TAU); c.fill(); c.stroke();
+    c.strokeStyle = '#2b190d'; c.lineWidth = 0.016; c.beginPath(); c.arc(-0.04, -0.065, 0.045, Math.PI, TAU); c.stroke();
+    c.fillStyle = '#d9b24a'; c.fillRect(-0.12, -0.006, 0.022, 0.014); c.fillRect(0.02, -0.006, 0.022, 0.014);
+  },
+  koffer(c) {
+    c.strokeStyle = '#5b3a22'; c.lineWidth = 0.02; c.beginPath(); c.arc(0, -0.31, 0.055, Math.PI, TAU); c.stroke();
+    c.fillStyle = '#a86f3d'; c.beginPath(); c.roundRect(-0.22, -0.31, 0.44, 0.31, 0.035); c.fill();
+    c.strokeStyle = '#6b4423'; c.lineWidth = 0.012; c.stroke();
+    c.fillStyle = '#7a4d29'; for (const x of [-0.12, 0.1]) c.fillRect(x, -0.31, 0.024, 0.31);
+    c.fillStyle = '#d9b24a'; c.fillRect(-0.116, -0.17, 0.016, 0.03); c.fillRect(0.104, -0.17, 0.016, 0.03);
+  },
+  glas(c) {
+    c.fillStyle = 'rgba(205,232,248,.36)';
+    c.beginPath(); c.moveTo(-0.065, -0.2); c.lineTo(0.065, -0.2); c.lineTo(0.05, 0); c.lineTo(-0.05, 0); c.closePath(); c.fill();
+    c.strokeStyle = 'rgba(110,145,175,.8)'; c.lineWidth = 0.01; c.stroke();
+    c.fillStyle = 'rgba(255,255,255,.65)'; c.fillRect(-0.045, -0.18, 0.014, 0.15);
+  },
+  glasvoll(c) {
+    c.fillStyle = 'rgba(205,232,248,.36)';
+    c.beginPath(); c.moveTo(-0.065, -0.2); c.lineTo(0.065, -0.2); c.lineTo(0.05, 0); c.lineTo(-0.05, 0); c.closePath(); c.fill();
+    c.fillStyle = '#e86f3a';
+    c.beginPath(); c.moveTo(-0.058, -0.165); c.lineTo(0.058, -0.165); c.lineTo(0.046, -0.01); c.lineTo(-0.046, -0.01); c.closePath(); c.fill();
+    c.fillStyle = '#f2b84b'; c.beginPath(); c.ellipse(0, -0.165, 0.057, 0.014, 0, 0, TAU); c.fill();
+    c.strokeStyle = 'rgba(110,145,175,.85)'; c.lineWidth = 0.01;
+    c.beginPath(); c.moveTo(-0.065, -0.2); c.lineTo(0.065, -0.2); c.lineTo(0.05, 0); c.lineTo(-0.05, 0); c.closePath(); c.stroke();
+    c.fillStyle = 'rgba(255,255,255,.65)'; c.fillRect(-0.043, -0.175, 0.013, 0.145);
+  },
+  banner(c) {
+    // origin at 0.9 m above the ground (y +0.9 = ground, y -0.9 = pole tops); cloth empty for a paper prop
+    c.fillStyle = '#7a4d29'; c.fillRect(-1.2, -0.88, 0.05, 1.78); c.fillRect(1.15, -0.88, 0.05, 1.78);
+    c.fillStyle = '#d9b24a'; c.beginPath(); c.arc(-1.175, -0.9, 0.038, 0, TAU); c.arc(1.175, -0.9, 0.038, 0, TAU); c.fill();
+    c.fillStyle = '#fbf6ea'; c.beginPath(); c.moveTo(-1.15, -0.82); c.quadraticCurveTo(0, -0.78, 1.15, -0.82); c.lineTo(1.15, -0.36); c.quadraticCurveTo(0, -0.32, -1.15, -0.36); c.closePath(); c.fill();
+    c.strokeStyle = '#c99a5b'; c.lineWidth = 0.018; c.stroke();
+    c.fillStyle = '#2f7fd1'; c.fillRect(-1.12, -0.8, 2.24, 0.04); c.fillStyle = '#d2453b'; c.fillRect(-1.12, -0.41, 2.24, 0.035);
+  },
+
+  /* ---------- k91 "Montagmorgen im Büro" (whiteboard, coffee counter, cake box, flowers) ---------- */
+  // 2.6 × 1.4 m office whiteboard on a stand; origin at 0.97 m above floor (place at y: 0.97 -> stand at 0 m, board 0.50..1.90 m)
+  whiteboard(c) {
+    for (const sx of [-0.88, 0.88]) {
+      c.fillStyle = '#4a525d'; c.fillRect(sx - 0.028, 0.45, 0.056, 0.49);
+      c.fillStyle = '#343b44'; c.beginPath(); c.roundRect(sx - 0.22, 0.92, 0.44, 0.045, 0.02); c.fill();
+      c.fillStyle = '#23272f'; c.beginPath(); c.arc(sx - 0.17, 0.96, 0.02, 0, TAU); c.arc(sx + 0.17, 0.96, 0.02, 0, TAU); c.fill();
+    }
+    c.fillStyle = '#5c6672'; c.fillRect(-0.9, 0.68, 1.8, 0.035);
+    c.fillStyle = 'rgba(25,35,45,.14)'; c.beginPath(); c.roundRect(-1.31, -0.94, 2.64, 1.46, 0.035); c.fill();
+    c.fillStyle = '#8d99a6'; c.beginPath(); c.roundRect(-1.32, -0.96, 2.64, 1.46, 0.03); c.fill();
+    c.fillStyle = '#fcfcfa'; c.fillRect(-1.28, -0.92, 2.56, 1.38);
+    c.strokeStyle = 'rgba(150,165,180,.22)'; c.lineWidth = 0.006;
+    for (let y = -0.72; y <= 0.32; y += 0.26) { c.beginPath(); c.moveTo(-1.22, y); c.lineTo(1.22, y); c.stroke(); }
+    c.fillStyle = '#6f7c8a'; c.fillRect(-0.95, 0.48, 1.9, 0.032);
+    for (const [mx, col] of [[-0.55, '#d2453b'], [-0.36, '#2f7fd1'], [-0.17, '#4f8a52']]) {
+      c.fillStyle = '#fff'; c.fillRect(mx, 0.462, 0.12, 0.018); c.fillStyle = col; c.fillRect(mx, 0.462, 0.032, 0.018);
+    }
+    c.fillStyle = '#3a404a'; c.fillRect(0.35, 0.456, 0.11, 0.024);
+  },
+  // office coffee machine (0.5 m) on a kitchenette counter (0.78 m); origin at 0.64 m above floor (place at y: 0.64 -> floor at 0 m)
+  kaffeemaschine(c) {
+    c.fillStyle = 'rgba(25,35,45,.16)'; c.beginPath(); c.ellipse(0, 0.64, 0.44, 0.035, 0, 0, TAU); c.fill();
+    c.fillStyle = '#dfe5e8'; c.fillRect(-0.4, -0.11, 0.8, 0.75);
+    c.strokeStyle = '#b9c4ca'; c.lineWidth = 0.01; c.strokeRect(-0.37, -0.06, 0.35, 0.65); c.strokeRect(0.02, -0.06, 0.35, 0.65);
+    c.fillStyle = '#7d8a94'; c.fillRect(-0.06, 0.18, 0.018, 0.14); c.fillRect(0.042, 0.18, 0.018, 0.14);
+    c.fillStyle = '#c9a77c'; c.beginPath(); c.roundRect(-0.43, -0.15, 0.86, 0.045, 0.012); c.fill();
+    c.fillStyle = '#2d333c'; c.beginPath(); c.roundRect(-0.19, -0.57, 0.38, 0.42, 0.024); c.fill();
+    c.fillStyle = '#49525e'; c.fillRect(-0.16, -0.54, 0.32, 0.11);
+    c.fillStyle = 'rgba(70,50,35,.78)'; c.beginPath(); c.moveTo(-0.13, -0.57); c.lineTo(-0.1, -0.64); c.lineTo(0.1, -0.64); c.lineTo(0.13, -0.57); c.closePath(); c.fill();
+    c.fillStyle = '#1b2026'; c.beginPath(); c.roundRect(-0.12, -0.4, 0.24, 0.21, 0.015); c.fill();
+    c.fillStyle = '#8b97a3'; c.fillRect(-0.045, -0.4, 0.09, 0.055); c.fillRect(-0.028, -0.345, 0.014, 0.028); c.fillRect(0.014, -0.345, 0.014, 0.028);
+    c.fillStyle = '#9aa5b1'; c.fillRect(-0.15, -0.185, 0.3, 0.028);
+    c.fillStyle = '#d2453b'; c.beginPath(); c.arc(-0.11, -0.485, 0.016, 0, TAU); c.fill();
+    c.fillStyle = '#8fc3ea'; c.fillRect(-0.05, -0.505, 0.11, 0.04);
+    c.fillStyle = '#4f8a52'; c.beginPath(); c.arc(0.11, -0.485, 0.016, 0, TAU); c.fill();
+  },
+  // white pastry cake box tied with baker's string
+  kuchenkarton(c) {
+    c.fillStyle = 'rgba(30,40,50,.14)'; c.beginPath(); c.ellipse(0, 0.045, 0.18, 0.025, 0, 0, TAU); c.fill();
+    c.fillStyle = '#fbfaf5'; c.beginPath(); c.roundRect(-0.165, -0.12, 0.33, 0.16, 0.014); c.fill();
+    c.fillStyle = '#ece8dc'; c.fillRect(-0.165, -0.075, 0.33, 0.014);
+    c.strokeStyle = '#cfc8b8'; c.lineWidth = 0.008; c.strokeRect(-0.165, -0.12, 0.33, 0.16);
+    c.strokeStyle = '#d2453b'; c.lineWidth = 0.014;
+    c.beginPath(); c.moveTo(-0.165, -0.04); c.lineTo(0.165, -0.04); c.moveTo(0, -0.12); c.lineTo(0, 0.04); c.stroke();
+    for (const s of [-1, 1]) { c.beginPath(); c.ellipse(s * 0.042, -0.145, 0.042, 0.022, s * 0.42, 0, TAU); c.stroke(); }
+    c.fillStyle = '#d2453b'; c.beginPath(); c.arc(0, -0.125, 0.016, 0, TAU); c.fill();
+  },
+  // cheerful bouquet of flowers wrapped in kraft paper
+  blumen(c) {
+    c.strokeStyle = '#3f7a3c'; c.lineWidth = 0.014; c.lineCap = 'round';
+    for (const dx of [-0.03, 0, 0.03]) { c.beginPath(); c.moveTo(dx * 0.5, 0.08); c.lineTo(dx, -0.02); c.stroke(); }
+    c.fillStyle = '#e5cfa6'; c.beginPath(); c.moveTo(-0.035, 0.04); c.lineTo(-0.135, -0.16); c.lineTo(0.135, -0.16); c.lineTo(0.035, 0.04); c.closePath(); c.fill();
+    c.strokeStyle = '#c4a97a'; c.lineWidth = 0.008; c.stroke();
+    c.fillStyle = '#d2453b'; c.fillRect(-0.045, -0.02, 0.09, 0.022);
+    for (const [x, y, rx, ry, a] of [[-0.1, -0.18, 0.05, 0.024, -0.5], [0.1, -0.18, 0.05, 0.024, 0.5], [0, -0.23, 0.045, 0.022, 0.1]]) {
+      c.fillStyle = '#4f8a52'; c.beginPath(); c.ellipse(x, y, rx, ry, a, 0, TAU); c.fill();
+    }
+    for (const [x, y, r, col, mid] of [[-0.075, -0.21, 0.042, '#e86f52', '#f2c94c'], [0.075, -0.205, 0.04, '#2f7fd1', '#fbf6ea'], [0, -0.265, 0.046, '#f2c94c', '#d2453b'], [-0.035, -0.165, 0.036, '#eb82a5', '#fff'], [0.042, -0.165, 0.035, '#fbfaf5', '#f2c94c']]) {
+      c.fillStyle = col; for (let i = 0; i < 6; i++) { const a = (i * TAU) / 6; c.beginPath(); c.arc(x + Math.cos(a) * r * 0.52, y + Math.sin(a) * r * 0.52, r * 0.48, 0, TAU); c.fill(); }
+      c.fillStyle = mid; c.beginPath(); c.arc(x, y, r * 0.34, 0, TAU); c.fill();
+    }
+  },
 };

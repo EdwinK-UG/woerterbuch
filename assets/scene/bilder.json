@@ -1136,6 +1136,81 @@
    "fps": 8,
    "stillFrame": 12,
    "defaultLoop": true
+  },
+  "glatteis": {
+   "file": "bilder/glatteis.webp",
+   "frames": 16,
+   "cols": 16,
+   "rows": 1,
+   "loop": 2,
+   "fps": 8,
+   "stillFrame": 12,
+   "defaultLoop": true
+  },
+  "pruefung": {
+   "file": "bilder/pruefung.webp",
+   "frames": 1,
+   "cols": 1,
+   "rows": 1,
+   "still": true
+  },
+  "schlossberg": {
+   "file": "bilder/schlossberg.webp",
+   "frames": 1,
+   "cols": 1,
+   "rows": 1,
+   "still": true
+  },
+  "karte": {
+   "file": "bilder/karte.webp",
+   "frames": 1,
+   "cols": 1,
+   "rows": 1,
+   "still": true
+  },
+  "hafenstadt": {
+   "file": "bilder/hafenstadt.webp",
+   "frames": 1,
+   "cols": 1,
+   "rows": 1,
+   "still": true
+  },
+  "skateboard": {
+   "file": "bilder/skateboard.webp",
+   "frames": 16,
+   "cols": 16,
+   "rows": 1,
+   "loop": 2,
+   "fps": 8,
+   "stillFrame": 12,
+   "defaultLoop": true
+  },
+  "radiohoeren": {
+   "file": "bilder/radiohoeren.webp",
+   "frames": 16,
+   "cols": 16,
+   "rows": 1,
+   "loop": 2,
+   "fps": 8,
+   "stillFrame": 12,
+   "defaultLoop": true
+  },
+  "spanisch": {
+   "file": "bilder/spanisch.webp",
+   "frames": 1,
+   "cols": 1,
+   "rows": 1,
+   "still": true
+  },
+  "yoga": {
+   "file": "bilder/yoga.webp",
+   "frames": 16,
+   "cols": 16,
+   "rows": 1,
+   "loop": 2,
+   "fps": 8,
+   "stillFrame": 12,
+   "defaultLoop": true
   }
  },
  "icons": {

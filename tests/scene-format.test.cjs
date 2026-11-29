@@ -152,7 +152,7 @@ test('every scene file is format v1, in the closed vocabulary, and names only th
 
 test('each pilot page names the set and cast of its scene files', (t) => {
   if (!scenes().length) { t.skip('no private scene files on this machine'); return; }
-  for (const [page, base] of [['grammatik/klammer/main.js', 'k05'], ['grammatik/jagd/main.js', 'k17'], ['grammatik/passiv/main.js', 'k99'], ['grammatik/konjunktiv/main.js', 'k97'], ['grammatik/futur2/main.js', 'k439'], ['grammatik/nominalstil/main.js', 'k482']]) {
+  for (const [page, base] of [['grammatik/klammer/main.js', 'k05'], ['grammatik/jagd/main.js', 'k17'], ['grammatik/passiv/main.js', 'k99'], ['grammatik/konjunktiv/main.js', 'k97'], ['grammatik/futur2/main.js', 'k439'], ['grammatik/nominalstil/main.js', 'k482'], ['grammatik/angaben/main.js', 'k89'], ['grammatik/begleiter/main.js', 'k90'], ['grammatik/negation/main.js', 'k91']]) {
     const m = /playScene\(\{ base: '(\w+)', set: '(\w+)', cast: \[([^\]]*)\]/.exec(src(page)); assert.ok(m, page);
     const cast = [...m[3].matchAll(/'(\w+)'/g)].map((x) => x[1]);
     for (const s of scenes().filter((x) => x.startsWith(base))) {

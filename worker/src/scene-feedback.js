@@ -1,6 +1,6 @@
 // POST /scene-feedback: what visitors think of an animated grammar scene (no sign-in needed: the scenes are shared
 // publicly for feedback). Body (JSON, at most 32 KB):
-//   { scene: 'k05' | 'k17' | 'k99' | 'k97' | 'k439' | 'k482', version: 'de' | 'en' | 'sw' | 'fr', each also with '-long' (the one being watched),
+//   { scene: 'k05' | 'k17' | 'k99' | 'k97' | 'k439' | 'k482' | 'k89' | 'k90' | 'k91', version: 'de' | 'en' | 'sw' | 'fr', each also with '-long' (the one being watched),
 //     ratings: { de, en, sw, fr, 'de-long', 'en-long', 'sw-long', 'fr-long': 1–5 | null }, prefer: one of the versions | 'same' | null,
 //     free: '' (written freely), understand: '' (the film: where it was hard to follow), pictures: '' (ideas for
 //     pictures and animation), practice: '' (making the exercises more fun), bugs: '' (anything broken),
@@ -10,7 +10,7 @@
 // Since 24 Nov 2026 the pages only show the '-long' versions; the short ones are still accepted from older pages.
 // At least one rating, a preference or some text. Stored in D1 (migrations/0006, 0007 and 0008) without names,
 // accounts or IP addresses; a one-day hash limits each visitor to 20 sends a day.
-export const FEEDBACK_SCENES = ["k05", "k17", "k99", "k97", "k439", "k482"];   // since 27 Nov 2026 also the four B2–C1 films
+export const FEEDBACK_SCENES = ["k05", "k17", "k99", "k97", "k439", "k482", "k89", "k90", "k91"];   // since 27 Nov 2026 also the B2–C1 films (k89–k91 since 29 Nov)
 export const LANGS = ["de", "en", "sw", "fr"];
 export const VERSIONS = [...LANGS, ...LANGS.map((l) => l + "-long")];
 const reply = (status, data, h) => new Response(JSON.stringify(data), { status, headers: { ...h, "Content-Type": "application/json", "Cache-Control": "no-store" } });
