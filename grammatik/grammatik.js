@@ -1544,14 +1544,16 @@ let lessonFilm=null;
 const filmAudioLists=new Map();
 window.addEventListener('acct:in',()=>filmAudioLists.clear());window.addEventListener('acct:out',()=>filmAudioLists.clear());
 function filmAudio(n){
-  const hit=filmAudioLists.get(n);if(hit&&Date.now()-hit.at<6*3600e3)return hit.list;
+  // The first B2 lessons use public lesson ids 86–88 but the shared films are k01–k03.
+  const filmChapter = ({86:1,87:2,88:3}[n] || n);
+  const hit=filmAudioLists.get(filmChapter);if(hit&&Date.now()-hit.at<6*3600e3)return hit.list;
   const list=(async()=>{
     const token=acct()||!window.APP_CONFIG?.openAccess?await ACCT.token():null;   // open access: signed-out visitors hear it too
-    const r=await fetch(APP_CONFIG.workerUrl+'/film-audio?chapter='+encodeURIComponent(n),{headers:token?{Authorization:'Bearer '+token}:{},cache:'no-store'});
+    const r=await fetch(APP_CONFIG.workerUrl+'/film-audio?chapter='+encodeURIComponent(filmChapter),{headers:token?{Authorization:'Bearer '+token}:{},cache:'no-store'});
     if(!r.ok)return null;   // not recorded yet or not enrolled: silent
     const d=await r.json();return Object.fromEntries((d.cues||[]).map(c=>[c.id,{url:c.url,seconds:c.seconds,say:c.say}]));
-  })().catch(()=>{filmAudioLists.delete(n);return null;});   // network trouble: try again next time
-  filmAudioLists.set(n,{at:Date.now(),list});return list;
+  })().catch(()=>{filmAudioLists.delete(filmChapter);return null;});   // network trouble: try again next time
+  filmAudioLists.set(filmChapter,{at:Date.now(),list});return list;
 }
 // a slow answer must not hold up the film: after 4 seconds it starts without the recording
 const filmWithAudio=n=>Promise.all([window.loadFilm(),Promise.race([filmAudio(n),new Promise(r=>setTimeout(()=>r(null),4000))])]).then(([,audio])=>audio);
