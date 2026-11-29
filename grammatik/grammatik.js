@@ -1377,6 +1377,12 @@ const WERKSTATT = {
     btn: ['jagd', 'users', 'Wer jagt wen?'], card: ['Wer jagt wen?', 'Max, ein Hund und ein Ball zeigen den Akkusativ – mit Ton. Danach lässt du die Tiere spielen: Sie machen genau, was dein Satz sagt.', [['jagd', 'Animation starten', 'play']]] },
   // the B2–C1 films (scene format v1, docs/scene-format.md), German and English only (langs): the frame opens in the
   // page's language when the film has it, else in German
+  86: { b2k1: ['grammatik/buehne/index.html?v=1&base=k01&set=werkstatt&cast=lena,anton,huber,berger,adler,liv&cases=1&langs=de', 'Die Satzklammer im Hauptsatz'], inline: true, audio: true, hero: true, langs: ['de'],
+    btn: ['b2k1', 'hammer', 'Die Satzklammer'], card: ['Die Satzklammer im Hauptsatz', 'Position zwei und Satzende werden zur Klammer.', [['b2k1', 'Animation starten', 'play']]] },
+  87: { b2k2: ['grammatik/buehne/index.html?v=1&base=k02&set=werkstatt&cast=lena,anton,huber,berger,adler,liv&cases=1&langs=de', 'Sätze verbinden: Konnektoren'], inline: true, audio: true, hero: true, langs: ['de'],
+    btn: ['b2k2', 'users', 'Konnektoren'], card: ['Sätze verbinden', 'Konnektoren schicken das Verb ans Ende, auf Position eins oder auf Position null.', [['b2k2', 'Animation starten', 'play']]] },
+  88: { b2k3: ['grammatik/buehne/index.html?v=1&base=k03&set=werkstatt&cast=lena,anton,huber,berger,adler,liv&cases=1&langs=de', 'Dativ und Akkusativ in der Satzmitte'], inline: true, audio: true, hero: true, langs: ['de'],
+    btn: ['b2k3', 'users', 'Dativ und Akkusativ'], card: ['Dativ und Akkusativ', 'Pronomen rücken nach links; die Fälle bestimmen die Reihenfolge.', [['b2k3', 'Animation starten', 'play']]] },
   97: { konjunktiv: ['grammatik/konjunktiv/index.html?v=9', 'Wunschblasen am See – Konjunktiv II'], inline: true, audio: true, hero: true, langs: ['de', 'en'],
     btn: ['konjunktiv', 'users', 'Wunschblasen am See'], card: ['Wunschblasen am See', 'Die Fähre ist weg: Lena und Opa Sepp wünschen, bedauern und stellen sich vor – im Konjunktiv II, mit Ton. Danach übst du selbst.', [['konjunktiv', 'Animation starten', 'play']]] },
   99: { passiv: ['grammatik/passiv/index.html?v=9', 'Die Werkstatt der unsichtbaren Hände – Passiv'], inline: true, audio: true, hero: true, langs: ['de', 'en'],
@@ -1498,18 +1504,21 @@ function mountHero(c) {
   const lang = !W.langs || W.langs.includes(want) ? want : 'de';
   f.src = w[0] + '&hero=1' + (lang !== 'de' ? '&lang=' + lang : '') + (pick ? '&pick=1' : ''); f.allow = 'autoplay; fullscreen'; f.dataset.hero = '1'; f.className = 'gr-sceneframe';
   // Respect the actual visible room, including short screens and the mobile keyboard.
+  const raf = window.requestAnimationFrame || (fn => setTimeout(fn, 0));
+  const caf = window.cancelAnimationFrame || clearTimeout;
   let resizeFrame = 0;
   const size = () => {
     if (f.classList.contains('werk-max')) return;
     const viewport = window.visualViewport ? window.visualViewport.height : innerHeight;
     f.style.height = Math.round(Math.max(180, Math.min(920, viewport - topBar() - bottomBar() - 12))) + 'px';
   };
-  const queueSize = () => { cancelAnimationFrame(resizeFrame); resizeFrame = requestAnimationFrame(size); };
+  const queueSize = () => { caf(resizeFrame); resizeFrame = raf(size); };
   host.append(f); size(); queueSize();
-  const off = sceneFrameMessages(c.n, f), observer = new ResizeObserver(queueSize);
+  const ResizeObserverImpl = window.ResizeObserver || class { observe() {} disconnect() {} };
+  const off = sceneFrameMessages(c.n, f), observer = new ResizeObserverImpl(queueSize);
   for (const el of document.querySelectorAll('header, nav.tabs')) observer.observe(el);
   addEventListener('resize', queueSize); window.visualViewport?.addEventListener('resize', queueSize);
-  heroCleanup = () => { off(); observer.disconnect(); cancelAnimationFrame(resizeFrame); removeEventListener('resize', queueSize); window.visualViewport?.removeEventListener('resize', queueSize); };
+  heroCleanup = () => { off(); observer.disconnect(); caf(resizeFrame); removeEventListener('resize', queueSize); window.visualViewport?.removeEventListener('resize', queueSize); };
 
 }
 function openWerkstatt(n, kind) {
