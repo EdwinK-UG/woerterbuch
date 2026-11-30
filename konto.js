@@ -280,7 +280,7 @@ function apply() {
   if (window.PLAY?.refresh) PLAY.refresh();
   refreshView(); gateCheck();
   const u = me();   // a learner on their own without a level: ask once
-  if (P && u && P.role === 'learner' && !P.level && !P.org_id && !P.requested_role && !LSg('gd_lvask_' + u.id, 0)) { LSs('gd_lvask_' + u.id, 1); setTimeout(askLevel, 900); }
+  if (P && u && P.role === 'learner' && !P.level && !P.org_id && !P.requested_role && !LSg('gd_lvask_' + u.id, 0)) { LSs('gd_lvask_' + u.id, 1); setTimeout(() => whenSheetFree(askLevel), 900); }
 }
 function refreshView() {
   const h = location.hash.slice(2).split('/')[0];
@@ -1326,7 +1326,7 @@ document.head.appendChild(st);
 window.KONTO = { emailUsers, emailLearners, level, lang, helpLang, setHelpLang, passMark, canOpen, lvState, unlock, lockSheet, unlocked: unlockedSet, profile: () => P, org: () => ORG, brand, applyBrand, view, routes: ROUTES, fillMe, saveLevel, askLevel,
   signupFields, signupCheck, signupData, request, reqFields, sendRequest, join, decide, inviteSheet, makeSiteInvite, delSiteInvite, codeSheet,
   saveOrg, dropLogo, orgPass, addClass, classPass, invite, delInvite, moveMember, removeMember, addTask, delTask, copy, reload, refresh, liveClassSheet, saveLiveClass, sendClassInvite, sendClassInviteNow, inviteLearner, previewInvite, loadOwnerUsers, deleteAccountSheet, deleteAccount, decideLiveRequest, applyLiveClass,
-  student, unlockFor, saveSettings, setCourse, unenroll, leave, T, can, gate, featureOf, saveSite, lookup, signupAs, checkInvitationMail, speakCodes, makeSpeakCode, revokeSpeakCode, previewWelcome: () => { location.hash = '#/start/besucher'; } };
+  student, unlockFor, saveSettings, setCourse, unenroll, leave, T, can, mode, ready, gate, featureOf, saveSite, lookup, signupAs, checkInvitationMail, speakCodes, makeSpeakCode, revokeSpeakCode, previewWelcome: () => { location.hash = '#/start/besucher'; } };
 window.addEventListener('acct:in', e => { reload().then(() => {
   pendingSpeak();
   if(e.detail&&e.detail.fresh&&/^#?\/?$/.test(location.hash))location.hash='#/start';

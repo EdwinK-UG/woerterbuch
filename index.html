@@ -203,7 +203,13 @@ nav.tabs a{border-radius:999px;padding:.42rem .85rem}
 .searchbox{margin:1.4rem 0 1rem}
 #q{border:1px solid var(--line);border-radius:1.1rem;padding:1.05rem 1.2rem 1.05rem 3.1rem;box-shadow:0 1px 2px rgba(20,24,32,.04),0 12px 32px -8px rgba(20,24,32,.12)}
 .searchbox .mag{left:1.15rem;right:auto;color:var(--mut);font-size:1.25rem;display:flex}
-#sug{border-radius:1rem}
+#sug{border-radius:1rem;margin:0;padding:.3rem 0}
+.wordtop{display:flex;align-items:center;gap:.6rem;margin:0 0 .9rem}
+.wordtop>.btn{flex:0 0 auto}
+.wordtop .searchbox{flex:1;min-width:0;margin:0}
+.wordtop #q{font-size:1.15rem;padding:.6rem 1rem .6rem 2.7rem;border-radius:.9rem}
+.wordtop .searchbox .mag{left:1rem;font-size:1.05rem}
+@media(max-width:560px){.wordtop #sug{left:auto;width:calc(100vw - 2rem)}}
 .chips{display:flex;flex-wrap:wrap;gap:.45rem;align-items:center;margin:0 0 1.3rem}
 .chipl{font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);margin-right:.2rem}
 .chip{font-family:Newsreader,serif;font-size:1rem;text-decoration:none;color:var(--fg);background:var(--card);border:1px solid var(--line);padding:.28rem .8rem;border-radius:999px}
@@ -662,18 +668,24 @@ const V=()=>document.getElementById('view');
 const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 const jsArg=value=>esc(JSON.stringify(String(value)));
 /* ---------- HOME / SEARCH ---------- */
-function viewHome(){
-  V().innerHTML=`
-   <div class="dictionary-home"><div class="hero"><h1>${ui('A word opens<br>a <em>world.</em>','Ein Wort.<br>Eine <em>neue Welt.</em>')}</h1>
-     <p>${ui('German words. English meanings. New connections.','Deutsche Wörter. Englische Bedeutungen. Neue Verbindungen.')}</p></div>
-   <div class="searchbox">
+/* the dictionary search field with its suggestions: on the search page and on every word page */
+function searchBoxHTML(){
+  return `<div class="searchbox">
      <input id="q" role="combobox" aria-autocomplete="list" aria-controls="sug" aria-expanded="false" aria-label="${ui('Search for a German word','Deutsches Wort suchen')}" placeholder="${ui('Search for a word …','Wort suchen …')}" autocomplete="off" spellcheck="false">
      <span class="mag">${ic('search')}</span>
-     <ul id="sug" role="listbox" aria-label="${ui('Search results','Suchergebnisse')}" style="display:none"></ul>
-   </div>
-   <div id="hres"></div></div>`;
+     <ul id="sug" tabindex="-1" role="listbox" aria-label="${ui('Search results','Suchergebnisse')}" style="display:none"></ul>
+   </div>`;
+}
+function openWord(w){
+  const before=location.hash;go('w/'+encodeURIComponent(w));
+  if(location.hash!==before)return;
+  const q=document.getElementById('q');if(q){q.value='';q.blur()}   // already on this word: show it afresh
+  route();
+}
+function bindSearchBox(){
   const q=document.getElementById('q'), sug=document.getElementById('sug');
   let sel=-1,cur=[];
+  const close=()=>{sug.style.display='none';q.setAttribute('aria-expanded','false');q.removeAttribute('aria-activedescendant')};
   const render=()=>{
     cur=search(q.value,40);
     q.setAttribute('aria-expanded',!!q.value.trim()&&!!cur.length);
@@ -687,15 +699,25 @@ function viewHome(){
       <span class="gdot" style="background:${gcol(e.ar)}"></span>
       <span class="hw">${esc(e.w)}</span><small>${e.ar?e.ar+' · ':''}${POSL[e.ps]||''}</small></li>`).join('');
     sug.style.display='block';
+    if(sel>=0)sug.children[sel].scrollIntoView?.({block:'nearest'});
   };
   q.addEventListener('input',()=>{searchText=q.value;sel=-1;render()});
   q.addEventListener('keydown',ev=>{
     if(ev.key==='ArrowDown'){sel=Math.min(sel+1,cur.length-1);render();q.setAttribute('aria-activedescendant','suggestion-'+sel);ev.preventDefault()}
     else if(ev.key==='ArrowUp'){sel=Math.max(sel-1,0);render();q.setAttribute('aria-activedescendant','suggestion-'+sel);ev.preventDefault()}
-    else if(ev.key==='Escape'){sug.style.display='none';q.setAttribute('aria-expanded','false');return}
-    else if(ev.key==='Enter'){const e=cur[sel<0?0:sel];if(e)go('w/'+e.w); else if(q.value.trim().length>=3)createAI(q.value.trim())}
+    else if(ev.key==='Escape'){close();return}
+    else if(ev.key==='Enter'){const e=cur[sel<0?0:sel];if(e)openWord(e.w); else if(q.value.trim().length>=3)createAI(q.value.trim())}
   });
-  sug.addEventListener('click',ev=>{const li=ev.target.closest('li');if(!li)return; if(li.dataset.create)createAI(q.value.trim()); else go('w/'+cur[+li.dataset.k].w)});
+  sug.addEventListener('click',ev=>{const li=ev.target.closest('li');if(!li)return; if(li.dataset.create)createAI(q.value.trim()); else openWord(cur[+li.dataset.k].w)});
+  return {q,render,close};
+}
+function viewHome(){
+  V().innerHTML=`
+   <div class="dictionary-home"><div class="hero"><h1>${ui('A word opens<br>a <em>world.</em>','Ein Wort.<br>Eine <em>neue Welt.</em>')}</h1>
+     <p>${ui('German words. English meanings. New connections.','Deutsche Wörter. Englische Bedeutungen. Neue Verbindungen.')}</p></div>
+   ${searchBoxHTML()}
+   <div id="hres"></div></div>`;
+  const {q,render}=bindSearchBox();
   // home: recent words, word of the day, topics
   const recent=(LS.get('gd_recent',[])||[]).filter(w=>WIDX.has(w)).slice(0,8);
   const wd=wordOfDay();
@@ -819,12 +841,24 @@ function entryHTML(e){
 function sylHTML(sy){ // middot syllable marks muted
   return esc(sy).replace(/·/g,'<span class="syl">·</span>');
 }
+/* search from a word page: the same box, over the entry; it closes when the visitor turns back to the entry */
+function showWord(w,html){
+  const old=document.querySelector('.wordtop #q'),kept=old?.dataset.word===w?{text:old.value,focus:document.activeElement===old}:null;
+  V().innerHTML=`<div class="wordtop"><a class="btn sm" href="#/">${ui('← Search','← Suche')}</a>${searchBoxHTML()}</div>`+html;
+  const {q,render,close}=bindSearchBox(),box=q.closest('.searchbox');
+  q.dataset.word=w;
+  q.addEventListener('focus',()=>{if(q.value.trim())render()});
+  box.addEventListener('focusout',ev=>{if(ev.relatedTarget&&!box.contains(ev.relatedTarget))close()});
+  const outside=ev=>{if(!q.isConnected)document.removeEventListener('pointerdown',outside);else if(!box.contains(ev.target))close()};
+  document.addEventListener('pointerdown',outside);
+  if(kept){q.value=kept.text;if(kept.focus)q.focus()}   // the same word drawn again, for example after a sync
+}
 function viewWord(w){
   const i=WIDX.get(w);
-  if(i==null){V().innerHTML=`<div class="quiet-empty">${SiteDesign.art('words')}<h1 class="page">${ui('A new word to discover.','Ein neues Wort zum Entdecken.')}</h1><p><strong>„${esc(w)}“</strong> ${ui('has no entry yet. Suggestions are checked before publication.','hat noch keinen Eintrag. Vorschläge werden vor der Veröffentlichung geprüft.')}</p>
-    <div class="row" style="justify-content:center"><button class="btn primary" onclick="createAI(${jsArg(w)})">${ui('Suggest this word','Dieses Wort vorschlagen')}</button><a class="btn" href="#/" onclick="home(event)">${ui('Back to search','Zurück zur Suche')}</a></div></div>`;return}
+  if(i==null){showWord(w,`<div class="quiet-empty">${SiteDesign.art('words')}<h1 class="page">${ui('A new word to discover.','Ein neues Wort zum Entdecken.')}</h1><p><strong>„${esc(w)}“</strong> ${ui('has no entry yet. Suggestions are checked before publication.','hat noch keinen Eintrag. Vorschläge werden vor der Veröffentlichung geprüft.')}</p>
+    <div class="row" style="justify-content:center"><button class="btn primary" onclick="createAI(${jsArg(w)})">${ui('Suggest this word','Dieses Wort vorschlagen')}</button><a class="btn" href="#/" onclick="home(event)">${ui('Back to search','Zurück zur Suche')}</a></div></div>`);return}
   const e=E[i];
-  V().innerHTML=`<div class="row" style="margin-bottom:.8rem"><a class="btn sm" href="#/">← Suche</a></div>`+entryHTML(e);
+  showWord(w,entryHTML(e));
   DictionaryEnglish.mount(e).catch(()=>{});
   exampleAudio(e);
   loadImg(e);
@@ -1222,7 +1256,7 @@ async function createAI(w){
       V().innerHTML=`<div class="aimiss"><span class="em">${ic('circle-help')}</span><h1 class="page">Kein Eintrag erstellt</h1>
         <p class="sub">${esc(d.error||'Bitte später noch einmal versuchen.')}</p><a class="btn" href="#/" onclick="home(event)">← Suche</a></div>`; return }
     const x=d.entry;
-    if(WIDX.has(x.w)&&!E[WIDX.get(x.w)].ai){toast('Gefunden als „'+x.w+'“'); go('w/'+encodeURIComponent(x.w)); return}
+    if(WIDX.has(x.w)&&!E[WIDX.get(x.w)].ai){toast('Gefunden als „'+x.w+'“'); openWord(x.w); return}
     addAIEntries([x]); if(!WIDX.has(w))WIDX.set(w,WIDX.get(x.w));
     go('w/'+encodeURIComponent(x.w));
   }catch(err){ clearInterval(tick); if(location.hash!==requestHash)return; V().innerHTML=`<div class="aimiss"><h1 class="page">Keine Verbindung</h1><p class="sub">Der Eintrag konnte gerade nicht erstellt werden.</p><a class="btn" href="#/" onclick="home(event)">← Suche</a></div>` }
@@ -1421,6 +1455,7 @@ function renameList(id){
 function delList(id){ if(confirm('Liste löschen?')){delete lists[id];saveLists();go('lists')} }
 function rmFromList(id,w){ w=decodeURIComponent(w); lists[id].words=lists[id].words.filter(x=>x!==w); saveLists(); route() }
 function listFromWords(ixs,name){
+  if(needAccount(ui('Save this collection','Diese Sammlung speichern'),{cat:E[ixs[0]]?.cat}))return;
   if(!requireFeature('lists'))return;
 
   const id=uid(); lists[id]={name:name,words:ixs.map(i=>E[i].w),created:now()}; saveLists();
@@ -1430,8 +1465,32 @@ function requireFeature(f){
   if(window.KONTO?.can(f))return true;
   closeSheet();go(f==='lists'?'lists':'decks');return false;
 }
+/* Word lists belong to an account. A signed-out visitor is asked to create one (or sign in); what they wanted to
+   save (`pendingSave`) is picked up again afterwards. Closing the dialog drops it. */
+let pendingSave=null;
+function needAccount(title,save){
+  if(window.ACCT?.user()||(!KONTO.can('lists')&&KONTO.mode('lists')==='off'))return false;   // switched off: requireFeature explains
+  openSheet(`<h3>${esc(title)}</h3>
+   <p>${ui('Create a free account to make your own word lists. They are saved for you on every device.','Erstelle ein kostenloses Konto und lege deine eigenen Wortlisten an. Sie sind auf jedem Gerät für dich gespeichert.')}</p>
+   <div class="row wrap" style="margin-top:1rem;justify-content:flex-end"><button class="btn" onclick="ACCT.sheet('in')">${ui('Sign in','Anmelden')}</button>
+   <button class="btn primary" onclick="ACCT.sheet('up')">${ui('Create free account','Kostenloses Konto erstellen')}</button></div>`);
+  document.querySelector('#sheet .btn.primary').focus();
+  pendingSave=save;
+  return true;
+}
+function whenSheetFree(fn){if(document.getElementById('modal').classList.contains('show'))setTimeout(()=>whenSheetFree(fn),300);else fn()}
+/* after signing in: back to the word (or topic), with the next step open */
+async function resumeSave(save){
+  const at=save.w?'#/w/'+encodeURIComponent(save.w):'#/cat/'+save.cat,user=ACCT.user()?.id;
+  const here=()=>{try{return decodeURIComponent(location.hash)===decodeURIComponent(at)}catch{return false}};
+  if(!here())location.hash=at;
+  if(!save.w||!user)return;
+  try{await Promise.all([ensureDefinitions(),KONTO.ready()])}catch{return}
+  whenSheetFree(()=>{if(here()&&ACCT.user()?.id===user&&WIDX.has(save.w)&&KONTO.can('lists'))openAdd(WIDX.get(save.w))});
+}
 /* add word to list (modal) */
 function openAdd(i){
+  if(needAccount(ui(`Save “${plainW(E[i].w)}” to a list`,`„${plainW(E[i].w)}“ in einer Liste speichern`),{w:E[i].w}))return;
   if(!requireFeature('lists'))return;
 
   const e=E[i], ids=Object.keys(lists);
@@ -1623,6 +1682,7 @@ function openSheet(html){
 function closeSheet(){
   const modal=document.getElementById('modal');
   if(!modal.classList.contains('show'))return;
+  pendingSave=null;
   modal.classList.remove('show');modal.setAttribute('aria-hidden','true');
   for(const el of document.querySelectorAll('header,main,.site-footer'))el.inert=false;
   if(sheetOpener?.isConnected)sheetOpener.focus();
@@ -1686,7 +1746,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
 (function(){
 const SITE=location.origin+location.pathname;
 const tr=(en,de)=>window.KONTO&&KONTO.lang&&KONTO.lang()==='en'?en:de;   // menus/account in English or German
-const SKEY='gd_session';
+const SKEY='gd_session', SAVEKEY='gd_save_after';
 let session=LS.get(SKEY,null);
 let timer=null, pushing=null, dirty=false, failed=false, baseData=null, generation=0, conflicts=[];
 const cacheKey=()=>'gd_cache_'+session.user.id;
@@ -1951,18 +2011,20 @@ async function submit(mode){
     if(!input||!(input.signupValidate?input.signupValidate():!signupEmailProblem(em))||!input.checkValidity()){if(input){input.reportValidity();input.focus()}return}
   }
   if(em)lastEmail=em.trim();
+  const save=pendingSave;   // closing the dialog below clears it
   if(go)go.disabled=true; msg('');
   try{
     if(mode==='in'){
       const s=await api('/auth/v1/token?grant_type=password',{method:'POST',body:{email:em.trim(),password:pw}});
-      keep(s);closeSheet();toast(tr('Signed in as ','Angemeldet als ')+s.user.email);await afterLogin(true);
+      keep(s);closeSheet();toast(tr('Signed in as ','Angemeldet als ')+s.user.email);await afterLogin(true);if(save)await resumeSave(save);
     }else if(mode==='up'){
       const bad=window.KONTO&&KONTO.signupCheck&&KONTO.signupCheck(); if(bad){msg(bad);return}
       const data=window.KONTO&&KONTO.signupData?KONTO.signupData(em.trim()):{};
       const r=await api('/auth/v1/signup?redirect_to='+encodeURIComponent(SITE),{method:'POST',body:{email:em.trim(),password:pw,data}});
-      if(r&&r.access_token){keep(r);closeSheet();toast(tr('Account created','Konto erstellt'));welcomeMail(r.access_token);await afterLogin(true);location.hash='#/start'}
+      if(r&&r.access_token){keep(r);closeSheet();toast(tr('Account created','Konto erstellt'));welcomeMail(r.access_token);await afterLogin(true);if(save)await resumeSave(save);else location.hash='#/start'}
       else if(r&&Array.isArray(r.identities)&&r.identities.length===0)msg(tr('There is already an account for this e-mail. Please sign in.','Für diese E-Mail gibt es schon ein Konto. Bitte melde dich an.'));
-      else{const f=document.querySelector('.acct-f');if(f)f.innerHTML=`<div class="acct-sent"><div class="ic">✉️</div><b>${tr('Check your inbox','Schau in dein Postfach')}</b><p>${tr('We sent an e-mail to','Wir haben eine E-Mail geschickt an')} <b>${esc(em.trim())}</b>. ${tr('Click the link in it to confirm your account – then you are signed in and your course opens.','Klicke auf den Link darin, um dein Konto zu bestätigen – dann bist du angemeldet und dein Kurs öffnet sich.')}</p><p class="muted" style="font-size:.8rem">${tr('Nothing there after a few minutes? Look in the spam folder.','Nach ein paar Minuten nichts da? Schau im Spam-Ordner nach.')}</p><button type="button" class="btn primary" onclick="closeSheet()">OK</button></div>`}
+      else{if(save)LS.set(SAVEKEY,{...save,until:Date.now()+36e5});   // picked up by the link in the e-mail, in this browser
+        const f=document.querySelector('.acct-f');if(f)f.innerHTML=`<div class="acct-sent"><div class="ic">✉️</div><b>${tr('Check your inbox','Schau in dein Postfach')}</b><p>${tr('We sent an e-mail to','Wir haben eine E-Mail geschickt an')} <b>${esc(em.trim())}</b>. ${tr('Click the link in it to confirm your account – then you are signed in and your course opens.','Klicke auf den Link darin, um dein Konto zu bestätigen – dann bist du angemeldet und dein Kurs öffnet sich.')}</p><p class="muted" style="font-size:.8rem">${tr('Nothing there after a few minutes? Look in the spam folder.','Nach ein paar Minuten nichts da? Schau im Spam-Ordner nach.')}</p><button type="button" class="btn primary" onclick="closeSheet()">OK</button></div>`}
     }else if(mode==='reset'){
       await api('/auth/v1/recover?redirect_to='+encodeURIComponent(SITE),{method:'POST',body:{email:em.trim()}});
       msg(tr('If there is an account with this address, a link is on its way. Check your inbox.','Falls es ein Konto mit dieser Adresse gibt, ist ein Link unterwegs. Schau in dein Postfach.'),true);
@@ -1991,7 +2053,8 @@ if(hp.get('access_token')||hp.get('error')||hp.get('error_code')){
       keep({access_token:hp.get('access_token'),refresh_token:hp.get('refresh_token'),expires_at:hp.get('expires_at'),expires_in:hp.get('expires_in')},u);
       toast(type==='recovery'?tr('Please choose a new password','Bitte neues Passwort festlegen'):tr('E-mail confirmed – you are signed in','E-Mail bestätigt – du bist angemeldet'));
       if(type==='signup')welcomeMail(hp.get('access_token'));
-      return afterLogin(true).then(()=>{if(type==='recovery')sheet('newpw');else location.hash='#/start'});
+      const save=LS.get(SAVEKEY,null);try{localStorage.removeItem(SAVEKEY)}catch(e){}
+      return afterLogin(true).then(()=>{if(type==='recovery')sheet('newpw');else if(save&&save.until>Date.now())return resumeSave(save);else location.hash='#/start'});
     }).catch(e=>toast(de(e)));
   }else{
     const d=hp.get('error_code')==='otp_expired'?'Der Link ist abgelaufen oder wurde schon benutzt. Bitte fordere einen neuen an.':(hp.get('error_description')||'Anmeldung fehlgeschlagen').replace(/\+/g,' ');
@@ -2083,7 +2146,7 @@ const snoozed=()=>{try{return Date.now()<+(localStorage.getItem(KEY)||0)}catch(e
 const snooze=d=>{try{localStorage.setItem(KEY,String(Date.now()+d*864e5))}catch(e){}};
 let shown=false, views=0, active=0, lastAct=Date.now();
 function show(reason){
-  if(shown||signedIn()||window.KONTO?.brand()?.kind==='school'||snoozed()||document.getElementById('modal').classList.contains('show'))return;
+  if(shown||document.activeElement?.id==='q'||signedIn()||window.KONTO?.brand()?.kind==='school'||snoozed()||document.getElementById('modal').classList.contains('show'))return;
   shown=true;
   const T=(en,de)=>window.KONTO&&KONTO.lang&&KONTO.lang()==='de'?de:en;
   const hook=reason==='save'
@@ -3273,5 +3336,5 @@ if(tabs&&!tabs.querySelector('[data-t="play"]')){const a=document.createElement(
 </script>
 <!-- ===== /Spiele ===== -->
 <script src="js/course-mail.js"></script>
-<script src="konto.js?v=dfd495438018"></script>
+<script src="konto.js?v=18baadcca445"></script>
 </body></html>

@@ -97,6 +97,8 @@ async function site(hash = "", options = {}) {
           "gd_site",
           JSON.stringify({ features: options.features }),
         );
+      for (const [key, value] of Object.entries(options.stored || {}))
+        w.localStorage.setItem(key, JSON.stringify(value));
       if (options.account)
         w.localStorage.setItem(
           "gd_session",
@@ -714,6 +716,111 @@ test('a teacher sees invitation and move controls only for the classes they mana
  assert.deepEqual(choices(own),{disabled:false,values:['no class',mine.id]});
  assert.deepEqual(choices(free),{disabled:false,values:['no class',mine.id]});
  assert.deepEqual(choices(other),{disabled:true,values:['Colleague B1 (B1)']});
+ assert.deepEqual(s.errors,[]);
+ }finally{await s.close()}
+});
+const session=id=>({access_token:'offline',refresh_token:'offline',expires_in:3600,user:{id,email:id+'@example.invalid'}});
+const addButton=s=>[...s.document.querySelectorAll('.acts button')].find(b=>b.textContent.includes('Add to list'));
+const type=(s,text)=>{const q=s.document.querySelector('#q');q.value=text;q.dispatchEvent(new s.window.Event('input'));return q};
+const press=(s,key)=>s.document.querySelector('#q').dispatchEvent(new s.window.KeyboardEvent('keydown',{key,bubbles:true,cancelable:true}));
+for(const openAccess of [true,false])test(`signed out${openAccess?' with open access':''}, "Add to list" asks for an account and signing in returns to the word`,async()=>{
+ const s=await site('#/w/Garten',{openAccess,request:async(u,r)=>{
+  if(u.pathname==='/auth/v1/token')return Response.json(session('fixture'));
+ }});try{
+ s.window.APP_CONFIG.readOnly=false;
+ await until(()=>addButton(s));addButton(s).click();
+ assert.equal(s.window.location.hash,'#/w/Garten');
+ const sheet=s.document.querySelector('#sheet');
+ assert.match(sheet.textContent,/Save “Garten” to a list/);assert.match(sheet.textContent,/Create a free account to make your own word lists/);
+ assert.equal(s.document.querySelector('#nlq'),null);assert.equal(s.window.localStorage.getItem('gd_lists'),null);
+ const button=text=>[...sheet.querySelectorAll('button')].find(b=>b.textContent===text);
+ button('Create free account').click();
+ assert.equal(sheet.querySelector('h3').textContent,'Create account');assert.ok(sheet.querySelector('#su_box'));
+ s.window.closeSheet();addButton(s).click();button('Sign in').click();
+ assert.equal(sheet.querySelector('h3').textContent,'Sign in');
+ s.document.querySelector('#ac_em').value='fixture@example.invalid';s.document.querySelector('#ac_pw').value='offline';
+ await s.window.ACCT.submit('in');
+ await until(()=>s.document.querySelector('#nlq'));
+ assert.equal(s.window.location.hash,'#/w/Garten');
+ s.document.querySelector('#nlq').value='Meine Wörter';[...sheet.querySelectorAll('button')].find(b=>b.classList.contains('primary')).click();
+ assert.deepEqual(JSON.parse(s.window.eval('JSON.stringify(Object.values(lists).map(l=>[l.name,l.words]))')),[['Meine Wörter',['Garten']]]);
+ assert.deepEqual(s.errors,[]);
+ }finally{await s.close()}
+});
+test('closing the account prompt forgets the word, and a new account returns to it',async()=>{
+ const s=await site('#/w/Garten',{openAccess:true,request:async u=>{
+  if(u.pathname==='/auth/v1/token'||u.pathname==='/auth/v1/signup')return Response.json(session('fixture'));
+ }});try{
+ s.window.APP_CONFIG.readOnly=false;
+ const fill=()=>{s.document.querySelector('#ac_em').value='fixture@example.invalid';s.document.querySelector('#ac_pw').value='offline'};
+ await until(()=>addButton(s));addButton(s).click();s.window.closeSheet();
+ s.window.ACCT.sheet('in');fill();await s.window.ACCT.submit('in');
+ await new Promise(r=>setTimeout(r,400));assert.equal(s.document.querySelector('#nlq'),null);
+ await s.window.ACCT.signOut();await until(()=>!s.window.ACCT.user());
+ addButton(s).click();s.window.ACCT.sheet('up');fill();await s.window.ACCT.submit('up');
+ await until(()=>s.document.querySelector('#nlq'));
+ assert.equal(s.window.location.hash,'#/w/Garten');assert.deepEqual(s.errors,[]);
+ }finally{await s.close()}
+});
+test('a word waits for the e-mail confirmation link',async()=>{
+ const s=await site('#/w/Garten',{openAccess:true,request:async u=>u.pathname==='/auth/v1/signup'?Response.json({id:'fixture',identities:[{}]}):null});
+ let saved;try{
+ s.window.APP_CONFIG.readOnly=false;
+ await until(()=>addButton(s));addButton(s).click();s.window.ACCT.sheet('up');
+ s.document.querySelector('#ac_em').value='fixture@example.invalid';s.document.querySelector('#ac_pw').value='offline';
+ await s.window.ACCT.submit('up');
+ assert.ok(s.document.querySelector('.acct-sent'));
+ saved=JSON.parse(s.window.localStorage.getItem('gd_save_after'));
+ assert.equal(saved.w,'Garten');assert.ok(saved.until>Date.now());
+ }finally{await s.close()}
+ const back=await site('#access_token=offline&refresh_token=offline&expires_in=3600&type=signup',{openAccess:true,
+  stored:{gd_save_after:saved},request:async u=>u.pathname==='/auth/v1/user'?Response.json(session('fixture').user):null});
+ try{
+ await until(()=>back.document.querySelector('#nlq'));
+ assert.equal(back.window.location.hash,'#/w/Garten');assert.equal(back.window.localStorage.getItem('gd_save_after'),null);
+ assert.deepEqual(back.errors,[]);
+ }finally{await back.close()}
+});
+test('signed in, "Add to list" opens the lists; signed out, saving a topic asks for an account',async()=>{
+ const s=await site('#/w/Garten',{account:true});try{
+ await until(()=>addButton(s)&&s.window.KONTO.can('lists'));addButton(s).click();
+ assert.ok(s.document.querySelector('#nlq'));assert.deepEqual(s.errors,[]);
+ }finally{await s.close()}
+ const guest=await site('#/cat/tiere',{openAccess:true});try{
+ const save=()=>[...guest.document.querySelectorAll('.category-actions button')].find(b=>b.textContent==='Save collection');
+ await until(save);save().click();
+ assert.match(guest.document.querySelector('#sheet').textContent,/Create a free account/);
+ assert.equal(guest.window.location.hash,'#/cat/tiere');assert.equal(guest.window.eval('Object.keys(lists).length'),0);
+ assert.deepEqual(guest.errors,[]);
+ }finally{await guest.close()}
+});
+test('a word page searches like the dictionary, word after word, and Back returns through them',async()=>{
+ const s=await site('#/w/Haus');const heading=()=>s.document.querySelector('.entry h1')?.textContent.replaceAll('·','');
+ try{
+ await until(()=>heading()==='Haus'&&s.document.querySelector('#q'));
+ for(const word of ['Garten','Wasser','Schule']){
+  const q=type(s,word);assert.equal(q.getAttribute('aria-expanded'),'true');
+  const shown=[...s.document.querySelectorAll('#sug .hw')].map(x=>x.textContent);
+  assert.deepEqual(shown,JSON.parse(s.window.eval(`JSON.stringify(search(${JSON.stringify(word)},40).map(e=>e.w))`)));
+  if(word==='Wasser')[...s.document.querySelectorAll('#sug li')].find(li=>li.querySelector('.hw').textContent===word).click();
+  else{const at=shown.indexOf(word);for(let i=0;i<=at;i++)press(s,'ArrowDown');assert.equal(q.getAttribute('aria-activedescendant'),'suggestion-'+at);press(s,'Enter')}
+  await until(()=>heading()===word);
+  assert.equal(s.document.querySelector('#q').value,'');
+ }
+ for(const word of ['Wasser','Garten','Haus']){s.window.history.back();await until(()=>heading()===word)}
+ // the word already open: shown again, nothing added to the history
+ const steps=s.window.history.length;type(s,'Haus');press(s,'Enter');
+ await until(()=>s.document.querySelector('#q').value==='');
+ assert.equal(heading(),'Haus');assert.equal(s.window.history.length,steps);
+ // Escape and a tap outside close the suggestions; a sync redraw keeps what was typed
+ const list=()=>s.document.querySelector('#sug').style.display;
+ type(s,'Gart');press(s,'Escape');assert.equal(list(),'none');
+ type(s,'Garte');s.document.querySelector('.entry').dispatchEvent(new s.window.Event('pointerdown',{bubbles:true}));assert.equal(list(),'none');
+ s.document.querySelector('#q').focus();s.window.route();assert.equal(s.document.querySelector('#q').value,'Garte');
+ // no results: the same offer as on the search page, also from a page without an entry
+ type(s,'Xyzqwort');assert.ok(s.document.querySelector('#sug .sugai'));
+ s.window.location.hash='#/w/Xyzqwort';await until(()=>s.document.querySelector('.quiet-empty')&&s.document.querySelector('#q'));
+ type(s,'Garten');press(s,'Enter');await until(()=>heading()?.startsWith('Garten'));
  assert.deepEqual(s.errors,[]);
  }finally{await s.close()}
 });
