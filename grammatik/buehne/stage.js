@@ -9,6 +9,8 @@
    Like every lesson scene, nothing here holds lesson text: the chapter's lines come from its private lines file
    (?local, from the git-ignored .local/scenes/<chapter>/) or, embedded, from the lesson page. */
 
+import { createFiguren, makeRive } from './figuren.js?v=10';
+
 const qs = new URLSearchParams(location.search);
 export const LOCAL = qs.has('local'), EMBED = window.parent !== window, TEST = qs.has('test');
 export const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -27,22 +29,26 @@ export const UI = {
     nofit: 'Passt nicht.', rightis: 'Richtig ist:', almost: 'Fast.', oops: 'Hoppla!', wait: '…', done: 'Fertig! Beim ersten Versuch richtig: {s} von {n}.', turn: 'Jetzt du! Tipp auf „Mitspielen“.',
     signin: 'Melde dich mit deinem Zugang an, dann spielt die Szene mit Ton.', none: 'Nicht verfügbar: diese Szene öffnet sich aus der Lektion.', write: 'Schreib …', loading: 'Lädt …',
     soundOn: 'Ton an', soundOff: 'Ton aus', sound: 'Ton an/aus', full: 'Vollbild', prev: 'Szene zurück', next: 'Nächste Szene', pause: 'Pause', resume: 'Weiter',
-    close: 'Schließen', scene: 'Szene', answer: 'Deine Antwort', and: 'und', seat: 'Platz', empty: 'leer', putBack: 'Zurücklegen', end: 'Ende' },
+    close: 'Schließen', scene: 'Szene', answer: 'Deine Antwort', and: 'und', seat: 'Platz', empty: 'leer', putBack: 'Zurücklegen', end: 'Ende',
+    noFig: 'Die Figuren laden gerade nicht. Prüf deine Internetverbindung.', again: 'Noch einmal versuchen' },
   en: { narrator: 'Narrator', you: 'You', watch: '▶ Watch', play: 'Play along', film: 'Watch the film', check: 'Check', right: 'Correct!', notyet: 'Not yet.',
     nofit: "That doesn't fit.", rightis: 'The right answer:', almost: 'Almost.', oops: 'Oops!', wait: '…', done: 'Done! Right the first time: {s} of {n}.', turn: 'Your turn! Tap “Play along”.',
     signin: 'Sign in with your access, then the scene plays with sound.', none: 'Not available: this scene opens from the lesson.', write: 'Write …', loading: 'Loading …',
     soundOn: 'Sound on', soundOff: 'Sound off', sound: 'Sound on/off', full: 'Full screen', prev: 'Previous scene', next: 'Next scene', pause: 'Pause', resume: 'Resume',
-    close: 'Close', scene: 'Scene', answer: 'Your answer', and: 'and', seat: 'Place', empty: 'empty', putBack: 'Put back', end: 'End' },
+    close: 'Close', scene: 'Scene', answer: 'Your answer', and: 'and', seat: 'Place', empty: 'empty', putBack: 'Put back', end: 'End',
+    noFig: 'The characters aren’t loading. Check your internet connection.', again: 'Try again' },
   sw: { narrator: 'Msimulizi', you: 'Wewe', watch: '▶ Tazama', play: 'Cheza pamoja', film: 'Tazama filamu', check: 'Kagua', right: 'Sahihi!', notyet: 'Bado.',
     nofit: 'Haifai.', rightis: 'Jibu sahihi:', almost: 'Karibu.', oops: 'Lo!', wait: '…', done: 'Umemaliza! Sahihi mara ya kwanza: {s} kati ya {n}.', turn: 'Sasa ni zamu yako! Bonyeza “Cheza pamoja”.',
     signin: 'Ingia kwa akaunti yako, kisha onyesho litacheza na sauti.', none: 'Haipatikani: onyesho hili linafunguliwa kutoka kwenye somo.', write: 'Andika …', loading: 'Inapakia …',
     soundOn: 'Sauti imewashwa', soundOff: 'Sauti imezimwa', sound: 'Washa/zima sauti', full: 'Skrini nzima', prev: 'Onyesho lililopita', next: 'Onyesho linalofuata', pause: 'Sitisha', resume: 'Endelea',
-    close: 'Funga', scene: 'Onyesho', answer: 'Jibu lako', and: 'na', seat: 'Nafasi', empty: 'tupu', putBack: 'Rudisha', end: 'Mwisho' },
+    close: 'Funga', scene: 'Onyesho', answer: 'Jibu lako', and: 'na', seat: 'Nafasi', empty: 'tupu', putBack: 'Rudisha', end: 'Mwisho',
+    noFig: 'Wahusika hawapakii. Angalia muunganisho wako wa intaneti.', again: 'Jaribu tena' },
   fr: { narrator: 'Narrateur', you: 'Toi', watch: '▶ Regarder', play: 'Jouer', film: 'Voir le film', check: 'Vérifier', right: 'Correct\u202f!', notyet: 'Pas encore.',
     nofit: 'Ça ne va pas.', rightis: 'La bonne réponse\u202f:', almost: 'Presque.', oops: 'Oups\u202f!', wait: '…', done: 'Terminé\u202f! Juste du premier coup\u202f: {s} sur {n}.', turn: 'À toi\u202f! Appuie sur «\u202fJouer\u202f».',
     signin: 'Connecte-toi avec ton accès, et la scène se joue avec le son.', none: 'Non disponible\u202f: cette scène s’ouvre depuis la leçon.', write: 'Écris …', loading: 'Chargement …',
     soundOn: 'Son activé', soundOff: 'Son coupé', sound: 'Activer/couper le son', full: 'Plein écran', prev: 'Scène précédente', next: 'Scène suivante', pause: 'Pause', resume: 'Reprendre',
-    close: 'Fermer', scene: 'Scène', answer: 'Ta réponse', and: 'et', seat: 'Place', empty: 'vide', putBack: 'Remettre', end: 'Fin' },
+    close: 'Fermer', scene: 'Scène', answer: 'Ta réponse', and: 'et', seat: 'Place', empty: 'vide', putBack: 'Remettre', end: 'Fin',
+    noFig: 'Les personnages ne se chargent pas. Vérifie ta connexion Internet.', again: 'Réessayer' },
 };
 // the CC button's label (what a tap does) and the language dropdown's label
 const SUBS = {
@@ -55,7 +61,6 @@ export const T = (k, vars = {}) => (UI[LANG][k] || UI.de[k] || k).replace(/\{(\w
 // the narrator: Elisa in the German scenes, the English-speaking narrator in the bilingual ones (she has no figure)
 export const isNarrator = (who) => who === 'elisa' || who === 'narrator';
 const SPEED = Math.max(0.25, Math.min(8, +qs.get('speed') || 1));    // checks only: &speed=3 runs the scene clock three times as fast
-const RIVE_JS = 'https://cdn.jsdelivr.net/npm/@rive-app/canvas@2.49.0/rive.js';
 const RIV_DIR = '../../tools/liv3d/models/cast/2d/';
 export const $ = (id) => document.getElementById(id);
 
@@ -135,16 +140,13 @@ export function createStage({ set, priv, tag, keys, onCast = () => {}, z0 = 2.75
   const A = {};
 
   /* ---------- loading ---------- */
-  let riveReady = null;
-  const loadRiveJs = () => riveReady || (riveReady = new Promise((ok, bad) => { const s = document.createElement('script'); s.src = RIVE_JS; s.crossOrigin = 'anonymous'; s.onload = ok; s.onerror = bad; document.head.appendChild(s); }));
+  // (figuren.js: every download is tried again; while one the film waits for keeps failing, a box says so)
+  const figuren = createFiguren({ box: $('stage'), text: { msg: T('noFig'), again: T('again'), loading: T('loading') } });
   function makeActor(key) {
     const C = CAST[key], cv = document.createElement('canvas'); cv.width = 300; cv.height = 400; $('people').appendChild(cv);
     const a = { key, C, cv, x: -20, d: 0, left: false, show: false, tx: null, speed: 1, run: false, r: null, vm: null, clean: false, checked: 0, sit: false, cssH: 0 };
-    a.ready = loadRiveJs().then(() => new Promise((ok) => {
-      const r = new window.rive.Rive({ src: RIV_DIR + C.id + '.riv', canvas: cv, artboard: C.id.toUpperCase() + ' 3q', stateMachines: 'Character', autoplay: true, autoBind: true,
-        onLoad: () => { a.r = r; a.vm = r.viewModelInstance; setB(a, 'sitting', a.sit); setB(a, 'facingLeft', a.left); ok(a); },
-        onLoadError: () => { console.warn('could not load', C.id); ok(a); } });
-    })).catch(() => a);
+    a.ready = figuren.add(key, RIV_DIR + C.id + '.riv', (lib, buffer) => makeRive(lib, { buffer, canvas: cv, artboard: C.id.toUpperCase() + ' 3q' },
+      (r) => { a.r = r; a.vm = r.viewModelInstance; setB(a, 'sitting', a.sit); setB(a, 'facingLeft', a.left); })).then(() => a);
     A[key] = a; return a;
   }
   const setB = (a, k, v) => { const p = a && a.vm && a.vm.boolean(k); if (p && p.value !== v) p.value = v; };
@@ -158,7 +160,8 @@ export function createStage({ set, priv, tag, keys, onCast = () => {}, z0 = 2.75
     const corner = px(0, 0), body = px(Math.round(W / 2) - 1, Math.round(H * 0.6));
     return corner[3] === 0 && corner[15] === 0 && body[3] > 0;
   }
-  async function need(...ks) { const gen = S.gen; await Promise.all(ks.map((k) => A[k].ready)); while (ks.some((k) => A[k].r && !A[k].clean)) await new Promise((r) => setTimeout(r, 80)); live(gen); }
+  // waits until these figures are there and drawn (they never start a scene missing); a jump elsewhere stops the wait
+  async function need(...ks) { const gen = S.gen, check = () => live(gen); await figuren.wait(ks, check); while (ks.some((k) => !A[k].clean)) { await new Promise((r) => setTimeout(r, 80)); check(); } check(); }
 
   async function loadLines() {
     if (LOCAL) { const r = await fetch(priv + 'lines.json', { cache: 'no-store' }); if (!r.ok) throw Error('no lines'); return r.json(); }
@@ -452,7 +455,7 @@ export function createStage({ set, priv, tag, keys, onCast = () => {}, z0 = 2.75
       // the tab's title: the version's own title; the grammar topic after " – " stays as the page writes it
       const title = lines.title || (lines.start && lines.start.title); if (title) { const i = document.title.indexOf(' – '); document.title = title + (i >= 0 ? document.title.slice(i) : ''); }
       if (lines.start) { const h = document.querySelector('#start h2'), p = document.querySelector('#start p'); if (h && lines.start.title) h.textContent = lines.start.title; if (p && lines.start.text) p.textContent = lines.start.text; }
-      await A[keys[0]].ready;
+      await figuren.wait([keys[0]]);
       $('goWatch').disabled = false; $('goTry').disabled = false; $('load').textContent = '';
       const go = (fn) => { unlockAudio(); $('start').style.display = 'none'; fn(); };
       $('goWatch').onclick = () => go(() => watch(0)); $('goTry').onclick = () => go(() => practise());

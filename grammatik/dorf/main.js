@@ -5,11 +5,11 @@
    Mobile first: the picture keeps a fixed shape (4:3 on phones) and the words sit below it, not over it; only the
    characters a scene needs are loaded first, the rest while Elisa speaks. */
 import { createVillage, PLACES, BRIDGE } from './village.js?v=1';
+import { createFiguren, makeRive } from '../buehne/figuren.js?v=10';
 
 const $ = (id) => document.getElementById(id);
 const qs = new URLSearchParams(location.search);
 const LOCAL = qs.has('local'), EMBED = window.parent !== window, TEST = qs.has('test');
-const RIVE_JS = 'https://cdn.jsdelivr.net/npm/@rive-app/canvas@2.49.0/rive.js';
 const RIV_DIR = '../../tools/liv3d/models/cast/2d/';
 const PRIV = '../../.local/a1k1/';
 
@@ -32,18 +32,13 @@ const S = { t: 0, paused: false, gen: 0, scene: -1, mode: 'idle', cam: { x: 8, k
 const A = {};          // actors by key
 
 /* ---------- loading ---------- */
-let riveReady = null;
-function loadRiveJs() {
-  return riveReady || (riveReady = new Promise((ok, bad) => { const s = document.createElement('script'); s.src = RIVE_JS; s.crossOrigin = 'anonymous'; s.onload = ok; s.onerror = bad; document.head.appendChild(s); }));
-}
+// (figuren.js: every download is tried again; while one the film waits for keeps failing, a box says so)
+const figuren = createFiguren({ box: $('stage'), text: { msg: 'Die Figuren laden gerade nicht. Prüf deine Internetverbindung.', again: 'Noch einmal versuchen', loading: 'Lädt …' } });
 function makeActor(key) {
   const C = CAST[key], cv = document.createElement('canvas'); cv.width = 300; cv.height = 400; $('people').appendChild(cv);
   const a = { key, C, cv, x: -20, d: 0, left: false, show: false, tx: null, speed: 1, run: false, arrive: null, r: null, vm: null, clean: false, checked: 0, sit: false, cssH: 0 };
-  a.ready = loadRiveJs().then(() => new Promise((ok) => {
-    const r = new window.rive.Rive({ src: RIV_DIR + C.id + '.riv', canvas: cv, artboard: C.id.toUpperCase() + ' 3q', stateMachines: 'Character', autoplay: true, autoBind: true,
-      onLoad: () => { a.r = r; a.vm = r.viewModelInstance; setB(a, 'sitting', a.sit); ok(a); },
-      onLoadError: () => { console.warn('could not load', C.id); ok(a); } });
-  }));
+  a.ready = figuren.add(key, RIV_DIR + C.id + '.riv', (lib, buffer) => makeRive(lib, { buffer, canvas: cv, artboard: C.id.toUpperCase() + ' 3q' },
+    (r) => { a.r = r; a.vm = r.viewModelInstance; setB(a, 'sitting', a.sit); })).then(() => a);
   A[key] = a; return a;
 }
 const setB = (a, k, v) => { const p = a.vm && a.vm.boolean(k); if (p && p.value !== v) p.value = v; };
@@ -57,7 +52,11 @@ function isClean(a) {
   const corner = px(0, 0), body = px(Math.round(W / 2) - 1, Math.round(H * 0.6));       // the hips are at about 60 % of the artboard's height
   return corner[3] === 0 && corner[15] === 0 && body[3] > 0;                             // the logo screen is gone and the figure is drawn
 }
-async function need(...keys) { await Promise.all(keys.map((k) => A[k].ready)); while (keys.some((k) => A[k].r && !A[k].clean)) await new Promise((r) => setTimeout(r, 80)); }
+// waits until these figures (and the two who are always in the village) are there and drawn; a jump elsewhere stops the wait
+async function need(...keys) {
+  const gen = S.gen, check = () => { if (gen !== S.gen) throw new Abort(); }, all = [...new Set([...keys, 'opa', 'huber'])];
+  await figuren.wait(all, check); while (all.some((k) => !A[k].clean)) { await new Promise((r) => setTimeout(r, 80)); check(); }
+}
 
 async function loadLines() {
   if (LOCAL) { const r = await fetch(PRIV + 'lines.json', { cache: 'no-store' }); if (!r.ok) throw Error('no lines'); return r.json(); }

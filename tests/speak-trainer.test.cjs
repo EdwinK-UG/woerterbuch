@@ -24,7 +24,7 @@ test("the trainer page talks only to the Worker and holds no keys or provider ad
 
 test("the chapter shows the trainer only when the Worker says this account may use it", () => {
   const g = read("grammatik/grammatik.js");
-  assert.match(g, /const SPEAK = \{ 5: 'grammatik\/sprechen\/index\.html\?v=1&ch=5' \}/);
+  assert.match(g, /const SPEAK = \{ 5: 'grammatik\/sprechen\/index\.html\?v=2&ch=5' \}/);
   assert.match(g, /\/speak\/access/);
   assert.match(g, /if \(!a \|\| !a\.access \|\| !\(a\.chapters \|\| \[\]\)\.includes\(c\.n\)\) \{ host\.replaceChildren\(\); return; \}/);
   assert.match(g, /data-speak-host=\\?"\$\{c\.n\}\\?"/);

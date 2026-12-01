@@ -8,7 +8,7 @@
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="preload" href="https://cdn.jsdelivr.net/npm/@rive-app/canvas@2.49.0/rive.js" as="script" crossorigin>
-<link rel="modulepreload" href="main.js?v=1">
+<link rel="modulepreload" href="main.js?v=2">
 <link rel="modulepreload" href="village.js?v=1">
 <style>
   :root { --ink: #2a2f3a; --mut: #6b7482; --paper: #fffcf6; --line: #e6dccb; --bg: #f4efe4; --acc: #2f7d5b;
@@ -45,6 +45,11 @@
   #start p { margin: 0 0 12px; color: var(--mut); font-size: 14px; line-height: 1.4; }
   #start .row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
   #load { font-size: 12px; color: var(--mut); margin-top: 8px; min-height: 1em; }
+  /* the characters don't load (../buehne/figuren.js) */
+  #nofig { position: absolute; inset: 0; display: grid; place-items: center; padding: 8px; background: rgba(40,60,80,.28); z-index: 41; }
+  #nofig .box { background: var(--paper); border-radius: 18px; padding: 16px 20px; max-width: 340px; text-align: center; box-shadow: 0 10px 30px rgba(20,30,50,.25); }
+  #nofig p { margin: 0 0 12px; font-size: 15px; line-height: 1.4; text-wrap: balance; }
+  #stage:has(#nofig) #start { visibility: hidden; }
   @media (max-width: 480px) {
     #start .box { padding: 10px 12px; } #start h2 { font-size: 17px; margin-bottom: 8px; } #start p { display: none; }
     #start button { font-size: 14px; padding: 7px 11px; min-height: 36px; } #load { margin-top: 4px; }
@@ -116,6 +121,6 @@
     </div>
   </div>
 </div>
-<script type="module" src="main.js?v=1"></script>
+<script type="module" src="main.js?v=2"></script>
 </body>
 </html>

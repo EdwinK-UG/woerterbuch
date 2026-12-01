@@ -8,7 +8,7 @@
    `set` and `cast` repeat the file's own `set` and `cast` so the web page can start loading the set and the figures
    before the private file arrives (tests/scene-format.test.cjs checks that they match). `langs`: the versions the scene
    has (default all four; the B2–C1 films have 'de' and 'en'), for the language switch and the feedback form. */
-import { createStage, $, rich, LANG, LANGS, T } from './stage.js?v=9';
+import { createStage, $, rich, LANG, LANGS, T } from './stage.js?v=10';
 import { createDirector } from './regie.js?v=8';
 import { createStrip, wheel as makeWheel } from './satzband.js?v=8';
 import { createPractice } from './practice.js?v=8';
