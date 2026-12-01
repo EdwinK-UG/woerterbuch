@@ -126,6 +126,8 @@ function cat(c, x, y, s) {
 }
 
 export const BILDER = {
+  // k87 · Sturm am Bahnhof: a taxi at night, without lettering.
+  taxi(c) { c.fillStyle='#263c50';c.fillRect(0,0,160,100);c.fillStyle='#43545a';c.fillRect(0,75,160,25);c.fillStyle='#d7b34b';c.beginPath();c.moveTo(22,68);c.lineTo(35,46);c.lineTo(101,46);c.lineTo(123,65);c.lineTo(137,69);c.lineTo(137,82);c.lineTo(20,82);c.closePath();c.fill();c.fillStyle='#86aab2';c.beginPath();c.moveTo(42,50);c.lineTo(70,50);c.lineTo(70,64);c.lineTo(33,64);c.fill();c.beginPath();c.moveTo(76,50);c.lineTo(99,50);c.lineTo(114,64);c.lineTo(76,64);c.fill();c.fillStyle='#f1d97a';c.fillRect(66,39,19,7);circle(c,39,82,10,'#30373b');circle(c,116,82,10,'#30373b');circle(c,39,82,4,'#a7b1ad');circle(c,116,82,4,'#a7b1ad');circle(c,132,72,5,'#fff1a1');c.fillStyle='rgba(255,235,155,.25)';c.beginPath();c.moveTo(137,69);c.lineTo(160,58);c.lineTo(160,90);c.lineTo(137,77);c.fill(); },
   // a key that is looked for: it wobbles under a magnifying glass (ich suche den Schlüssel)
   schluessel(c, t) {
     const w = Math.sin(t * 3) * 0.12; c.save(); c.translate(70, 58); c.rotate(-0.5 + w);

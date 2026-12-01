@@ -11,6 +11,8 @@ import { createVillage as liveVillage, PLACES, BRIDGE } from '/grammatik/dorf/vi
 import { createSee as liveSee, SPOTS as SEE_SPOTS, BRIDGE as SEE_BRIDGE, HOUSE } from '/grammatik/buehne/sets/see.js';
 import { createWohnung as liveWohnung, SPOTS as WOHNUNG_SPOTS } from '/grammatik/buehne/sets/wohnung.js';
 import { createRedaktion as liveRedaktion, SPOTS as REDAKTION_SPOTS, CLOCK as REDAKTION_CLOCK, SCREEN as REDAKTION_SCREEN, PRESS as REDAKTION_PRESS, DESK as REDAKTION_DESK } from '/grammatik/buehne/sets/redaktion.js';
+// k87: station set
+import { createBahnhof as liveBahnhof, SPOTS as BAHNHOF_SPOTS, WINDOW as BAHNHOF_WINDOW, TRACK as BAHNHOF_TRACK, BOARD as BAHNHOF_BOARD, BENCH as BAHNHOF_BENCH, SHELF as BAHNHOF_SHELF } from '/grammatik/buehne/sets/bahnhof.js';
 import * as PL from './bake-scene-assets.player.js';
 
 const TAU = Math.PI * 2, PI = Math.PI;
@@ -477,6 +479,32 @@ async function bakeRedaktion() {
   return man;
 }
 
+// k87: the station, with weather, the taxi, the real train and the opening door in separate layers.
+async function bakeBahnhof() {
+  const BH = await importPatched('/grammatik/buehne/sets/bahnhof.js', ['wall', 'outside', 'train', 'streaks', 'taxi', 'door', 'board', 'floor', 'furniture', 'front']);
+  const world = [-13.5, 12], { K, V, camX, W, layer } = await setBase(BH.createBahnhof, world), P = 0.93;
+  const items = {}, dir = 'sets/bahnhof/', save1 = async (name, fn, o) => { items[name] = { type: 'image', ...o, ...(await cropSave(dir + name + '.webp', layer([fn]))) }; };
+  log('bahnhof: ' + W + '×' + H_IMG);
+  await save1('wall', K.wall, { parallax: P, extend: 'up' });
+  await save1('outside', (c) => K.outside(c, false), { parallax: P });
+  await save1('outsideDay', (c) => K.outside(c, true), { parallax: P, fade: 'morning' });
+  await save1('train', K.train, { parallax: P, fade: 'train' });
+  await save1('taxi', K.taxi, { parallax: P, fade: 'taxi' });
+  items.streaks = { type: 'loop', parallax: P, loop: 2, fps: 8, fade: 'storm', ...(await cropSheet(dir + 'streaks.webp', 16, (i) => layer([(c) => K.streaks(c, i / 8)]))) };
+  const values = Array.from({ length: 11 }, (_, i) => i / 10);
+  items.door = { type: 'states', parallax: P, state: 'door', values, ...(await cropSheet(dir + 'door.webp', 11, (i) => { V.door = values[i]; return layer([K.door]); })) };
+  V.door = 0;
+  await save1('floor', K.floor, { parallax: 1, extend: 'down' });
+  await save1('board', K.board, { parallax: 1 });
+  await save1('furniture', K.furniture, { parallax: 1 });
+  await save1('front', K.front, { parallax: 1 });
+  const man = { name: 'bahnhof', version: 1, pxPerMetre: r4(ZB), refHeight: REF_H, top: TOP_M, scale: DPR, width: W, height: H_IMG, groundY: GY_IMG, camX, world, depth: depthSpec,
+    spots: BAHNHOF_SPOTS, window: BAHNHOF_WINDOW, track: BAHNHOF_TRACK, board: BAHNHOF_BOARD, bench: BAHNHOF_BENCH, shelf: BAHNHOF_SHELF, items,
+    back: ['wall', 'outside', 'outsideDay', 'train', 'taxi', 'streaks', 'door', 'floor', 'board', 'furniture'], front: ['front'], state: { door: 0, storm: 0, morning: 0, taxi: 0, train: 0 } };
+  await saveJson('sets/bahnhof.json', man);
+  return man;
+}
+
 /* ============ 4. the check: live drawing vs the baked files through the reference player ============ */
 const pairs = [];   // { section, label, live, baked, d }
 function pair(section, label, live, baked) { const dd = diff(live, baked); pairs.push({ section, label, live, baked, d: dd }); report.checks[`${section}/${label}`] = dd; }
@@ -576,8 +604,8 @@ async function contactSheet() {
     const getJson = async (rel) => (await fetch('/' + OUT + rel, { cache: 'no-store' })).json();
     if (ONLY.has('bilder')) { log('pictures…'); await bakeBilder(); }
     if (ONLY.has('tiere')) { log('animals…'); await bakeTiere(); }
-    if (ONLY.has('sets') && SET) { log('set ' + SET + '…'); await ({ werkstatt: bakeWerkstatt, see: bakeSee, wohnung: bakeWohnung, redaktion: bakeRedaktion }[SET])(); }
-    else if (ONLY.has('sets')) { log('sets…'); await bakeWerkstatt(); const { man } = await bakeDorf(); await saveJson('sets/dorf.json', man); await bakeSee(); await bakeWohnung(); await bakeRedaktion(); }
+    if (ONLY.has('sets') && SET) { log('set ' + SET + '…'); await ({ werkstatt: bakeWerkstatt, see: bakeSee, wohnung: bakeWohnung, redaktion: bakeRedaktion, /* k87 */ bahnhof: bakeBahnhof }[SET])(); }
+    else if (ONLY.has('sets')) { log('sets…'); await bakeWerkstatt(); const { man } = await bakeDorf(); await saveJson('sets/dorf.json', man); await bakeSee(); await bakeWohnung(); await bakeRedaktion(); /* k87 */ await bakeBahnhof(); }
     if (ONLY.has('check')) {
       log('check…');
       await checkBilder(await getJson('bilder.json'));
@@ -601,6 +629,10 @@ async function contactSheet() {
       for (const [label, view, st] of [['cam 0, 17:20', { camX: 0, t: 0 }, { clock: 1040, page: 0, press: 0, door: 0 }], ['cam 4, press running, page .6, 17:45', { camX: 4, t: 0.4 }, { clock: 1065, page: 0.6, press: 1, door: 0 }],
         ['cam -5, door .7, page full', { camX: -5, t: 0 }, { clock: 1079, page: 1, press: 0, door: 0.7 }]])
         await checkSet(re, liveRedaktion, label, view, st, seeAt(st));
+      // k87: compare the station's live and baked layers at night and morning.
+      const bh = await getJson('sets/bahnhof.json');
+      for (const [label, view, st] of [['storm and taxi', { camX: 1.5, t: 0.5 }, { door: 0, storm: 1, morning: 0, taxi: 1, train: 0 }], ['morning and train', { camX: 1.5, t: 1 }, { door: 0, storm: 0, morning: 1, taxi: 0, train: 1 }], ['door .6', { camX: -4.7, t: 1 }, { door: 0.6, storm: 1, morning: 0, taxi: 0, train: 0 }]])
+        await checkSet(bh, liveBahnhof, label, view, st, seeAt(st));
       await contactSheet();
     }
     await save('.local/scene-assets-report.json', JSON.stringify(report, null, 1));

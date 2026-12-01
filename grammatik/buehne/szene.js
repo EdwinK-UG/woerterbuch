@@ -22,10 +22,12 @@ import { createVillage } from '../dorf/village.js?v=8';
 import { createSee } from './sets/see.js?v=8';
 import { createWohnung } from './sets/wohnung.js?v=8';
 import { createRedaktion } from './sets/redaktion.js?v=8';
+// k87: station set
+import { createBahnhof } from './sets/bahnhof.js?v=8';
 import { bakeable, M as manifest } from './baked.js?v=8';
 import { createRequisiten } from './requisiten.js?v=9';
 
-const SETS = { werkstatt: createWerkstatt, dorf: createVillage, see: createSee, wohnung: createWohnung, redaktion: createRedaktion };
+const SETS = { werkstatt: createWerkstatt, dorf: createVillage, see: createSee, wohnung: createWohnung, redaktion: createRedaktion, /* k87 */ bahnhof: createBahnhof };
 
 /* A film may play in more than one place (since k439: an act's `set`). The stage holds one set object; this one stands
    in for whichever set is in use, so every module that reads B.set.V or calls B.set.foot follows the switch. All the

@@ -24,7 +24,7 @@ carrying the ball, everyone going home), resolves named places to numbers, and w
 **Tags:** `<base>-long` (German), `<base>-en-long`, `<base>-sw-long`, `<base>-fr-long`. The bases are `k05` (A1 ·
 Kapitel 18 on the site), `k17` (A1 · Kapitel 13) and the B2–C1 films `k99` (B2 · Passiv; page `grammatik/passiv/`) and `k97` (B2 · Konjunktiv II: Wünsche und
 irreale Bedingungen; page `grammatik/konjunktiv/`), `k439` (C1 · Futur II; page `grammatik/futur2/`) and `k482` (C1 ·
-Nominalstil; page `grammatik/nominalstil/`), `k89` (B2 · Angaben in der Satzmitte; page `grammatik/angaben/`), `k90` (B2 ·
+Nominalstil; page `grammatik/nominalstil/`), `k87` (B2 · Konnektoren; page `grammatik/konnektoren/`), `k89` (B2 · Angaben in der Satzmitte; page `grammatik/angaben/`), `k90` (B2 ·
 Enge Begleiter des Verbs; page `grammatik/begleiter/`) and `k91` (B2 · Satznegation und Teilnegation; page `grammatik/negation/`).
 
 **A newer film's private source** (`.local/scenes/k99-long/`): `staging.mjs` holds what every language version shares
@@ -38,7 +38,7 @@ are already lists of v1 steps.
 | Key | What |
 |---|---|
 | `format` | `1` |
-| `set` | `"werkstatt"`, `"dorf"`, `"see"`, `"wohnung"` or (since k482) `"redaktion"`: which set to draw (baked assets: `docs/scene-assets.md`) |
+| `set` | `"werkstatt"`, `"dorf"`, `"see"`, `"wohnung"` or (since k482) `"redaktion"` or `"bahnhof"` (k87): which set to draw (baked assets: `docs/scene-assets.md`) |
 | `sets` | (since k439) the other sets some acts play in, e.g. `["werkstatt"]`: load them too (an act names its own with `set`) |
 | `cast` | the Rive people this scene uses, e.g. `["anton", "liv", "lena"]` (files: `tools/liv3d/models/cast/2d/<id>.riv`, artboard `<ID> 3q`, state machine `Character`; ids in `grammatik/buehne/stage.js` `CAST`) |
 | `animals` | `{ key: kind }`, kinds `dog`, `cat`, `ball` (`grammatik/buehne/tiere.js`) |
@@ -240,6 +240,11 @@ the spotlight, bubbles and boards. Every act starts clean: no props, no tape, no
 | | `page` | 0 … 1: the narrow column on the big screen fills with print from the top (17 lines); below 1 its frame glows (dashed gold, a faint warm fill) |
 | | `press` | 0 … 1: the old printing press at the back runs (rattles, its rollers and flywheel turn, a sheet comes out), as the opacity of a looping picture over the still one |
 | | `door` | the glass door to the corridor: 0 shut … 1 open |
+| `bahnhof` (k87) | `door` | the station door: 0 shut … 1 open (night outside) |
+| | `storm` | 0 … 1: rain runs down the window (it stays outside: no `rain` step in the waiting room) |
+| | `morning` | 0 … 1: a clear morning in the window (no tree on the line, the signal green) |
+| | `taxi` | 0 … 1: a taxi right outside the window, its lights on |
+| | `train` | 0 … 1: the real morning train on the back track |
 
 Places on the sets (metres), for authors (`redaktion`: below): `werkstatt` door −6.6, sign −5.0, window −3.4, planks −1.95, tools 0.4,
 bench 3.2, shelf 5.7, stool 5.0; `dorf` house −5.4, bench −3.4, pen −7.4, bridge 1.55, bakery 7.2, school 11; `see` footbridge −7.2, boathouse −5.4…−2.2 (door −3.55, clock

@@ -216,6 +216,22 @@ export function createFx(B) {
 
 /* Things: the backpack's camping kit (about 0.3 m, centred on (0, 0)), and the films' props (below). */
 export const THINGS = {
+  // k87 · Sturm am Bahnhof: weiche
+  weiche(c) { c.strokeStyle='#73817e';c.lineWidth=.035;c.beginPath();c.moveTo(-.26,-.04);c.lineTo(.26,-.04);c.moveTo(-.25,-.12);c.lineTo(.25,-.12);c.moveTo(-.08,-.12);c.lineTo(.25,-.28);c.stroke();c.strokeStyle='#394745';c.lineWidth=.025;c.beginPath();c.moveTo(0,-.1);c.lineTo(.07,-.38);c.stroke();c.fillStyle='#d4553d';c.beginPath();c.arc(.07,-.38,.04,0,TAU);c.fill(); },
+  // k87 · Sturm am Bahnhof: kupplung
+  kupplung(c) { c.lineCap='round';for(const [w,k] of [[.07,'#232b30'],[.042,'#f2a03d']]){c.strokeStyle=k;c.lineWidth=w;c.beginPath();c.moveTo(-.1,0);c.lineTo(.03,0);c.arc(.03,-.06,.06,Math.PI/2,-Math.PI*.8,true);c.stroke();} },
+  // k87 · Sturm am Bahnhof: stellwerk
+  stellwerk(c) { c.fillStyle='#bd9d72';c.fillRect(-.3,-.38,.6,.38);c.fillStyle='#79533d';c.beginPath();c.moveTo(-.36,-.38);c.lineTo(0,-.7);c.lineTo(.36,-.38);c.closePath();c.fill();c.fillStyle='#9ec4c6';for(const x of [-.19,.05])c.fillRect(x,-.31,.14,.12);c.strokeStyle='#364849';c.lineWidth=.035;c.beginPath();c.moveTo(.25,-.1);c.lineTo(.4,-.4);c.stroke();c.fillStyle='#d25b44';c.beginPath();c.arc(.4,-.4,.04,0,TAU);c.fill(); },
+  // k87 · Sturm am Bahnhof: pappbecher
+  pappbecher(c) { c.fillStyle='#e6dbca';c.beginPath();c.moveTo(-.065,-.19);c.lineTo(.065,-.19);c.lineTo(.05,0);c.lineTo(-.05,0);c.closePath();c.fill();c.fillStyle='#8e7763';c.fillRect(-.07,-.21,.14,.035);c.fillStyle='#c6ae8d';c.fillRect(-.055,-.13,.11,.06); },
+  // k87 · Sturm am Bahnhof: laptop
+  laptop(c) { c.fillStyle='#34424b';c.beginPath();c.roundRect(-.18,-.27,.36,.24,.015);c.fill();c.fillStyle='#a9c5cc';c.fillRect(-.16,-.25,.32,.19);c.fillStyle='#64838b';for(let i=0;i<4;i++)c.fillRect(-.14,-.22+i*.035,.23-(i%2)*.06,.008);c.fillStyle='#8c9ca4';c.beginPath();c.moveTo(-.18,-.03);c.lineTo(.18,-.03);c.lineTo(.23,0);c.lineTo(-.23,0);c.fill(); },
+  // k87 · Sturm am Bahnhof: aktentasche
+  aktentasche(c) { c.fillStyle='#81532f';c.beginPath();c.roundRect(-.24,-.35,.48,.31,.035);c.fill();c.strokeStyle='#543820';c.lineWidth=.025;c.beginPath();c.arc(0,-.35,.09,Math.PI,0);c.stroke();c.fillStyle='#b08a54';c.fillRect(-.025,-.2,.05,.04); },
+  // k87 · Sturm am Bahnhof: schirmkaputt
+  schirmkaputt(c) { c.strokeStyle='#30363b';c.lineWidth=.025;c.lineCap='round';c.beginPath();c.moveTo(0,-.7);c.lineTo(0,-.1);c.quadraticCurveTo(0,.04,.11,.02);c.moveTo(-.35,-.75);c.lineTo(0,-.52);c.lineTo(.35,-.75);c.stroke();c.fillStyle='#303b45';c.beginPath();c.moveTo(-.35,-.75);c.quadraticCurveTo(-.22,-.45,0,-.52);c.quadraticCurveTo(.22,-.45,.35,-.75);c.lineTo(.19,-.65);c.lineTo(0,-.58);c.lineTo(-.2,-.65);c.closePath();c.fill(); },
+  // k87 · Sturm am Bahnhof: schirm
+  schirm(c) { c.strokeStyle='#30363b';c.lineWidth=.035;c.lineCap='round';c.beginPath();c.moveTo(0,-.84);c.lineTo(0,-.1);c.quadraticCurveTo(0,.04,.11,.02);c.stroke();c.fillStyle='#252d35';c.beginPath();c.moveTo(0,-.9);c.lineTo(-.1,-.36);c.lineTo(0,-.28);c.lineTo(.1,-.36);c.closePath();c.fill(); },
   schlafsack(c) { c.fillStyle = '#d2453b'; c.beginPath(); c.roundRect(-0.2, -0.1, 0.4, 0.2, 0.1); c.fill(); c.strokeStyle = '#a3332b'; c.lineWidth = 0.015; for (const x of [-0.08, 0.06]) { c.beginPath(); c.moveTo(x, -0.1); c.lineTo(x, 0.1); c.stroke(); } c.fillStyle = '#f2c94c'; c.beginPath(); c.ellipse(0.2, 0, 0.03, 0.1, 0, 0, TAU); c.fill(); },
   zelt(c) { c.fillStyle = '#4f8a52'; c.beginPath(); c.moveTo(-0.22, 0.12); c.lineTo(0, -0.16); c.lineTo(0.22, 0.12); c.fill(); c.fillStyle = '#2f5d34'; c.beginPath(); c.moveTo(-0.05, 0.12); c.lineTo(0, 0.0); c.lineTo(0.05, 0.12); c.fill(); c.strokeStyle = '#7a4a2a'; c.lineWidth = 0.012; c.beginPath(); c.moveTo(0, -0.16); c.lineTo(0, -0.22); c.stroke(); },
   taschenlampe(c) { c.fillStyle = '#3d4f6b'; c.beginPath(); c.roundRect(-0.18, -0.045, 0.26, 0.09, 0.02); c.fill(); c.fillStyle = '#59636d'; c.beginPath(); c.moveTo(0.08, -0.06); c.lineTo(0.17, -0.08); c.lineTo(0.17, 0.08); c.lineTo(0.08, 0.06); c.fill(); c.fillStyle = 'rgba(255,240,170,.55)'; c.beginPath(); c.moveTo(0.17, -0.07); c.lineTo(0.32, -0.15); c.lineTo(0.32, 0.15); c.lineTo(0.17, 0.07); c.fill(); c.fillStyle = '#f2c94c'; c.fillRect(-0.06, -0.015, 0.05, 0.03); },

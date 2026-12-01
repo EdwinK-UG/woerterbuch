@@ -11,6 +11,13 @@
  ],
  "reducedMotionT": 1.5,
  "pictures": {
+  "taxi": {
+   "file": "bilder/taxi.webp",
+   "frames": 1,
+   "cols": 1,
+   "rows": 1,
+   "still": true
+  },
   "schluessel": {
    "file": "bilder/schluessel.webp",
    "frames": 32,

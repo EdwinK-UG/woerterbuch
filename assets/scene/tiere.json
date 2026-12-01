@@ -261,6 +261,94 @@
   }
  },
  "things": {
+  "weiche": {
+   "file": "tiere/thing-weiche.webp",
+   "size": [
+    208,
+    161
+   ],
+   "centre": [
+    104,
+    167
+   ]
+  },
+  "kupplung": {
+   "file": "tiere/thing-kupplung.webp",
+   "size": [
+    106,
+    79
+   ],
+   "centre": [
+    55,
+    63
+   ]
+  },
+  "stellwerk": {
+   "file": "tiere/thing-stellwerk.webp",
+   "size": [
+    318,
+    279
+   ],
+   "centre": [
+    143,
+    276
+   ]
+  },
+  "pappbecher": {
+   "file": "tiere/thing-pappbecher.webp",
+   "size": [
+    60,
+    87
+   ],
+   "centre": [
+    30,
+    85
+   ]
+  },
+  "laptop": {
+   "file": "tiere/thing-laptop.webp",
+   "size": [
+    184,
+    110
+   ],
+   "centre": [
+    92,
+    108
+   ]
+  },
+  "aktentasche": {
+   "file": "tiere/thing-aktentasche.webp",
+   "size": [
+    192,
+    167
+   ],
+   "centre": [
+    96,
+    180
+   ]
+  },
+  "schirmkaputt": {
+   "file": "tiere/thing-schirmkaputt.webp",
+   "size": [
+    288,
+    317
+   ],
+   "centre": [
+    144,
+    301
+   ]
+  },
+  "schirm": {
+   "file": "tiere/thing-schirm.webp",
+   "size": [
+    93,
+    372
+   ],
+   "centre": [
+    41,
+    354
+   ]
+  },
   "schlafsack": {
    "file": "tiere/thing-schlafsack.webp",
    "size": [

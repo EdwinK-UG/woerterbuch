@@ -1,0 +1,216 @@
+{
+ "name": "bahnhof",
+ "version": 1,
+ "pxPerMetre": 391.5636,
+ "refHeight": 673,
+ "top": 4,
+ "scale": 2,
+ "width": 9985,
+ "height": 1835,
+ "groundY": 1566,
+ "camX": -0.75,
+ "world": [
+  -13.5,
+  12
+ ],
+ "depth": {
+  "front": 0.55,
+  "back": 1.05,
+  "backDepth": 2.6,
+  "kBack": 0.06,
+  "note": "feet at depth d: y = ground + d·front·z (d ≥ 0) or ground + back·z·max(-1, d / backDepth) (d < 0); size factor k = 1 + kBack·d for d < 0"
+ },
+ "spots": {
+  "door": -5.8,
+  "bench": -2.5,
+  "window": 1.5,
+  "board": -2.5,
+  "coffee": 4.65
+ },
+ "window": {
+  "x0": -0.65,
+  "x1": 3.65,
+  "u0": 1.47,
+  "u1": 2.64
+ },
+ "track": {
+  "d": -1.6,
+  "u": 1.66,
+  "upper": 2.03,
+  "x0": -0.5,
+  "x1": 3.5
+ },
+ "board": {
+  "x": -2.5,
+  "u": 2.16,
+  "w": 1.8,
+  "d": -1.6
+ },
+ "bench": {
+  "x0": -3.5,
+  "x1": -1.5,
+  "d": -1.5,
+  "seat": 0.97
+ },
+ "shelf": {
+  "x0": -0.35,
+  "x1": 3.35,
+  "d": -1.4,
+  "top": 1.04
+ },
+ "items": {
+  "wall": {
+   "type": "image",
+   "parallax": 0.93,
+   "extend": "up",
+   "file": "sets/bahnhof/wall.webp",
+   "x": 0,
+   "y": 0,
+   "w": 9985,
+   "h": 1299
+  },
+  "outside": {
+   "type": "image",
+   "parallax": 0.93,
+   "file": "sets/bahnhof/outside.webp",
+   "x": 4982,
+   "y": 519,
+   "w": 1742,
+   "h": 493
+  },
+  "outsideDay": {
+   "type": "image",
+   "parallax": 0.93,
+   "fade": "morning",
+   "file": "sets/bahnhof/outsideDay.webp",
+   "x": 4982,
+   "y": 519,
+   "w": 1742,
+   "h": 493
+  },
+  "train": {
+   "type": "image",
+   "parallax": 0.93,
+   "fade": "train",
+   "file": "sets/bahnhof/train.webp",
+   "x": 4998,
+   "y": 519,
+   "w": 1710,
+   "h": 485
+  },
+  "taxi": {
+   "type": "image",
+   "parallax": 0.93,
+   "fade": "taxi",
+   "file": "sets/bahnhof/taxi.webp",
+   "x": 4998,
+   "y": 519,
+   "w": 1710,
+   "h": 485
+  },
+  "streaks": {
+   "type": "loop",
+   "parallax": 0.93,
+   "loop": 2,
+   "fps": 8,
+   "fade": "storm",
+   "file": "sets/bahnhof/streaks.webp",
+   "x": 5023,
+   "y": 531,
+   "frame": [
+    1667,
+    461
+   ],
+   "frames": 16,
+   "cols": 9,
+   "rows": 2
+  },
+  "door": {
+   "type": "states",
+   "parallax": 0.93,
+   "state": "door",
+   "values": [
+    0,
+    0.1,
+    0.2,
+    0.3,
+    0.4,
+    0.5,
+    0.6,
+    0.7,
+    0.8,
+    0.9,
+    1
+   ],
+   "file": "sets/bahnhof/door.webp",
+   "x": 2770,
+   "y": 511,
+   "frame": [
+    449,
+    793
+   ],
+   "frames": 11,
+   "cols": 11,
+   "rows": 1
+  },
+  "floor": {
+   "type": "image",
+   "parallax": 1,
+   "extend": "down",
+   "file": "sets/bahnhof/floor.webp",
+   "x": 0,
+   "y": 1295,
+   "w": 9985,
+   "h": 540
+  },
+  "board": {
+   "type": "image",
+   "parallax": 1,
+   "file": "sets/bahnhof/board.webp",
+   "x": 3953,
+   "y": 637,
+   "w": 708,
+   "h": 167
+  },
+  "furniture": {
+   "type": "image",
+   "parallax": 1,
+   "file": "sets/bahnhof/furniture.webp",
+   "x": 3914,
+   "y": 762,
+   "w": 3339,
+   "h": 616
+  },
+  "front": {
+   "type": "image",
+   "parallax": 1,
+   "file": "sets/bahnhof/front.webp",
+   "x": 2105,
+   "y": 0,
+   "w": 7470,
+   "h": 1835
+  }
+ },
+ "back": [
+  "wall",
+  "outside",
+  "outsideDay",
+  "train",
+  "taxi",
+  "streaks",
+  "door",
+  "floor",
+  "board",
+  "furniture"
+ ],
+ "front": [
+  "front"
+ ],
+ "state": {
+  "door": 0,
+  "storm": 0,
+  "morning": 0,
+  "taxi": 0,
+  "train": 0
+ }
+}
