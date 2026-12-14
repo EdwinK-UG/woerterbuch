@@ -4,7 +4,9 @@
    node tools/dictionary-audio.cjs --dry                 count what is left and what it would cost
    node tools/dictionary-audio.cjs --limit 100           record the next 100 clips
    node tools/dictionary-audio.cjs                       record everything that is missing
-   options: --core (★ core entries only), --concurrency 6, --budget 3000000 (characters, across all runs)
+   options: --core (★ core entries only), --concurrency 6, --budget 3000000 (characters, across all runs),
+            --online (count a clip as done when media.deutschklinik.com already serves it, so nothing that is
+            already live is paid for twice; use it when this computer does not hold every recording)
 
    Each clip is named after sha256(VOICE + "\n" + text), so the page can find a clip from the text alone,
    with no manifest. Existing files are skipped, so the run can stop and resume at any point.
@@ -34,6 +36,7 @@ const budget = Number(flag("budget", 3000000));
 
 // Same cleanup as plainW() in index.html, so page and tool agree on the text.
 const plainW = w => w.replace(/[¹²³⁴⁵⁶⁷⁸⁹]/g, "").replace(/^-|-$/g, "").trim();
+const MEDIA = "https://media.deutschklinik.com/audio/v1/";
 const clipName = text => crypto.createHash("sha256").update(VOICE + "\n" + text).digest("hex").slice(0, 32) + ".mp3";
 const xml = s => s.replace(/[<>&'"]/g, c => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", "'": "&apos;", '"': "&quot;" }[c]));
 
@@ -81,10 +84,29 @@ async function record(text, { AZURE_SPEECH_KEY: key, AZURE_SPEECH_REGION: region
   }
 }
 
+// Keeps only the texts whose clip the media server does not serve yet (HEAD requests, 404 = missing).
+async function notOnline(list) {
+  const keep = new Array(list.length).fill(true); let next = 0, checked = 0;
+  async function worker() {
+    while (next < list.length) {
+      const i = next++, url = MEDIA + clipName(list[i].text);
+      for (let attempt = 0; attempt < 5; attempt++) {
+        const res = await fetch(url, { method: "HEAD", signal: AbortSignal.timeout(20000) }).catch(() => null);
+        if (res && (res.status === 200 || res.status === 404)) { keep[i] = res.status === 404; break; }
+        await new Promise(r => setTimeout(r, 500 * 2 ** attempt));   // unknown after 5 tries: keep it, a recording is safer than a gap
+      }
+      if (++checked % 5000 === 0) console.log(`checked ${checked}/${list.length} online …`);
+    }
+  }
+  await Promise.all(Array.from({ length: 32 }, worker));
+  return list.filter((_, i) => keep[i]);
+}
+
 (async () => {
   fs.mkdirSync(CLIPS, { recursive: true });
   const all = texts();
-  const todo = all.filter(t => !fs.existsSync(path.join(CLIPS, clipName(t.text))));
+  let todo = all.filter(t => !fs.existsSync(path.join(CLIPS, clipName(t.text))));
+  if (has("online")) todo = await notOnline(todo);
   const batch = todo.slice(0, limit);
   const chars = batch.reduce((n, t) => n + t.text.length, 0);
   const usage = fs.existsSync(USAGE) ? JSON.parse(fs.readFileSync(USAGE, "utf8")) : { characters: 0 };
