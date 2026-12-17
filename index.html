@@ -913,20 +913,26 @@ function sndGet(w){
 }
 function preSay(i){const w=E[i]&&plainW(E[i].w); if(w&&!/\s/.test(w))sndGet(w)}
 let sayTok=0;
-/* ---------- OWN MEDIA on media.deutschklinik.com: German audio (Azure, voice Seraphina) and Gemini pictures.
-   A clip's name is sha256(VOICE + "\n" + text), as in tools/dictionary-audio.cjs, so no index is needed. ---------- */
-const MEDIA='https://media.deutschklinik.com', VOICE='de-DE-SeraphinaMultilingualNeural';
-async function clipURL(text){
-  const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(VOICE+'\n'+text));
+/* ---------- OWN MEDIA on media.deutschklinik.com: German audio (Azure voice Seraphina, gaps filled by Amazon Polly
+   voice Vicki) and Gemini pictures. A clip's name is sha256(voice + "\n" + text), as in tools/dictionary-audio.cjs,
+   so no index is needed. The page tries each voice in VOICES order. ---------- */
+const MEDIA='https://media.deutschklinik.com', VOICES=['de-DE-SeraphinaMultilingualNeural','polly-de-DE-Vicki-neural'];
+async function clipURL(text,voice){
+  const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(voice+'\n'+text));
   return MEDIA+'/audio/v1/'+[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('').slice(0,32)+'.mp3';
 }
-let clipAudio=null;
+let clipAudio=null, clipTok=0;
 async function playClip(text){
-  const url=await clipURL(text);
+  const my=++clipTok;
   if(curAudio){curAudio.pause();curAudio=null}
   if('speechSynthesis' in window)speechSynthesis.cancel();
-  const a=clipAudio||(clipAudio=new Audio()); a.pause(); a.src=url; curAudio=a;
-  await a.play();
+  const a=clipAudio||(clipAudio=new Audio());
+  for(const v of VOICES){
+    const url=await clipURL(text,v); if(my!==clipTok)return;   // a newer click took over
+    a.pause(); a.src=url; curAudio=a;
+    try{await a.play();return}catch(e){if(my!==clipTok)return}
+  }
+  throw Error('no recording');
 }
 const sayClip=w=>playClip(w).catch(()=>speak(w));
 function say(i,btn){
