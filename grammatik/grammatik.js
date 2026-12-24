@@ -1385,6 +1385,8 @@ const WERKSTATT = {
     btn: ['futur2', 'users', 'Lenas Umzug'], card: ['Lenas Umzug auf dem Zeitband', 'Lena zieht um: Vermutungen über Vergangenes und was bis Freitag fertig sein wird – im Futur II, mit Ton. Danach übst du selbst.', [['futur2', 'Animation starten', 'play']]] },
   482: { nominalstil: ['grammatik/nominalstil/index.html?v=10', 'Die Spalte ist zu schmal – Nominalstil'], inline: true, audio: true, hero: true, langs: ['de', 'en'],
     btn: ['nominalstil', 'users', 'Die Spalte ist zu schmal'], card: ['Die Spalte ist zu schmal', 'In der Redaktion faltet Frau Adlers Rotstift Verben zu Nomen, bis die Meldungen in die Spalte passen – mit Ton. Danach übst du selbst.', [['nominalstil', 'Animation starten', 'play']]] },
+  86: { satzklammer: ['grammatik/satzklammer/index.html?v=10', 'Zwei Klammern, ein Satz – Satzklammer im Hauptsatz'], inline: true, audio: true, hero: true, langs: ['en'],
+    btn: ['satzklammer', 'users', 'Zwei Klammern, ein Satz'], card: ['Zwei Klammern, ein Satz', 'Frau Huber und Opa Sepp hängen Sätze auf die Wäscheleine: Zwei Klammern zeigen, wo die Teile des Verbs stehen. Erklärt auf Englisch, mit Ton. Danach übst du selbst.', [['satzklammer', 'Animation starten', 'play']]] },
   87: { konnektoren: ['grammatik/konnektoren/index.html?v=10', 'Sturm am Bahnhof – Konnektoren'], inline: true, audio: true, hero: true, langs: ['de', 'en'],
     btn: ['konnektoren', 'users', 'Sturm am Bahnhof'], card: ['Sturm am Bahnhof', 'Eine Sturmnacht am Bahnhof: Kleine Züge aus Wörtern zeigen, wohin das Verb nach weil, deshalb und aber fährt. Mit Ton. Danach übst du selbst.', [['konnektoren', 'Animation starten', 'play']]] },
   89: { angaben: ['grammatik/angaben/index.html?v=10', 'Der Abend vor der Prüfung – Angaben in der Satzmitte'], inline: true, audio: true, hero: true, langs: ['de', 'en'],
@@ -1503,7 +1505,7 @@ function mountHero(c) {
   const f = document.createElement('iframe'); f.title = w[1]; // a chapter without the page's explanation languages (B2–C1): the film opens in the learner's chosen help language when
   // it has that version, and shows its own DE | EN switch (&pick=1)
   const pick = !!W.langs && !HL()?.eligible(c), want = pick ? helpLang() : uiLang;
-  const lang = !W.langs || W.langs.includes(want) ? want : 'de';
+  const lang = !W.langs || W.langs.includes(want) ? want : W.langs.includes('de') ? 'de' : W.langs[0];   // k86 has only English so far
   f.src = w[0] + '&hero=1' + (lang !== 'de' ? '&lang=' + lang : '') + (pick ? '&pick=1' : ''); f.allow = 'autoplay; fullscreen'; f.dataset.hero = '1'; f.className = 'gr-sceneframe';
   // Respect the actual visible room, including short screens and the mobile keyboard.
   let resizeFrame = 0;

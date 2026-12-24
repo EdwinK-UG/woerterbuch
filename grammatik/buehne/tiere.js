@@ -214,8 +214,48 @@ export function createFx(B) {
   return { F, animal, moveTo, place: placeA, hop, ring, ringOff, ringsOff, birds, pack, thing, sendThing, where };
 }
 
+// k86: a shirt hanging upside down on the line by its hem, two small pegs hold it (origin: on the rope, in the middle)
+function hemd(c, col, dark) {
+  c.fillStyle = col; c.beginPath(); c.moveTo(-0.17, 0); c.quadraticCurveTo(0, 0.02, 0.17, 0); c.lineTo(0.17, 0.3); c.lineTo(0.29, 0.5); c.lineTo(0.2, 0.55); c.lineTo(0.15, 0.46); c.lineTo(0.08, 0.5); c.quadraticCurveTo(0, 0.45, -0.08, 0.5); c.lineTo(-0.15, 0.46); c.lineTo(-0.2, 0.55); c.lineTo(-0.29, 0.5); c.lineTo(-0.17, 0.3); c.closePath(); c.fill();
+  c.strokeStyle = dark; c.lineWidth = 0.012; c.stroke(); c.beginPath(); c.moveTo(0, 0.01); c.lineTo(0, 0.47); c.stroke();
+  c.fillStyle = '#fbfaf4'; for (const y of [0.1, 0.2, 0.3, 0.4]) { c.beginPath(); c.arc(0.02, y, 0.011, 0, TAU); c.fill(); }
+  c.fillStyle = '#dca35c'; for (const x of [-0.13, 0.13]) c.fillRect(x - 0.015, -0.05, 0.03, 0.11);
+}
+
 /* Things: the backpack's camping kit (about 0.3 m, centred on (0, 0)), and the films' props (below). */
 export const THINGS = {
+  /* k86 · Satzklammer: the washing line. Standing things have their origin at the foot; what hangs has it where it hangs. */
+  pfosten(c) {
+    c.fillStyle = 'rgba(30,40,30,.18)'; c.beginPath(); c.ellipse(0, 0.01, 0.13, 0.03, 0, 0, TAU); c.fill();
+    c.fillStyle = '#8a5a34'; c.beginPath(); c.roundRect(-0.04, -1.16, 0.08, 1.17, 0.015); c.fill();
+    c.fillStyle = '#a8733f'; c.fillRect(-0.04, -1.15, 0.03, 1.14); c.beginPath(); c.roundRect(-0.17, -1.13, 0.34, 0.06, 0.015); c.fill();
+    c.fillStyle = '#5b3a1e'; c.beginPath(); c.arc(0, -1.02, 0.018, 0, TAU); c.fill();
+  },
+  // the rope: 5.3 m to the right of its origin, sagging a little
+  seil(c) { c.strokeStyle = '#6b5a45'; c.lineWidth = 0.028; c.lineCap = 'round'; c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(2.65, 0.07, 5.3, 0); c.stroke(); c.strokeStyle = '#e9dcc3'; c.lineWidth = 0.014; c.stroke(); },
+  // the bedsheet, hung at its top left corner (it swings around the first peg)
+  laken(c) {
+    const w = 2.26, h = 0.52;
+    c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(w / 2, 0.06, w, 0); c.lineTo(w - 0.02, h - 0.02); c.bezierCurveTo(w * 0.8, h + 0.05, w * 0.7, h - 0.04, w * 0.5, h + 0.01); c.bezierCurveTo(w * 0.3, h + 0.05, w * 0.18, h - 0.04, 0.02, h); c.closePath();
+    c.fillStyle = '#fbfaf4'; c.fill(); c.strokeStyle = '#a9b7c4'; c.lineWidth = 0.02; c.stroke(); c.save(); c.clip();
+    c.fillStyle = '#cfe0ee'; c.fillRect(0, h - 0.1, w, 0.035); c.fillRect(0, h - 0.05, w, 0.015);
+    c.fillStyle = 'rgba(120,140,165,.13)'; for (const x of [0.28, 0.86, 1.42, 1.95]) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x + 0.07, 0); c.lineTo(x + 0.13, h + 0.05); c.lineTo(x - 0.03, h + 0.05); c.closePath(); c.fill(); }
+    c.restore();
+  },
+  // a wooden clothes peg on the rope: two legs, a steel spring
+  klammer(c) {
+    for (const s of [-1, 1]) { c.save(); c.scale(s, 1); c.fillStyle = s < 0 ? '#c98a45' : '#dca35c'; c.beginPath(); c.moveTo(0.004, -0.02); c.lineTo(0.05, -0.13); c.lineTo(0.075, -0.12); c.lineTo(0.045, 0.02); c.lineTo(0.04, 0.12); c.lineTo(0.008, 0.12); c.closePath(); c.fill(); c.strokeStyle = '#8a5a2b'; c.lineWidth = 0.008; c.stroke(); c.restore(); }
+    c.strokeStyle = '#68737d'; c.lineWidth = 0.014; c.beginPath(); c.moveTo(-0.048, -0.02); c.lineTo(0.048, -0.02); c.moveTo(-0.046, 0.002); c.lineTo(0.046, 0.002); c.stroke();
+  },
+  hemdblau(c) { hemd(c, '#3f7fc0', '#2f639a'); },
+  hemdrot(c) { hemd(c, '#d25b44', '#a8402e'); },
+  waeschekorb(c) {
+    c.fillStyle = 'rgba(30,40,30,.16)'; c.beginPath(); c.ellipse(0, 0.01, 0.31, 0.035, 0, 0, TAU); c.fill();
+    c.fillStyle = '#fbfaf4'; c.beginPath(); c.ellipse(-0.1, -0.27, 0.15, 0.09, -0.2, 0, TAU); c.fill(); c.fillStyle = '#8fb8d8'; c.beginPath(); c.ellipse(0.11, -0.27, 0.14, 0.08, 0.2, 0, TAU); c.fill();
+    c.fillStyle = '#c9985a'; c.beginPath(); c.moveTo(-0.3, -0.26); c.lineTo(0.3, -0.26); c.lineTo(0.24, 0); c.lineTo(-0.24, 0); c.closePath(); c.fill();
+    c.save(); c.clip(); c.strokeStyle = '#a67639'; c.lineWidth = 0.012; for (let y = -0.21; y < 0; y += 0.05) { c.beginPath(); c.moveTo(-0.3, y); c.lineTo(0.3, y); c.stroke(); } for (let x = -0.27; x < 0.3; x += 0.09) { c.beginPath(); c.moveTo(x, -0.26); c.lineTo(x * 0.8, 0); c.stroke(); } c.restore();
+    c.fillStyle = '#b5813f'; c.beginPath(); c.roundRect(-0.32, -0.29, 0.64, 0.045, 0.02); c.fill();
+  },
   // k87 · Sturm am Bahnhof: weiche
   weiche(c) { c.strokeStyle='#73817e';c.lineWidth=.035;c.beginPath();c.moveTo(-.26,-.04);c.lineTo(.26,-.04);c.moveTo(-.25,-.12);c.lineTo(.25,-.12);c.moveTo(-.08,-.12);c.lineTo(.25,-.28);c.stroke();c.strokeStyle='#394745';c.lineWidth=.025;c.beginPath();c.moveTo(0,-.1);c.lineTo(.07,-.38);c.stroke();c.fillStyle='#d4553d';c.beginPath();c.arc(.07,-.38,.04,0,TAU);c.fill(); },
   // k87 · Sturm am Bahnhof: kupplung

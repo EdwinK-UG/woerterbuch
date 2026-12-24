@@ -125,6 +125,15 @@ function cat(c, x, y, s) {
   c.strokeStyle = '#e8873a'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(-8, -2); c.quadraticCurveTo(-16, -10, -12, -16); c.stroke(); circle(c, 10, -7, 1, C.ink); c.restore();
 }
 
+// k86: a window with two sashes; k = how far it is open (0 shut … 1 open)
+function fensterK86(c, k) {
+  c.fillStyle = '#f3e7cf'; c.fillRect(0, 0, 160, 100); c.fillStyle = '#a7d3ef'; c.fillRect(42, 12, 76, 74); c.fillStyle = '#8fbf6d'; c.fillRect(42, 62, 76, 24); circle(c, 98, 30, 8, C.sun);
+  c.strokeStyle = C.wood; c.lineWidth = 6; c.strokeRect(42, 12, 76, 74);
+  for (const s of [-1, 1]) { const hx = 80 + s * 38, ex = hx - s * 38 * Math.cos(k * 2.3), dy = Math.sin(k * 2.3) * 9;
+    c.fillStyle = 'rgba(225,242,250,.6)'; c.beginPath(); c.moveTo(hx, 12); c.lineTo(ex, 12 + dy * 0.6); c.lineTo(ex, 86 + dy); c.lineTo(hx, 86); c.closePath(); c.fill(); c.strokeStyle = C.dark; c.lineWidth = 3.5; c.stroke();
+    c.beginPath(); c.moveTo(hx, 49); c.lineTo(ex, 49 + dy * 0.8); c.lineWidth = 2; c.stroke(); }
+  c.fillStyle = C.dark; c.fillRect(34, 88, 92, 5);
+}
 export const BILDER = {
   // k87 · Sturm am Bahnhof: a taxi at night, without lettering.
   taxi(c) { c.fillStyle='#263c50';c.fillRect(0,0,160,100);c.fillStyle='#43545a';c.fillRect(0,75,160,25);c.fillStyle='#d7b34b';c.beginPath();c.moveTo(22,68);c.lineTo(35,46);c.lineTo(101,46);c.lineTo(123,65);c.lineTo(137,69);c.lineTo(137,82);c.lineTo(20,82);c.closePath();c.fill();c.fillStyle='#86aab2';c.beginPath();c.moveTo(42,50);c.lineTo(70,50);c.lineTo(70,64);c.lineTo(33,64);c.fill();c.beginPath();c.moveTo(76,50);c.lineTo(99,50);c.lineTo(114,64);c.lineTo(76,64);c.fill();c.fillStyle='#f1d97a';c.fillRect(66,39,19,7);circle(c,39,82,10,'#30373b');circle(c,116,82,10,'#30373b');circle(c,39,82,4,'#a7b1ad');circle(c,116,82,4,'#a7b1ad');circle(c,132,72,5,'#fff1a1');c.fillStyle='rgba(255,235,155,.25)';c.beginPath();c.moveTo(137,69);c.lineTo(160,58);c.lineTo(160,90);c.lineTo(137,77);c.fill(); },
@@ -432,6 +441,14 @@ export const BILDER = {
     girl(c, 62 + Math.sin(t * Math.PI) * 4, 40, 0.55, t, 'dance'); clockFace(c, 136, 22, 14, 2, 0);
   },
   // the clouds open and the sun shines on the lake
+  fensterauf(c, t) { fensterK86(c, 0.5 - 0.5 * Math.cos(Math.PI * Math.min(1, (t % 3) / 1.4))); },      // k86: a window opens
+  fensterzu(c, t) { fensterK86(c, 0.5 + 0.5 * Math.cos(Math.PI * Math.min(1, (t % 3) / 1.4))); },       // k86: and closes
+  waesche(c, t) {                              // k86: washing on the line, moving in the wind
+    c.fillStyle = C.sky; c.fillRect(0, 0, 160, 100); c.fillStyle = '#8fbf6d'; c.fillRect(0, 76, 160, 24); circle(c, 132, 18, 9, C.sun);
+    c.strokeStyle = C.dark; c.lineWidth = 4; for (const x of [16, 144]) { c.beginPath(); c.moveTo(x, 88); c.lineTo(x, 26); c.stroke(); }
+    c.strokeStyle = C.ink; c.lineWidth = 1.5; c.beginPath(); c.moveTo(16, 30); c.quadraticCurveTo(80, 38, 144, 30); c.stroke();
+    [[42, C.red], [80, '#fff'], [118, C.blue]].forEach(([x, col], i) => { c.save(); c.translate(x, 34); c.transform(1, 0, Math.sin(t * 2 + i) * 0.12, 1, 0, 0); c.fillStyle = col; if (i === 1) c.fillRect(-16, 0, 32, 34); else { c.fillRect(-10, 0, 20, 30); c.fillRect(-17, 18, 34, 9); } c.fillStyle = '#c98a45'; for (const q of [-7, 7]) c.fillRect(q - 1.5, -4, 3, 8); c.restore(); });
+  },
   sonnig(c, t) {
     const k = (t % 2) / 2; c.fillStyle = '#9fd0f0'; c.fillRect(0, 0, 160, 64); water(c, 64, t);
     circle(c, 80, 34, 14, C.sun); c.strokeStyle = C.sun; c.lineWidth = 3; for (let i = 0; i < 10; i++) { const a = (i * TAU) / 10 + t * 0.5; c.beginPath(); c.moveTo(80 + Math.cos(a) * 18, 34 + Math.sin(a) * 18); c.lineTo(80 + Math.cos(a) * 25, 34 + Math.sin(a) * 25); c.stroke(); }

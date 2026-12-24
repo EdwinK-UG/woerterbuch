@@ -185,3 +185,6 @@ Item types:
 - **The lake's sun path** glitters at the sun's parallax (0.04) in the live drawing and at the water's (1.0) when baked.
 - **Close-ups** up to 4.6× upscale the 2× images, so they are softer than the live vector drawing.
 - **Text in the images** ("Bäckerei", "?", "P", "★") is frozen in this Mac's fonts. The site draws it in whatever font the device has.
+
+<!-- k86 -->
+- **k86 things and pictures:** the washing line (`pfosten`, `seil`, `laken`, `klammer`, `hemdblau`, `hemdrot`, `waeschekorb`) and the pictures `waesche`, `fensterauf` and `fensterzu`. None contains lettering. Not baked yet: the web player draws them live until the next `node tools/bake-scene-assets.cjs`.
