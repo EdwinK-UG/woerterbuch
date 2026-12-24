@@ -191,3 +191,8 @@ Item types:
 
 <!-- k88 -->
 - **k88 things:** the lending shop (`theke`, `leihregal`, `leiter`, `rasenmaeher`, `schraubenzieher`, `duebel`, `schutzbrille`, `ladegeraet`, `daumen`, `hammer`, `schluessel`, `holzfigur`). None contains lettering. Not baked yet: the web player draws them live until the next `node tools/bake-scene-assets.cjs`.
+
+<!-- k401 -->
+## Art that belongs to one film (`assets/film/`)
+
+`assets/film/<base>/` holds images made for one film, with `art.json` naming them. The bake tool never touches this folder. `k401` (the mountain hut) has its two places, 16 pictures of meaning, its things and `opening.webp`, the poster of its opening film. Some small objects in the pictures come from [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) (Copyright (c) Microsoft Corporation, MIT License).

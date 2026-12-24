@@ -20,9 +20,17 @@ const ICONS = new Set([...src('grammatik/buehne/bilder.js').split('export const 
 const THINGS = new Set([...src('grammatik/buehne/tiere.js').split('export const THINGS')[1].matchAll(/^ {2}([a-zA-Z]+)\(c/gm)].map((m) => m[1]));
 const PROP_FIELDS = new Set(['thing', 'word', 'pic', 'x', 'y', 'd', 'rot', 's', 'alpha', 'glow', 'bob', 'tone', 'flip', 'look', 'on', 'show', 'w']);
 const MOVE_FIELDS = new Set(['x', 'y', 'd', 'rot', 's', 'alpha', 'glow', 'dur', 'ease', 'arc', 'w']);
-const MORPH_FX = new Set(['shave', 'stamp', 'flip', 'grow', 'cork', 'fold']), TONES = new Set(['sepia', 'gray', 'ghost', 'wish', 'guess']), LOOKS = new Set(['wood', 'paper', 'stone', 'flag', 'slot', 'iron', 'magnet']);
+const MORPH_FX = new Set(['shave', 'stamp', 'flip', 'grow', 'cork', 'fold']), TONES = new Set(['sepia', 'gray', 'ghost', 'wish', 'guess']), LOOKS = new Set(['wood', 'paper', 'stone', 'flag', 'slot', 'iron', 'magnet', /* k401: a picture without a bubble, or filling it */ 'photo', 'full']);
 const amount = (v) => typeof v === 'number' || (v && typeof v === 'object' && typeof (v.to ?? 1) === 'number');
 const CAST = new Set([...src('grammatik/buehne/stage.js').split('export const CAST')[1].split('};')[0].matchAll(/^ {2}([a-z]+):/gm)].map((m) => m[1]));
+
+// since k401: a film may bring pictures, things and places of its own, as images only (assets/film/<base>/art.json)
+const DRAWN_SETS = Object.keys(PARTS), FILM_ART = path.join(ROOT, 'assets', 'film');
+for (const base of fs.existsSync(FILM_ART) ? fs.readdirSync(FILM_ART) : []) {
+  const art = JSON.parse(fs.readFileSync(path.join(FILM_ART, base, 'art.json'), 'utf8'));
+  Object.keys(art.pictures || {}).forEach((x) => BILDER.add(x)); Object.keys(art.things || {}).forEach((x) => THINGS.add(x));
+  for (const [name, set] of Object.entries(art.sets || {})) PARTS[name] = new Set(Object.keys(set.state || {}));
+}
 
 const PICS = new Set();                       // the ids of props that are picture bubbles (a morph flips them to another picture)
 // since k439: a film may play in more than one set (an act's `set`); `set` steps name the parts of the act's set
@@ -115,6 +123,7 @@ test('every scene file is format v1, in the closed vocabulary, and names only th
       a.beats.forEach((b, j) => checkSteps(b, d, `${s} act ${i} beat ${j}`, problems, a.set || d.set));
     });
     for (const [id, b] of Object.entries(d.boards || {})) {
+      if (b === null) continue;                    // since k401: this line clears the last board
       if (!d.lines[id]) { problems.push(`${s}: board for missing line ${id}`); continue; }
       const said = d.lines[id].text.replace(/\{[a-z]+:([^}]*)\}/g, '$1');
       // every word a board step waits for is said in its line (else the step fires at once)
@@ -152,7 +161,7 @@ test('every scene file is format v1, in the closed vocabulary, and names only th
 
 test('each pilot page names the set and cast of its scene files', (t) => {
   if (!scenes().length) { t.skip('no private scene files on this machine'); return; }
-  for (const [page, base] of [/* k86 */ ['grammatik/satzklammer/main.js', 'k86'], /* k88 */ ['grammatik/objekte/main.js', 'k88'], /* k87 */ ['grammatik/konnektoren/main.js', 'k87'], ['grammatik/klammer/main.js', 'k05'], ['grammatik/jagd/main.js', 'k17'], ['grammatik/passiv/main.js', 'k99'], ['grammatik/konjunktiv/main.js', 'k97'], ['grammatik/futur2/main.js', 'k439'], ['grammatik/nominalstil/main.js', 'k482'], ['grammatik/angaben/main.js', 'k89'], ['grammatik/begleiter/main.js', 'k90'], ['grammatik/negation/main.js', 'k91']]) {
+  for (const [page, base] of [/* k86 */ ['grammatik/satzklammer/main.js', 'k86'], /* k401 */ ['grammatik/huette/main.js', 'k401'], /* k88 */ ['grammatik/objekte/main.js', 'k88'], /* k87 */ ['grammatik/konnektoren/main.js', 'k87'], ['grammatik/klammer/main.js', 'k05'], ['grammatik/jagd/main.js', 'k17'], ['grammatik/passiv/main.js', 'k99'], ['grammatik/konjunktiv/main.js', 'k97'], ['grammatik/futur2/main.js', 'k439'], ['grammatik/nominalstil/main.js', 'k482'], ['grammatik/angaben/main.js', 'k89'], ['grammatik/begleiter/main.js', 'k90'], ['grammatik/negation/main.js', 'k91']]) {
     const m = /playScene\(\{ base: '(\w+)', set: '(\w+)', cast: \[([^\]]*)\]/.exec(src(page)); assert.ok(m, page);
     const cast = [...m[3].matchAll(/'(\w+)'/g)].map((x) => x[1]);
     for (const s of scenes().filter((x) => x.startsWith(base))) {
@@ -190,5 +199,5 @@ test('the web player, the compiler and this test know the same steps, sounds and
   if (fs.existsSync(bm)) assert.deepEqual(new Set(Object.keys(JSON.parse(fs.readFileSync(bm, 'utf8')).state)), PARTS.bahnhof);
   // every set the web player can draw is a set this test knows
   const szene = src('grammatik/buehne/szene.js'), sets = [...szene.split('const SETS = {')[1].split('}')[0].matchAll(/(\w+):/g)].map((m) => m[1]);
-  assert.deepEqual(new Set(sets), new Set(Object.keys(PARTS)), 'szene.js SETS');
+  assert.deepEqual(new Set(sets), new Set(DRAWN_SETS), 'szene.js SETS');
 });

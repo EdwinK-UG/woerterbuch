@@ -8,7 +8,7 @@
 import { $, rich, REDUCED, isNarrator } from './stage.js';
 import { createStrip } from './satzband.js';
 import { BILDER, ICONS } from './bilder.js';
-import { picture as bakedPic, icon as bakedIcon } from './baked.js';   // the baked images (as the apps draw them); live drawing until loaded
+import { picture as bakedPic, icon as bakedIcon, hasPicture } from './baked.js';   // the baked images (as the apps draw them); live drawing until loaded
 import { play } from './sfx.js';
 import { bestSpot, margin, reach, fitScale } from './platz.js?v=9';
 
@@ -46,7 +46,7 @@ export function createBlase(B, { cases = false } = {}) {
     // (the scale property, not transform: an animated transform would replace the bubble's place for its 0.26 s)
     if (fresh && !REDUCED) el.animate([{ scale: '.6', opacity: 0 }, { scale: '1', opacity: 1 }], { duration: 260, easing: 'cubic-bezier(.3,1.4,.5,1)' });
     if (fresh) play.pop(1.3);
-    if (o.strip) await strip.show(o.strip, { clamp: o.clamp ?? 'auto' }); else if (o.strip === null) strip.clear();
+    if (o.strip) await strip.show(o.strip, { clamp: o.clamp ?? 'auto' }); else if (o.strip === null || B.S.roomy) strip.clear();      // roomy: no strip named, the last line's sentence goes
   }
   // another speaker's line (not the narrator, who talks about the bubble): the bubble goes
   B.sayHooks.push((who) => { if (S.on && !isNarrator(who) && S.who && who !== S.who) hide(); });
@@ -68,9 +68,10 @@ export function createBlase(B, { cases = false } = {}) {
   }
 
   B.onFrame.push((t) => {
+    B.S.over.blase = null;
     if (!S.on) return;
     const { pw, ph, dpr } = size();
-    if (S.pic && BILDER[S.pic]) { const c = pic.getContext('2d'); c.setTransform(dpr * pw / 160, 0, 0, dpr * ph / 100, 0, 0); c.clearRect(0, 0, 160, 100); if (!bakedPic(c, S.pic, REDUCED ? 1.5 : t - S.t0, 0, 0, 160, 100)) BILDER[S.pic](c, REDUCED ? 1.5 : t - S.t0); }
+    if (S.pic && (BILDER[S.pic] || hasPicture(S.pic))) { const c = pic.getContext('2d'); c.setTransform(dpr * pw / 160, 0, 0, dpr * ph / 100, 0, 0); c.clearRect(0, 0, 160, 100); if (!bakedPic(c, S.pic, REDUCED ? 1.5 : t - S.t0, 0, 0, 160, 100) && BILDER[S.pic]) BILDER[S.pic](c, REDUCED ? 1.5 : t - S.t0); }
     if (S.icon && ICONS[S.icon]) { const c = icon.getContext('2d'); c.setTransform(2, 0, 0, 2, 0, 0); c.clearRect(0, 0, 28, 28); if (!bakedIcon(c, S.icon, 0, 0, 28, 28)) ICONS[S.icon](c); }
     // place it where it covers the least of anyone: above the head, shifted, beside it, or in a top corner
     // the whole bubble, with whatever sticks out of it, inside the picture's margins: smaller when it is too big
@@ -79,15 +80,21 @@ export function createBlase(B, { cases = false } = {}) {
     if (!S.out || now - S.outT > 250 || S.outWH !== `${w0}x${h0}x${W}x${H}`) { S.out = reach(el, S.k); S.outT = now; S.outWH = `${w0}x${h0}x${W}x${H}`; }
     const o = S.out; S.k = fitScale(w0, h0, W, H, o, m);
     const w = (w0 + o.l + o.r) * S.k, h = (h0 + o.t + o.b) * S.k;
+    const far = (x) => !B.S.roomy ? 400 : 400 + 40 * Math.max(0, x - a.x, a.x - x - w);      // a corner far from the speaker: only when nothing else is free
+    const beside = B.S.roomy && W < 520 ? 1e5 : 0;       // a phone has no room beside a head
     const cands = !a ? [{ x: (W - w) / 2, y: m, side: 'none' }, { x: m, y: m, side: 'none' }, { x: W - w - m, y: m, side: 'none' }] : [
       { x: a.x - w / 2, y: a.y - h - gap, side: 'up' }, { x: a.x - w * 0.15, y: a.y - h - gap, side: 'up' }, { x: a.x - w * 0.85, y: a.y - h - gap, side: 'up' },
-      { x: a.x + a.w * 0.6 + gap, y: a.y - h * 0.3, side: 'right' }, { x: a.x - a.w * 0.6 - gap - w, y: a.y - h * 0.3, side: 'left' },
-      { x: m, y: m, side: 'up', cost: 400 }, { x: W - w - m, y: m, side: 'up', cost: 400 }];
-    if (!S.spotT || B.S.t - S.spotT > 0.4 || !S.spot) { S.spot = bestSpot(cands, { w, h, W, H, m, busy: B.occupied(), speaker: S.who, prev: S.spot }); S.spotT = B.S.t; }
+      { x: a.x + a.w * 0.6 + gap, y: a.y - h * 0.3, side: 'right', cost: beside }, { x: a.x - a.w * 0.6 - gap - w, y: a.y - h * 0.3, side: 'left', cost: beside },
+      { x: m, y: m, side: 'up', cost: far(m) }, { x: W - w - m, y: m, side: 'up', cost: far(W - w - m) }];
+    for (const c of cands) if (c.side === 'up') c.dy = B.S.room4 || 0;      // the picture moves down for it (stage.js stepTilt)
+    if (!S.spotT || B.S.t - S.spotT > 0.4 || !S.spot) { S.spot = bestSpot(cands, { w, h, W, H, m, busy: B.occupied(), speaker: S.who, prev: S.spot, faces: B.S.roomy }); S.spotT = B.S.t; }
     const pick = cands[S.spot.i] ? { ...S.spot, ...bestSpot([cands[S.spot.i]], { w, h, W, H, m, busy: [], speaker: null }) } : S.spot;
     let { x, y, side } = pick;
+    // above everybody whose place it shares, not only above the speaker
+    if (B.S.roomy && side === 'up') { let lim = y; for (const q of B.occupied()) if (q.x < x + w && q.x + q.w > x) lim = Math.min(lim, q.y - h - 8); y = Math.max(y < 52 || W - 96 - w < m ? (W - 96 - w >= m ? m : 52) : m, lim); }
     if (S.x == null) { S.x = x; S.y = y; } else { S.x += (x - S.x) * 0.25; S.y += (y - S.y) * 0.25; }
     el.style.transform = `translate(${(S.x + o.l * S.k).toFixed(1)}px, ${(S.y + o.t * S.k).toFixed(1)}px)` + (S.k < 0.999 ? ` scale(${S.k.toFixed(3)})` : ''); el.style.visibility = '';
+    { const top = W - 96 - w >= m ? m : 52; B.S.over.blase = { x, w, b: side === 'up' ? top + h + 8 : y + h - 7 }; }
     // the tail: from the bubble's nearest edge toward the anchor
     if (!a || side === 'none') { tail.innerHTML = ''; return; }
     const bx = side === 'up' ? Math.max(S.x + 18, Math.min(S.x + w - 18, a.x)) : side === 'right' ? S.x + 2 : S.x + w - 2;
@@ -97,7 +104,7 @@ export function createBlase(B, { cases = false } = {}) {
     if (S.kind === 'think' || S.kind === 'wish') {
       const pts = [0.3, 0.58, 0.82].map((k, i) => `<circle cx="${(bx + (tx - bx) * k).toFixed(1)}" cy="${(by + (ty - by) * k).toFixed(1)}" r="${[7, 5, 3.4][i]}"/>`); tail.innerHTML = pts.join('');
     } else {
-      const dx = tx - bx, dy = ty - by, len = Math.hypot(dx, dy) || 1, nx = -dy / len, ny = dx / len, ex = bx + dx * 0.82, ey = by + dy * 0.82, s = len > 120 ? 6 : 9;   // a far bubble gets a slimmer tail
+      const dx = tx - bx, dy = ty - by, len = Math.hypot(dx, dy) || 1, nx = -dy / len, ny = dx / len, reach_ = B.S.roomy ? Math.min(0.82, 70 / len) : 0.82, ex = bx + dx * reach_, ey = by + dy * reach_, s = len > 120 ? 6 : 9;   // a far bubble gets a slimmer tail
       tail.innerHTML = `<path d="M${(bx + nx * s).toFixed(1)} ${(by + ny * s).toFixed(1)} L${ex.toFixed(1)} ${ey.toFixed(1)} L${(bx - nx * s).toFixed(1)} ${(by - ny * s).toFixed(1)} Z"/>`;
     }
   });

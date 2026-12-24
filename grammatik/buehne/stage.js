@@ -134,9 +134,11 @@ export function actButtons(root, scenes, { label, jump, reduced = false }) {
    priv: the private folder for ?local (e.g. '../../.local/scenes/k05/'), tag: the cue tag when embedded ('k05')
    keys: the figures this chapter uses, in loading order (the first is waited for before the start buttons)
    onCast(keys): put the figures that always live in the set in their places (called at every scene start) */
-export function createStage({ set, priv, tag, keys, onCast = () => {}, z0 = 2.75, minW = 3.6 }) {
+export function createStage({ set, priv, tag, keys, onCast = () => {}, z0 = 2.75, minW = 3.6, roomy = false }) {
   const S = { t: 0, paused: false, gen: 0, scene: -1, mode: 'idle', cam: { x: 0, k: 1, ty: 0 }, base: { x: 0, k: 1, ty: 0 }, close: false,
-    waits: [], tweens: [], muted: false, lines: null, audio: new Map(), Z0: 100, scenes: [], hooks: [] };
+    waits: [], tweens: [], muted: false, lines: null, audio: new Map(), Z0: 100, scenes: [], hooks: [],
+    roomy };       // roomy (the C1 films): boards and bubbles keep off faces, the picture moves down to make room, things are set down
+  document.documentElement.classList.toggle('roomy', roomy);
   const A = {};
 
   /* ---------- loading ---------- */
@@ -244,7 +246,7 @@ export function createStage({ set, priv, tag, keys, onCast = () => {}, z0 = 2.75
     for (const f of occupiers) out.push(...f());
     return out;
   }
-  function bodyRect(a) { const f = set.foot(a.x, a.d), h = a.C.m * set.V.cam.z * f.k * 0.86; return { x: f.x - h * 0.2, y: f.y - h, w: h * 0.4, h }; }
+  function bodyRect(a) { const f = set.foot(a.x, a.d), h = a.C.m * set.V.cam.z * f.k * 0.86, hs = S.roomy && a.sit ? h * 0.78 : h; return { x: f.x - h * 0.2, y: f.y - hs, w: h * 0.4, h: hs }; }
 
   /* ---------- camera ---------- */
   function fitStage() {
@@ -271,6 +273,20 @@ export function createStage({ set, priv, tag, keys, onCast = () => {}, z0 = 2.75
     if (S.close && Math.abs(x - S.cam.x) * Z > W * 0.6) dur = 0.001;
     S.close = true; tween(S.cam, 'x', x, dur); tween(S.cam, 'k', k, dur); tween(S.cam, 'ty', ty, dur);
   }
+  // the picture moves down a little (the camera looks up) while a board or a bubble would hide a face: S.over = the boxes
+  // the board and the bubble take ({ x, w, b: the lower edge }), S.low = the lowest word in the picture (metres, y up)
+  S.over = {}; S.tilt = 0; S.low = null; S.high = [];
+  function stepTilt(dt) {
+    const Z = S.Z0 * S.cam.k, H = set.V.H; let want = 0;
+    if (!S.close) {
+      const faces = [...Object.values(A).filter((a) => a.show && a.clean).map(bodyRect), ...S.high.map((q) => ({ x: set.foot(q.x, 0).x - q.w / 2 * Z, w: q.w * Z, y: set.V.gy - q.top * Z }))];
+      for (const o of Object.values(S.over)) if (o) for (const f of faces) if (f.x < o.x + o.w && f.x + f.w > o.x) want = Math.max(want, (o.b + 7 - f.y) / Z + S.tilt);
+      const most = Math.max(0, Math.min(0.6, (0.2 * H - 8) / Z, S.low == null ? 9 : 0.2 * H / Z + S.low - 0.02, 3.88 - 0.8 * H / Z - S.cam.ty));
+      want = Math.max(0, Math.min(want, most)); S.room4 = Math.max(0, (most - S.tilt) * Z);      // how far the faces could still move down (px)
+    } else S.room4 = 0;
+    if (S.paused) return;
+    S.tilt += Math.max(-dt * 0.9, Math.min(dt * 0.9, (want - S.tilt) * Math.min(1, dt * 4)));
+  }
   function wide(dur = 0.8) { if (!S.close) return; S.close = false; tween(S.cam, 'x', S.base.x, dur); tween(S.cam, 'k', S.base.k, dur); tween(S.cam, 'ty', S.base.ty, dur); }
   // in the scene's wide shot as it would be on a wide screen (a phone shows less, but may still go close on the speaker)
   const inBase = (a) => a.show && Math.abs(a.x - S.base.x) < Math.max(set.V.W / (2 * S.Z0 * S.base.k), 3.1 / S.base.k) - 0.15;
@@ -290,7 +306,7 @@ export function createStage({ set, priv, tag, keys, onCast = () => {}, z0 = 2.75
     const sp = CAST[who] || SPEAKER[who] || { name: who.split('+').map((k) => (CAST[k] || SPEAKER[k] || { name: k }).name).join(' ' + T('and') + ' '), col: (CAST[who.split('+')[0]] || { col: '#999' }).col };
     const parts = subtitleParts(text), total = parts.reduce((n, p) => n + plain(p).length, 0) || 1;
     let run = 0; const ends = parts.map((p) => (run += plain(p).length) / total);
-    cap = { sp, parts, ends, gloss, line, i: 0 }; drawCap();
+    cap = { sp, parts, ends, gloss, line, i: 0 }; if ($('cap')) $('cap').style.visibility = ''; drawCap();
   }
   // called every frame: the part of the current line that is being said now
   function stepCap() {
@@ -376,7 +392,8 @@ export function createStage({ set, priv, tag, keys, onCast = () => {}, z0 = 2.75
       const due = S.waits.filter((w) => w.gen !== S.gen || (w.at != null ? S.t >= w.at : w.fn()));
       S.waits = S.waits.filter((w) => !due.includes(w)); due.forEach((w) => (w.gen !== S.gen ? w.no(new Abort()) : w.ok()));
     }
-    set.setCam(S.cam.x, S.Z0 * S.cam.k, S.cam.ty);
+    if (S.roomy) stepTilt(dt);
+    set.setCam(S.cam.x, S.Z0 * S.cam.k, S.cam.ty + S.tilt);
     stepCap();
     if (visible) { set.draw(S.t, S.paused ? 0 : dt); drawActors(); for (const f of onFrame) f(S.t, dt); }
     if (!TEST) requestAnimationFrame(frame);

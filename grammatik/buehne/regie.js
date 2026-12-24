@@ -54,7 +54,7 @@ export function createDirector(ctx) {
   const who = (k) => B.A[k] || ctx.ani[k];
   const isAnimal = (k) => !B.A[k] && !!ctx.ani[k];
   const st = (id) => (B.data('strips')[id] || []).map(([w, r, key]) => ({ w, r, id: key || w }));
-  const bubbleOf = (o) => ({ who: o.who, kind: o.kind, pic: o.pic, icon: o.icon, strip: o.strip ? st(o.strip) : undefined, clamp: o.clamp });
+  const bubbleOf = (o) => ({ who: o.who, kind: o.kind, pic: o.pic, icon: o.icon, strip: o.strip ? st(o.strip) : undefined, clamp: o.clamp, text: o.text });
   const sayArgs = (v) => (typeof v === 'string' ? [v, {}] : [v.id, 'frame' in v ? { frame: v.frame } : {}]);
 
   // one step: returns a promise to wait for (say, line, wait) or pushes what runs on into `running`
@@ -64,7 +64,9 @@ export function createDirector(ctx) {
       case 'say': { const [id, o] = sayArgs(v); return B.say(id, o); }
       case 'line': {
         const [id, o] = sayArgs(v), w = v.who || (B.S.lines.lines[id] || {}).who;
-        return Promise.all([ctx.bubble.show(bubbleOf({ ...v, who: w })), B.say(id, o)]);
+        // text: true shows the line itself in the bubble (its marks coloured), for sentences too long for a strip
+        const text = v.text === true ? (B.S.lines.lines[id] || {}).text : v.text;
+        return Promise.all([ctx.bubble.show(bubbleOf({ ...v, who: w, text })), B.say(id, o)]);
       }
       case 'bubble': if (v === false) ctx.bubble.hide(); else if (v === 'pop') running.push(ctx.bubble.pop()); else running.push(ctx.bubble.show(bubbleOf(v))); return;
       case 'place':

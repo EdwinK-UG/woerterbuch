@@ -8,8 +8,10 @@ const TAU = Math.PI * 2;
 const ROOT = new URL('../../assets/scene/', import.meta.url);
 
 /* ---------- loading: manifests at once, images when first asked for ---------- */
-const man = {}, imgs = {};
-const manifest = (name) => man[name] || (man[name] = fetch(new URL(name + '.json', ROOT)).then((r) => (r.ok ? r.json() : null)).then((m) => (man[name] = m)).catch(() => (man[name] = null)));
+// (one store for the page: some files import this module with ?v=…, some without, and the browser keeps those apart)
+const store = globalThis.__bakedStore || (globalThis.__bakedStore = { man: {}, imgs: {}, own: null }), { man, imgs } = store;
+const load = (name) => fetch(new URL(name + '.json', ROOT)).then((r) => (r.ok ? r.json() : null)).then((m) => (man[name] = m)).catch(() => (man[name] = null));
+const manifest = (name) => man[name] || (man[name] = store.own && name.startsWith('sets/') ? store.own.then(() => M(name) || load(name)) : load(name));
 export const M = (name) => (man[name] && !man[name].then ? man[name] : null);
 // the image for a manifest file path, or null while it loads (then the caller draws the live version)
 export function image(file) {
@@ -18,8 +20,28 @@ export function image(file) {
   return im.complete && im.naturalWidth ? im : null;
 }
 export const preload = (files) => files.forEach(image);
-export const ready = (name) => Promise.resolve(manifest(name)).then(() => M(name));
+// everything a film names (its pictures, things and places) at once, so that nothing appears as an empty bubble first
+export async function preloadFilm(data, sets = []) {
+  const [B, T] = await Promise.all([ready('bilder'), ready('tiere')]), names = new Set(JSON.stringify(data).match(/"[\w.-]+"/g)?.map((x) => x.slice(1, -1)));
+  for (const [m, k] of [[B && B.pictures, 'file'], [T && T.things, 'file']]) for (const [n, e] of Object.entries(m || {})) if (names.has(n) && e[k]) image(e[k]);
+  for (const n of sets) { const m = await ready('sets/' + n); if (m) preload(setFiles(m)); }
+}
+export const ready = (name) => Promise.all([manifest(name), store.own]).then(() => M(name));
 manifest('bilder'); manifest('tiere');
+/* A film's own art (since the C1 films): pictures, things and places that exist only as images, made for that film, in
+   assets/film/<base>/ with one manifest, art.json ({ pictures, things, sets }, as in assets/scene/). They join the shared
+   ones under their own names. assets/scene/ itself is written by the bake tool, so a film's own files stay out of it. */
+export function ownArt(base) {
+  const dir = `../film/${base}/`, mine = (m) => Object.fromEntries(Object.entries(m || {}).map(([k, e]) => [k, { ...e, file: dir + e.file }]));
+  const got = fetch(new URL(dir + 'art.json', ROOT)).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  store.own = got.then(async (a) => {
+    if (!a) return;
+    const [B, T] = await Promise.all(['bilder', 'tiere'].map((n) => Promise.resolve(manifest(n)).then(() => M(n))));
+    if (B) man.bilder = { ...B, pictures: { ...B.pictures, ...mine(a.pictures) } };
+    if (T) man.tiere = { ...T, things: { ...T.things, ...mine(a.things) } };
+    for (const [n, m] of Object.entries(a.sets || {})) man['sets/' + n] = { ...m, items: Object.fromEntries(Object.entries(m.items).map(([k, it]) => [k, it.file ? { ...it, file: dir + it.file } : it])) };
+  });
+}
 
 /* ---------- sheets ---------- */
 export function loopFrame(e, t) {
@@ -40,6 +62,8 @@ export function picture(c, name, t, x, y, w, h) {
   const im = image(e.file); if (!im) return false;
   cell(c, im, { ...e, frame: B.frame }, loopFrame(e, t), x, y, w, h); return true;
 }
+// is there a baked picture of this name? (since the C1 films: pictures may exist only as baked files)
+export const hasPicture = (name) => { const B = M('bilder'); return !!(B && B.pictures[name]); };
 export function icon(c, name, x, y, w, h) {
   const B = M('bilder'), f = B && B.icons.files[name]; if (!f) return false;
   const im = image(f); if (!im) return false;
