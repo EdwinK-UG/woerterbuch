@@ -24,6 +24,7 @@
    at `now`, pale ahead; marks may be flags; { marks } and { arc: { from, to, t } } change it later).
    Since k482 (Nominalstil): the morph fx 'fold' (the word folds up like a paper fan, gold sparkles fly, and it unfolds
    as the new word: a verb folding into a noun), and morph on a picture bubble (pic): it flips over to the picture `to`.
+   Since k88 (Dativ und Akkusativ): the word looks 'iron' (a light iron block: a pronoun) and 'magnet' (the verb).
    Every act starts clean: no props, no tape, no dimming, no rain, no tint, nobody a ghost, nobody riding or sitting. */
 import { THINGS } from './tiere.js';
 import { BILDER } from './bilder.js';
@@ -285,6 +286,15 @@ export function createRequisiten(B) {
       c.fillStyle = 'rgba(255,255,255,.22)'; rounded(c, -pw / 2 + 3, -ph / 2 + 3, pw - 6, ph * 0.4, px * 0.3); c.fill();
       c.fillStyle = 'rgba(60,64,70,.35)'; c.fillRect(-pw / 2, ph / 2 - 4, pw, 4);
       c.strokeStyle = 'rgba(70,74,80,.45)'; c.lineWidth = 1; for (const [a, b] of [[0.18, 0.3], [0.7, 0.55]]) { c.beginPath(); c.moveTo(-pw / 2 + pw * a, -ph / 2); c.lineTo(-pw / 2 + pw * a + px * 0.3, -ph / 2 + ph * b); c.stroke(); }
+    }
+    else if (p.look === 'iron') {             // (since k88) a small light block of iron: a pronoun, it flies to the magnet
+      const g = c.createLinearGradient(0, -ph / 2, 0, ph / 2); g.addColorStop(0, '#f4f7f9'); g.addColorStop(0.45, '#b9c4ce'); g.addColorStop(0.55, '#9ba8b4'); g.addColorStop(1, '#c9d2da');
+      c.shadowColor = 'rgba(0,0,0,.35)'; c.shadowBlur = 5; c.fillStyle = g; rounded(c, -pw / 2, -ph / 2, pw, ph, px * 0.3); c.fill(); c.shadowBlur = 0; c.strokeStyle = '#5d6873'; c.lineWidth = Math.max(1, px * 0.07); c.stroke();
+      c.fillStyle = 'rgba(60,72,84,.7)'; for (const x of [-1, 1]) for (const y of [-1, 1]) { c.beginPath(); c.arc(x * (pw / 2 - px * 0.24), y * (ph / 2 - px * 0.24), px * 0.07, 0, TAU); c.fill(); }
+    }
+    else if (p.look === 'magnet') {           // (since k88) a strong red magnet with steel poles: the conjugated verb
+      const e = px * 0.36; c.shadowColor = 'rgba(0,0,0,.35)'; c.shadowBlur = 6; c.fillStyle = '#d0362b'; rounded(c, -pw / 2, -ph / 2 - px * 0.1, pw, ph + px * 0.2, px * 0.3); c.fill(); c.shadowBlur = 0;
+      c.save(); rounded(c, -pw / 2, -ph / 2 - px * 0.1, pw, ph + px * 0.2, px * 0.3); c.clip(); c.fillStyle = 'rgba(255,255,255,.22)'; c.fillRect(-pw / 2, -ph / 2 - px * 0.1, pw, ph * 0.28); c.fillStyle = '#e6ebef'; c.fillRect(pw / 2 - e, -ph / 2 - px * 0.1, e, ph * 0.36); c.fillRect(pw / 2 - e, ph / 2 + px * 0.1 - ph * 0.36, e, ph * 0.36); c.restore();
     }
     else {
       c.fillStyle = '#e0b57a'; rounded(c, -pw / 2, -ph / 2, pw, ph, px * 0.25); c.fill();

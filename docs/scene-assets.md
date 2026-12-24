@@ -188,3 +188,6 @@ Item types:
 
 <!-- k86 -->
 - **k86 things and pictures:** the washing line (`pfosten`, `seil`, `laken`, `klammer`, `hemdblau`, `hemdrot`, `waeschekorb`) and the pictures `waesche`, `fensterauf` and `fensterzu`. None contains lettering. Not baked yet: the web player draws them live until the next `node tools/bake-scene-assets.cjs`.
+
+<!-- k88 -->
+- **k88 things:** the lending shop (`theke`, `leihregal`, `leiter`, `rasenmaeher`, `schraubenzieher`, `duebel`, `schutzbrille`, `ladegeraet`, `daumen`, `hammer`, `schluessel`, `holzfigur`). None contains lettering. Not baked yet: the web player draws them live until the next `node tools/bake-scene-assets.cjs`.

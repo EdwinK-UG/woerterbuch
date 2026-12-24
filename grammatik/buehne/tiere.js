@@ -224,6 +224,78 @@ function hemd(c, col, dark) {
 
 /* Things: the backpack's camping kit (about 0.3 m, centred on (0, 0)), and the films' props (below). */
 export const THINGS = {
+  /* k88 · Leihladen: Anton's lending counter with the metal rail, the shelf behind it, and what people borrow.
+     Standing things have their origin at the foot (or where they stand), small ones in the middle. */
+  // the counter: 4.6 m wide, 1.02 m high; the rail runs along its front (its middle 0.72 m above the floor)
+  theke(c) {
+    const w = 4.6, x0 = -w / 2;
+    c.fillStyle = 'rgba(40,24,10,.25)'; c.beginPath(); c.ellipse(0, 0.01, w / 2 + 0.05, 0.05, 0, 0, TAU); c.fill();
+    c.fillStyle = '#8f5d35'; c.fillRect(x0 + 0.05, -0.96, w - 0.1, 0.96);
+    for (let i = 0; i < 6; i++) { const x = x0 + 0.14 + i * 0.73; c.fillStyle = '#a56f42'; c.beginPath(); c.roundRect(x, -0.42, 0.67, 0.33, 0.03); c.fill(); c.strokeStyle = 'rgba(70,40,18,.45)'; c.lineWidth = 0.012; c.stroke(); }
+    c.fillStyle = '#6d4526'; c.fillRect(x0 + 0.05, -0.06, w - 0.1, 0.06);
+    c.fillStyle = '#c9955a'; c.beginPath(); c.roundRect(x0, -1.04, w, 0.09, 0.02); c.fill(); c.fillStyle = '#e0b57a'; c.fillRect(x0 + 0.01, -1.04, w - 0.02, 0.025); c.fillStyle = 'rgba(60,34,14,.35)'; c.fillRect(x0 + 0.05, -0.95, w - 0.1, 0.025);
+    // the rail: a steel channel, screwed on
+    const y = -0.9, h = 0.38, rx = -2.12, rw = 4.24, g = c.createLinearGradient(0, y, 0, y + h);
+    g.addColorStop(0, '#dfe5ea'); g.addColorStop(0.1, '#9aa6b1'); g.addColorStop(0.16, '#56616c'); g.addColorStop(0.84, '#6b7783'); g.addColorStop(0.9, '#c3ccd4'); g.addColorStop(1, '#7f8b96');
+    c.fillStyle = g; c.beginPath(); c.roundRect(rx, y, rw, h, 0.03); c.fill(); c.strokeStyle = 'rgba(30,38,46,.5)'; c.lineWidth = 0.01; c.stroke();
+    c.fillStyle = '#eef2f5'; for (const x of [rx + 0.035, rx + rw - 0.035]) for (const q of [y + 0.03, y + h - 0.03]) { c.beginPath(); c.arc(x, q, 0.013, 0, TAU); c.fill(); }
+  },
+  // the lending shelf on the wall: 2.2 m wide, things stand on its board (the origin); its sign hangs under the board
+  leihregal(c) {
+    c.fillStyle = 'rgba(50,28,12,.18)'; c.fillRect(-1.08, 0.03, 2.2, 0.1);
+    c.fillStyle = '#5e3b20'; for (const x of [-0.95, 0.95]) { c.beginPath(); c.moveTo(x - 0.03, 0.05); c.lineTo(x + 0.03, 0.05); c.lineTo(x + 0.03, 0.2); c.lineTo(x - 0.03, 0.16); c.fill(); }
+    c.fillStyle = '#7a4f2c'; c.fillRect(-1.1, 0, 2.2, 0.06); c.fillStyle = '#a5713f'; c.fillRect(-1.1, 0, 2.2, 0.02);
+  },
+  // a stepladder, folded, 0.86 m
+  leiter(c) {
+    c.strokeStyle = '#8d98a3'; c.lineWidth = 0.035; c.lineCap = 'round'; c.beginPath(); c.moveTo(-0.1, -0.84); c.lineTo(-0.15, 0); c.moveTo(0.12, -0.84); c.lineTo(0.19, 0); c.stroke();
+    c.strokeStyle = '#e2574c'; c.lineWidth = 0.045; c.beginPath(); c.moveTo(-0.11, -0.84); c.lineTo(-0.2, 0); c.moveTo(0.11, -0.84); c.lineTo(0.15, 0); c.stroke();
+    c.strokeStyle = '#f0f3f5'; c.lineWidth = 0.035; for (let i = 0; i < 4; i++) { const y = -0.13 - i * 0.19, k = i * 0.017; c.beginPath(); c.moveTo(-0.175 + k, y); c.lineTo(0.135 - k * 0.5, y); c.stroke(); }
+    c.fillStyle = '#c0392b'; c.beginPath(); c.roundRect(-0.15, -0.89, 0.3, 0.07, 0.02); c.fill(); c.lineCap = 'butt';
+  },
+  // a small lawnmower, 0.62 m long
+  rasenmaeher(c) {
+    c.strokeStyle = '#3f4850'; c.lineWidth = 0.025; c.lineCap = 'round'; c.beginPath(); c.moveTo(-0.13, -0.17); c.lineTo(-0.33, -0.55); c.lineTo(-0.42, -0.57); c.stroke(); c.lineCap = 'butt';
+    c.fillStyle = '#2f8f57'; c.beginPath(); c.moveTo(-0.24, -0.07); c.lineTo(-0.2, -0.19); c.quadraticCurveTo(0, -0.24, 0.2, -0.19); c.lineTo(0.28, -0.07); c.closePath(); c.fill(); c.fillStyle = '#23724a'; c.fillRect(-0.24, -0.09, 0.52, 0.035);
+    c.fillStyle = '#3a434c'; c.beginPath(); c.roundRect(-0.09, -0.32, 0.2, 0.13, 0.03); c.fill(); c.fillStyle = '#f2c94c'; c.fillRect(-0.05, -0.34, 0.12, 0.03); c.fillStyle = '#c3ccd4'; c.fillRect(0.02, -0.28, 0.06, 0.02);
+    for (const x of [-0.18, 0.2]) { c.fillStyle = '#23282e'; c.beginPath(); c.arc(x, -0.065, 0.068, 0, TAU); c.fill(); c.fillStyle = '#c3ccd4'; c.beginPath(); c.arc(x, -0.065, 0.028, 0, TAU); c.fill(); }
+  },
+  // a tray with screwdrivers
+  schraubenzieher(c) {
+    [['#d24a3a', -0.13, -0.16], ['#2f7fd1', -0.045, 0.02], ['#f2a33a', 0.05, 0.1], ['#2f8f57', 0.13, 0.2]].forEach(([col, x, a]) => { c.save(); c.translate(x, -0.06); c.rotate(a); c.fillStyle = '#aab4be'; c.fillRect(-0.008, -0.08, 0.016, 0.1); c.fillStyle = col; c.beginPath(); c.roundRect(-0.025, -0.2, 0.05, 0.13, 0.02); c.fill(); c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(-0.014, -0.19, 0.01, 0.1); c.restore(); });
+    c.fillStyle = '#a5713f'; c.beginPath(); c.roundRect(-0.21, -0.1, 0.42, 0.1, 0.015); c.fill(); c.fillStyle = '#7a4f2c'; c.fillRect(-0.21, -0.03, 0.42, 0.03);
+  },
+  // a handful of wall plugs
+  duebel(c) {
+    [[-0.09, 0.02, -0.5], [0.0, -0.03, 0.15], [0.09, 0.02, 0.6], [-0.02, 0.05, 1.3]].forEach(([x, y, a]) => { c.save(); c.translate(x, y); c.rotate(a); c.fillStyle = '#9aa6b1'; c.beginPath(); c.roundRect(-0.065, -0.02, 0.13, 0.04, 0.012); c.fill(); c.strokeStyle = '#5d6873'; c.lineWidth = 0.006; c.stroke(); for (const q of [-0.03, 0, 0.03]) { c.beginPath(); c.moveTo(q, -0.02); c.lineTo(q + 0.012, 0.02); c.stroke(); } c.fillStyle = '#5d6873'; c.fillRect(0.055, -0.024, 0.012, 0.048); c.restore(); });
+  },
+  schutzbrille(c) {
+    c.strokeStyle = '#2a2f3a'; c.lineWidth = 0.03; c.beginPath(); c.moveTo(-0.17, -0.01); c.quadraticCurveTo(-0.24, -0.02, -0.25, 0.05); c.moveTo(0.17, -0.01); c.quadraticCurveTo(0.24, -0.02, 0.25, 0.05); c.stroke();
+    c.fillStyle = '#f2a33a'; c.beginPath(); c.roundRect(-0.18, -0.075, 0.36, 0.15, 0.06); c.fill(); c.fillStyle = '#bfe3f2'; for (const x of [-0.15, 0.015]) { c.beginPath(); c.roundRect(x, -0.05, 0.135, 0.1, 0.04); c.fill(); }
+    c.strokeStyle = 'rgba(255,255,255,.9)'; c.lineWidth = 0.014; for (const x of [-0.12, 0.045]) { c.beginPath(); c.moveTo(x, 0.02); c.lineTo(x + 0.05, -0.03); c.stroke(); }
+  },
+  // the drill's charger with its cable
+  ladegeraet(c) {
+    c.strokeStyle = '#2a2f3a'; c.lineWidth = 0.018; c.beginPath(); c.moveTo(0.13, 0.05); c.bezierCurveTo(0.27, 0.07, 0.17, -0.08, 0.27, -0.06); c.stroke(); c.fillStyle = '#2a2f3a'; c.beginPath(); c.roundRect(0.255, -0.09, 0.06, 0.055, 0.012); c.fill(); c.fillStyle = '#c3ccd4'; c.fillRect(0.31, -0.082, 0.035, 0.01); c.fillRect(0.31, -0.054, 0.035, 0.01);
+    c.fillStyle = '#3a434c'; c.beginPath(); c.moveTo(-0.17, 0.08); c.lineTo(-0.14, -0.04); c.lineTo(0.12, -0.04); c.lineTo(0.15, 0.08); c.closePath(); c.fill(); c.fillStyle = '#ff9a3c'; c.fillRect(-0.165, 0.045, 0.31, 0.02);
+    c.fillStyle = '#23282e'; c.beginPath(); c.roundRect(-0.09, -0.12, 0.16, 0.09, 0.015); c.fill(); c.fillStyle = '#ff9a3c'; c.fillRect(-0.09, -0.1, 0.16, 0.02);
+    c.fillStyle = '#7ee08a'; c.beginPath(); c.arc(0.105, 0.012, 0.014, 0, TAU); c.fill();
+  },
+  // a thumb with a big plaster
+  daumen(c) {
+    c.fillStyle = '#eab58e'; c.strokeStyle = '#b97f58'; c.lineWidth = 0.012; c.beginPath(); c.moveTo(-0.15, 0.2); c.lineTo(-0.15, 0.03); c.quadraticCurveTo(-0.13, -0.02, -0.07, -0.02); c.lineTo(-0.07, -0.16); c.quadraticCurveTo(-0.06, -0.24, 0.005, -0.24); c.quadraticCurveTo(0.075, -0.24, 0.075, -0.15); c.lineTo(0.07, -0.02); c.quadraticCurveTo(0.16, -0.01, 0.16, 0.05); c.lineTo(0.13, 0.2); c.closePath(); c.fill(); c.stroke();
+    c.beginPath(); for (const y of [0.05, 0.1, 0.15]) { c.moveTo(0.03, y); c.lineTo(0.14, y); } c.stroke();
+    c.save(); c.translate(0.003, -0.13); c.rotate(-0.12); c.fillStyle = '#f7ead2'; c.beginPath(); c.roundRect(-0.095, -0.05, 0.19, 0.1, 0.035); c.fill(); c.strokeStyle = '#cdb58d'; c.lineWidth = 0.008; c.stroke(); c.fillStyle = '#fffdf8'; c.fillRect(-0.038, -0.042, 0.076, 0.084); c.fillStyle = '#cdb58d'; for (const x of [-0.07, 0.07]) for (const y of [-0.02, 0.02]) { c.beginPath(); c.arc(x, y, 0.006, 0, TAU); c.fill(); } c.restore();
+  },
+  hammer(c) { c.save(); c.rotate(0.6); c.fillStyle = '#b06a35'; c.beginPath(); c.roundRect(-0.022, -0.08, 0.044, 0.34, 0.015); c.fill(); c.fillStyle = '#59636d'; c.beginPath(); c.roundRect(-0.12, -0.16, 0.2, 0.09, 0.015); c.fill(); c.beginPath(); c.moveTo(0.08, -0.15); c.lineTo(0.17, -0.12); c.lineTo(0.08, -0.08); c.fill(); c.fillStyle = '#8b97a3'; c.fillRect(-0.12, -0.16, 0.035, 0.09); c.restore(); },
+  schluessel(c) { c.strokeStyle = '#c9992e'; c.fillStyle = '#e0b23c'; c.lineWidth = 0.03; c.beginPath(); c.arc(-0.1, 0, 0.065, 0, TAU); c.stroke(); c.fillRect(-0.035, -0.018, 0.22, 0.036); c.fillRect(0.1, 0.01, 0.028, 0.055); c.fillRect(0.15, 0.01, 0.028, 0.045); },
+  // a small wooden person with open hands (whoever gets something); the origin at the foot
+  holzfigur(c) {
+    c.fillStyle = 'rgba(40,24,10,.2)'; c.beginPath(); c.ellipse(0, 0, 0.12, 0.02, 0, 0, TAU); c.fill();
+    c.strokeStyle = '#6d28d9'; c.lineWidth = 0.045; c.lineCap = 'round'; c.beginPath(); c.moveTo(-0.05, -0.2); c.lineTo(-0.13, -0.16); c.moveTo(0.05, -0.2); c.lineTo(0.17, -0.22); c.stroke(); c.lineCap = 'butt'; c.fillStyle = '#e8c79a'; for (const [x, y] of [[-0.14, -0.155], [0.185, -0.225]]) { c.beginPath(); c.arc(x, y, 0.026, 0, TAU); c.fill(); }
+    c.fillStyle = '#7c3aed'; c.beginPath(); c.moveTo(-0.095, 0); c.quadraticCurveTo(-0.09, -0.26, 0, -0.26); c.quadraticCurveTo(0.09, -0.26, 0.095, 0); c.closePath(); c.fill(); c.fillStyle = 'rgba(255,255,255,.18)'; c.fillRect(-0.05, -0.22, 0.02, 0.2);
+    c.fillStyle = '#e8c79a'; c.beginPath(); c.arc(0, -0.335, 0.085, 0, TAU); c.fill(); c.fillStyle = '#7a4a28'; c.beginPath(); c.arc(0, -0.35, 0.087, Math.PI, TAU); c.fill(); c.fillStyle = '#2a2f3a'; for (const x of [-0.01, 0.045]) { c.beginPath(); c.arc(x, -0.33, 0.01, 0, TAU); c.fill(); } c.strokeStyle = '#8a4b2e'; c.lineWidth = 0.009; c.beginPath(); c.arc(0.018, -0.312, 0.028, 0.3, 2.6); c.stroke();
+  },
   /* k86 · Satzklammer: the washing line. Standing things have their origin at the foot; what hangs has it where it hangs. */
   pfosten(c) {
     c.fillStyle = 'rgba(30,40,30,.18)'; c.beginPath(); c.ellipse(0, 0.01, 0.13, 0.03, 0, 0, TAU); c.fill();
