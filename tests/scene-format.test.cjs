@@ -10,7 +10,7 @@ const STEPS = new Set(['say', 'line', 'bubble', 'place', 'walk', 'run', 'turn', 
   'card', 'wheel', 'lamps', 'lamp', 'ring', 'ringsOff', 'hop', 'mood', 'hold', 'birds', 'pack', 'chase', 'cues',
   'prop', 'move', 'morph', 'tape', 'dim', 'ghost', 'pop', 'ride', 'rain', 'tint', 'sit', 'sure']);
 const TOP = new Set(['format', 'set', 'sets', 'cast', 'animals', 'cases', 'setStart', 'filmStart', 'camStart', 'acts', 'practiceStage', 'practice',
-  'lines', 'strips', 'boards', 'cards', 'signs', 'wheels', 'lamps', 'names', 'why', 'parts', 'start', 'chapter', 'level', 'title', 'lang', 'glosses']);
+  'lines', 'strips', 'boards', 'cards', 'signs', 'wheels', 'lamps', 'names', 'why', 'parts', 'start', 'chapter', 'level', 'title', 'lang', 'glosses', 'timing']);
 const PARTS = { /* k87 */ bahnhof: new Set(['door', 'storm', 'morning', 'taxi', 'train']), werkstatt: new Set(['win', 'sign', 'signPic', 'signGlow', 'sweep']), dorf: new Set(['lambHop']), see: new Set(['sun', 'clock', 'door', 'bridge']), wohnung: new Set(['win', 'wet', 'eve', 'done', 'door']), redaktion: new Set(['clock', 'page', 'press', 'door']) };
 const FACES = new Set(['happy', 'smile', 'laugh', 'surprised', 'sad']), GESTURES = new Set(['wave', 'point', 'cheer', 'think', 'pull', 'clap']);
 const SFX = new Set(['pop', 'roll', 'bark', 'click', 'tick', 'slip', 'right', 'wrong', 'plopp', 'splash', 'creak']), CASES = new Set(['n', 'a', 'd', 'g']);
@@ -20,7 +20,7 @@ const ICONS = new Set([...src('grammatik/buehne/bilder.js').split('export const 
 const THINGS = new Set([...src('grammatik/buehne/tiere.js').split('export const THINGS')[1].matchAll(/^ {2}([a-zA-Z]+)\(c/gm)].map((m) => m[1]));
 const PROP_FIELDS = new Set(['thing', 'word', 'pic', 'x', 'y', 'd', 'rot', 's', 'alpha', 'glow', 'bob', 'tone', 'flip', 'look', 'on', 'show', 'w']);
 const MOVE_FIELDS = new Set(['x', 'y', 'd', 'rot', 's', 'alpha', 'glow', 'dur', 'ease', 'arc', 'w']);
-const MORPH_FX = new Set(['shave', 'stamp', 'flip', 'grow', 'cork', 'fold']), TONES = new Set(['sepia', 'gray', 'ghost', 'wish', 'guess']), LOOKS = new Set(['wood', 'paper', 'stone', 'flag', 'slot']);
+const MORPH_FX = new Set(['shave', 'stamp', 'flip', 'grow', 'cork', 'fold']), TONES = new Set(['sepia', 'gray', 'ghost', 'wish', 'guess']), LOOKS = new Set(['wood', 'paper', 'stone', 'flag', 'slot', 'iron', 'magnet']);
 const amount = (v) => typeof v === 'number' || (v && typeof v === 'object' && typeof (v.to ?? 1) === 'number');
 const CAST = new Set([...src('grammatik/buehne/stage.js').split('export const CAST')[1].split('};')[0].matchAll(/^ {2}([a-z]+):/gm)].map((m) => m[1]));
 
@@ -152,7 +152,7 @@ test('every scene file is format v1, in the closed vocabulary, and names only th
 
 test('each pilot page names the set and cast of its scene files', (t) => {
   if (!scenes().length) { t.skip('no private scene files on this machine'); return; }
-  for (const [page, base] of [/* k86 */ ['grammatik/satzklammer/main.js', 'k86'], /* k87 */ ['grammatik/konnektoren/main.js', 'k87'], ['grammatik/klammer/main.js', 'k05'], ['grammatik/jagd/main.js', 'k17'], ['grammatik/passiv/main.js', 'k99'], ['grammatik/konjunktiv/main.js', 'k97'], ['grammatik/futur2/main.js', 'k439'], ['grammatik/nominalstil/main.js', 'k482'], ['grammatik/angaben/main.js', 'k89'], ['grammatik/begleiter/main.js', 'k90'], ['grammatik/negation/main.js', 'k91']]) {
+  for (const [page, base] of [/* k86 */ ['grammatik/satzklammer/main.js', 'k86'], /* k88 */ ['grammatik/objekte/main.js', 'k88'], /* k87 */ ['grammatik/konnektoren/main.js', 'k87'], ['grammatik/klammer/main.js', 'k05'], ['grammatik/jagd/main.js', 'k17'], ['grammatik/passiv/main.js', 'k99'], ['grammatik/konjunktiv/main.js', 'k97'], ['grammatik/futur2/main.js', 'k439'], ['grammatik/nominalstil/main.js', 'k482'], ['grammatik/angaben/main.js', 'k89'], ['grammatik/begleiter/main.js', 'k90'], ['grammatik/negation/main.js', 'k91']]) {
     const m = /playScene\(\{ base: '(\w+)', set: '(\w+)', cast: \[([^\]]*)\]/.exec(src(page)); assert.ok(m, page);
     const cast = [...m[3].matchAll(/'(\w+)'/g)].map((x) => x[1]);
     for (const s of scenes().filter((x) => x.startsWith(base))) {

@@ -329,10 +329,17 @@ export function createStage({ set, priv, tag, keys, onCast = () => {}, z0 = 2.75
     } finally { talkers.forEach((a) => setB(a, 'talking', false)); playing = playing.filter((au) => !au.ended); }
   }
 
+  // a scene file may say where a recording pauses (timing, since k88): { line id: [[text share, time share], …] }, one pair per
+  // pause; captions, boards and cues then keep to the voice sentence by sentence. Without it, text and time run evenly.
+  function said(id, k) {
+    let x0 = 0, k0 = 0;
+    for (const [x, t] of [...((S.lines && S.lines.timing && S.lines.timing[id]) || []), [1, 1]]) { if (k <= t) return x0 + (x - x0) * (k - k0) / Math.max(1e-6, t - k0); x0 = x; k0 = t; }
+    return 1;
+  }
   // how far the current line is (0 … 1): from its recording, or from its reading time; at(word) is when a word is said
   function progress() {
     const L = S.line; if (!L) return 0;
-    if (L.au) return L.au.duration > 0 ? Math.min(1, L.au.currentTime / L.au.duration) : L.au.error ? 1 : 0;   // not yet known: not "done" (a failed recording: done, so its board still shows every step)
+    if (L.au) return L.au.duration > 0 ? said(L.id, Math.min(1, L.au.currentTime / L.au.duration)) : L.au.error ? 1 : 0;   // not yet known: not "done" (a failed recording: done, so its board still shows every step)
     return Math.min(1, (S.t - L.t0) / L.dur);
   }
   /* ---------- scenes ---------- */
