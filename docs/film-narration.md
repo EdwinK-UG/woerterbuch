@@ -71,3 +71,11 @@ Use `--cue SCENE--NUMBER` to export one recorded beat without requiring recordin
 Three pilot clips were generated through the web editor with the stated Elisa settings. The account balance changed from 126,926 to 126,520 credits: 406 credits, inside the user-approved 500-credit ceiling. No full-run generation was performed. The pilot receipt stores each exact script and audio hash.
 
 Listen to the pilot for pronunciation, phrase stress and sentence endings before the full recording run. Keep full-run generation separate from a website deployment: deploying the scripts spends no ElevenLabs credits.
+
+## An opening film before a chapter's scene
+
+A chapter with a hero scene can show a short video first, in a section of its own: `opening: { poster, title, text, seconds, next, nextText }` in its `WERKSTATT` entry (`grammatik/grammatik.js`), with the four texts translated in `js/lesson-help.js`. First used by lesson 401.
+
+- **Where the film lies:** in the private bucket with the chapter's recordings, as `k<n>/<sha256 of the file>.mp3`. It is an MP4 (H.264, AAC, `+faststart`), but `/film-audio/clip` only serves names ending in `.mp3`, so it carries that ending. The page fetches it whole and plays it as `video/mp4` from memory, which also makes jumping work on an iPhone. Keep it to a few megabytes.
+- **Cues in `k<n>/manifest.json`:** `k<n>-opening|film|-` (the key, the length, and the spoken words in `say`) and `k<n>-opening|data|-`, whose `say` is JSON: `{ "lines": [{ "at", "to", "name"?, "text", "en"? }] }`, the subtitles a phone shows in readable size under the picture.
+- **Without the cues** the section stays, and its button says that the film cannot be loaded. The scene below works as usual.

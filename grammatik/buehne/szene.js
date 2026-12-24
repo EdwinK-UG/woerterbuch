@@ -24,7 +24,8 @@ import { createWohnung } from './sets/wohnung.js?v=8';
 import { createRedaktion } from './sets/redaktion.js?v=8';
 // k87: station set
 import { createBahnhof } from './sets/bahnhof.js?v=8';
-import { bakeable, M as manifest } from './baked.js?v=8';
+import { createKulisse } from './sets/kulisse.js?v=8';
+import { bakeable, preloadFilm, ownArt, M as manifest } from './baked.js?v=8';
 import { createRequisiten } from './requisiten.js?v=9';
 
 const SETS = { werkstatt: createWerkstatt, dorf: createVillage, see: createSee, wohnung: createWohnung, redaktion: createRedaktion, /* k87 */ bahnhof: createBahnhof };
@@ -32,7 +33,7 @@ const SETS = { werkstatt: createWerkstatt, dorf: createVillage, see: createSee, 
 /* A film may play in more than one place (since k439: an act's `set`). The stage holds one set object; this one stands
    in for whichever set is in use, so every module that reads B.set.V or calls B.set.foot follows the switch. All the
    sets draw on the same two canvases. */
-function multiSet(make, first) {
+function multiSet(make, first, roomy = false) {
   let cur = make(first), dims = null; const all = new Set([cur]);
   return {
     get V() { return cur.V; },
@@ -43,7 +44,10 @@ function multiSet(make, first) {
     toWorld(sx) { return cur.toWorld(sx); },
     use(name) {
       const s = make(name); if (!all.has(s)) { all.add(s); if (dims) s.size(...dims); }
-      if (s !== cur) { const c = cur.V.cam, ty = (cur.V.gy - cur.V.H * 0.8) / (c.z || 1); s.setCam(c.x, c.z, ty); s.V.cacheKey = ''; cur = s; }
+      if (s !== cur) { const c = cur.V.cam, ty = (cur.V.gy - cur.V.H * 0.8) / (c.z || 1); s.setCam(c.x, c.z, ty); s.V.cacheKey = ''; cur = s; if (!roomy) return s; if (dims) s.draw(s.V.t || 0, 0);      // drawn at once: no empty picture between two places
+        // a clean cut: nothing and nobody of the old place stays in the new one, not even for a moment
+        for (const c of document.querySelectorAll('#stage canvas.props, #stage canvas.propsb, #fx, #fxb')) { const g = c.getContext('2d'); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); g.restore(); }
+        const pp = $('people'); if (pp) { pp.classList.add('cut'); pp.style.visibility = 'hidden'; requestAnimationFrame(() => (pp.style.visibility = '')); setTimeout(() => pp.classList.remove('cut'), 90); } }
       return s;
     },
   };
@@ -56,15 +60,16 @@ function ensure(id, tag, before) {          // the layers every scene may need, 
   return el;
 }
 
-export function playScene({ base, set: setName, sets: more = [], cast, cases = false, feedback, langs = LANGS, hook }) {
+export function playScene({ base, set: setName, sets: more = [], cast, cases = false, feedback, langs = LANGS, hook, minW = 4.3, roomy = false, art = false }) {
+  if (art) ownArt(base);                                   // this film's own pictures, things and places (assets/film/<base>/)
   ensure('fxb', 'canvas', 'people'); ensure('fx', 'canvas', 'fg');
   for (const id of ['cards', 'wheel', 'lamps', 'merk']) ensure(id, 'div');
   // the set: its baked images (assets/scene/sets/, as the apps draw them), its own Canvas drawing until they load;
   // `sets`: the other places some acts play in (made now, so their images load while the start box shows)
-  const made = {}, make = (n) => made[n] || (made[n] = bakeable(SETS[n]($('bg'), $('fg')), n, $('bg'), $('fg')));
-  const set = multiSet(make, setName); for (const n of more) make(n);
+  const made = {}, make = (n) => made[n] || (made[n] = bakeable((SETS[n] || createKulisse)($('bg'), $('fg')), n, $('bg'), $('fg')));
+  const set = multiSet(make, setName, roomy); for (const n of more) make(n);
   const TAG = base + (LANG === 'de' ? '' : '-' + LANG) + '-long';
-  const B = createStage({ set, priv: `../../.local/scenes/${TAG}/`, tag: TAG, keys: cast, minW: 4.3 });
+  const B = createStage({ set, priv: `../../.local/scenes/${TAG}/`, tag: TAG, keys: cast, minW, roomy });
   const { A, S, place, trig, face, say, wait, need } = B;
   S.zoom = false;                                          // the camera stays steady: no zooming in and out on speakers
   const fx = createFx(B);
@@ -231,7 +236,7 @@ export function playScene({ base, set: setName, sets: more = [], cast, cases = f
         }
         const cue = item.cue || (item.ask ? B.text(item.ask) : '');
         PR.setLead(rich(parts[part] || '')); PR.prompt(cue ? `<b>${rich(cue)}</b>` : '');
-        bubble.hide();
+        bubble.hide(); if (S.roomy && item.kind !== 'regie') $('cap').style.visibility = 'hidden';      // the last round's "Very good!" does not stay beside a new task
         if (item.ask) {
           const ask = P.ask || {};
           if (item.askPic || item.askIcon) bubble.show({ who: ask.who, kind: 'say', pic: item.askPic, icon: item.askIcon });
@@ -263,6 +268,7 @@ export function playScene({ base, set: setName, sets: more = [], cast, cases = f
   /* ---------- start ---------- */
   $('sound').addEventListener('click', () => { sfx.muted = S.muted; });
   const scenes = (lines) => {
+    if (roomy) preloadFilm({ a: lines.acts, b: lines.boards, c: lines.practice, d: lines.practiceStage }, lines.sets || []);
     for (const [key, kind] of Object.entries(lines.animals || {})) ani[key] = ani[key] || fx.animal(key, kind);
     return D.actsToScenes(lines.acts);
   };

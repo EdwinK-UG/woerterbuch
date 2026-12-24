@@ -282,6 +282,28 @@ const CSS = `
   html:has(iframe[data-hero]) header nav.tabs{display:none!important}
   html:has(iframe[data-hero]) header .bar{padding-block:6px;min-height:52px}
 }
+.gr-parthead{display:flex;gap:.8rem;align-items:flex-start;margin:0 0 .75rem}
+.gr-parthead h2{font-family:Fraunces,serif;font-weight:600;font-size:1.3rem;line-height:1.15;margin:0}
+.gr-parthead .gr-eyebrow{margin:0 0 .15rem}.gr-parthead p:last-child{margin:.2rem 0 0;color:var(--mut);font-size:.95rem;max-width:44rem}
+.gr-partno{flex:0 0 auto;width:2.1rem;height:2.1rem;border-radius:50%;display:grid;place-items:center;background:var(--ac);color:#fff;font-family:Fraunces,serif;font-weight:700;font-size:1.1rem;margin-top:.1rem}
+.gr-open{margin:1.3rem 0 2rem}
+.gr-open-screen{position:relative;border-radius:1rem;overflow:hidden;background:#1d2731;aspect-ratio:16/9;max-width:calc((100vh - 190px)*16/9);max-width:calc((100dvh - 190px)*16/9);margin:0 auto;box-shadow:var(--shadow)}
+.gr-open-screen video{display:block;width:100%;height:100%;object-fit:contain;background:#1d2731}
+.gr-open-play{position:absolute;inset:0;width:100%;border:0;padding:0;cursor:pointer;display:grid;place-content:center;justify-items:center;gap:.7rem;color:#fff;font:inherit;background:linear-gradient(rgba(16,24,32,.12),rgba(16,24,32,.42))}
+.gr-open-screen video:focus-visible{outline:3px solid var(--ac);outline-offset:-3px}
+.gr-open-play[hidden],.gr-open-end[hidden]{display:none}
+.gr-open-disc{width:74px;height:74px;border-radius:50%;display:grid;place-items:center;background:rgba(255,253,246,.94);color:#2f4a3f;box-shadow:0 6px 22px rgba(0,0,0,.35);transition:transform .15s}
+.gr-open-disc svg{width:30px;height:30px;fill:currentColor;margin-left:4px}.gr-open-play:hover .gr-open-disc{transform:scale(1.06)}
+.gr-open-play:focus-visible{outline:3px solid var(--ac);outline-offset:-5px;border-radius:1rem}
+.gr-open-play.busy .gr-open-disc{animation:gr-open-busy 1.1s ease-in-out infinite alternate}@keyframes gr-open-busy{to{opacity:.55}}
+.gr-open-label{font-weight:700;font-size:.98rem;padding:.3rem .85rem;border-radius:999px;background:rgba(20,30,38,.62);max-width:88%;text-align:center}.gr-open-play{grid-template-columns:100%}
+.gr-open-end{position:absolute;inset:0;display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;justify-content:center;align-content:center;background:rgba(20,30,38,.55)}
+.gr-open-cap{display:none}
+@media(max-width:600px){.gr-open{margin:1.1rem 0 1.6rem}.gr-open-screen{border-radius:.8rem}.gr-open-disc{width:62px;height:62px}.gr-parthead h2{font-size:1.15rem}.gr-parthead p:last-child{font-size:.9rem}
+  .gr-open-cap.on{display:block;min-height:3.9rem;margin:.6rem 0 0;text-align:center;font-weight:600;font-size:1.02rem;line-height:1.35}
+  .gr-open-cap small{display:block;font-weight:700;font-size:.74rem;color:var(--mut)}.gr-open-cap i{display:block;font-style:normal;font-weight:500;font-size:.86rem;color:var(--mut)}
+  .gr-open-cap b{background:#ffe08a;color:#2a2f3a;border-radius:.3rem;padding:0 .25rem}.gr-open-cap u{text-decoration:none;box-shadow:inset 0 0 0 1.5px currentColor;border-radius:.3rem;padding:0 .25rem}}
+@media(prefers-reduced-motion:reduce){.gr-open-play.busy .gr-open-disc{animation:none}.gr-open-disc{transition:none}}
 iframe.werk-max{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;z-index:2000!important;border-radius:0!important;margin:0!important;max-width:none!important}
 .gr-hero-after{grid-template-columns:1fr!important}
 @media(max-width:600px){.gr-scenehead h1{font-size:1.3rem}.gr-scenehead .gr-eyebrow{font-size:.72rem;margin:0}.gr-scene{margin-left:-.6rem;margin-right:-.6rem}.gr-sceneframe{border-radius:.8rem}}
@@ -1383,6 +1405,12 @@ const WERKSTATT = {
     btn: ['passiv', 'hammer', 'Werkstatt der unsichtbaren Hände'], card: ['Die Werkstatt der unsichtbaren Hände', 'In Meister Antons Werkstatt arbeiten unsichtbare Hände: So funktioniert das Passiv – mit Ton. Danach übst du selbst.', [['passiv', 'Animation starten', 'play']]] },
   439: { futur2: ['grammatik/futur2/index.html?v=10', 'Lenas Umzug auf dem Zeitband – Futur II'], inline: true, audio: true, hero: true, langs: ['de', 'en'],
     btn: ['futur2', 'users', 'Lenas Umzug'], card: ['Lenas Umzug auf dem Zeitband', 'Lena zieht um: Vermutungen über Vergangenes und was bis Freitag fertig sein wird – im Futur II, mit Ton. Danach übst du selbst.', [['futur2', 'Animation starten', 'play']]] },
+  // opening: a short film played before the hero scene, in a section of its own (openingHTML, mountOpening). Its file and
+  // its words come with the chapter's private cues ("k<n>-opening|film|-" and "|data|-"), so none of it is in this repository.
+  401: { huette: ['grammatik/huette/index.html?v=10', 'Regentag auf der Berghütte – Wunsch und Bedingung ohne wenn'], inline: true, audio: true, hero: true, langs: ['en'],
+    opening: { poster: 'assets/film/k401/opening.webp', title: 'Der Weg zur Hütte', text: 'Opa Sepp und Lena geraten in den Regen. Achte darauf, womit ihre Sätze anfangen.', seconds: 21,
+      next: 'Regentag auf der Berghütte', nextText: 'Dieselbe Hütte, jetzt Schritt für Schritt: warum das Verb vorn steht. Danach übst du selbst.' },
+    btn: ['huette', 'users', 'Regentag auf der Berghütte'], card: ['Regentag auf der Berghütte', 'Opa Sepp und Lena sitzen im Regen auf der Hütte fest, und ihre Sätze fangen mit dem Verb an. Erklärt auf Englisch, mit Ton. Danach übst du selbst.', [['huette', 'Animation starten', 'play']]] },
   482: { nominalstil: ['grammatik/nominalstil/index.html?v=10', 'Die Spalte ist zu schmal – Nominalstil'], inline: true, audio: true, hero: true, langs: ['de', 'en'],
     btn: ['nominalstil', 'users', 'Die Spalte ist zu schmal'], card: ['Die Spalte ist zu schmal', 'In der Redaktion faltet Frau Adlers Rotstift Verben zu Nomen, bis die Meldungen in die Spalte passen – mit Ton. Danach übst du selbst.', [['nominalstil', 'Animation starten', 'play']]] },
   86: { satzklammer: ['grammatik/satzklammer/index.html?v=10', 'Zwei Klammern, ein Satz – Satzklammer im Hauptsatz'], inline: true, audio: true, hero: true, langs: ['en'],
@@ -1492,15 +1520,68 @@ function sceneFrameMessages(n, f, onClose) {   // the protocol of a scene frame:
     if (d.type === 'werkstatt-ready') { const audio = await Promise.race([filmAudio(n), new Promise(r => setTimeout(() => r(null), 6000))]); f.contentWindow?.postMessage({ type: 'werkstatt-audio', audio }, location.origin); }
     else if (d.type === 'werkstatt-max') { f.classList.toggle('werk-max', !!d.on); document.documentElement.style.overflow = d.on ? 'hidden' : ''; }
     else if (d.type === 'werkstatt-height' && d.h > 100 && !f.dataset.hero) f.style.height = Math.min(4000, Math.ceil(d.h)) + 'px';
-    else if (d.type === 'werkstatt-focus' && f.dataset.hero) focusHero(f);
+    else if (d.type === 'werkstatt-focus' && f.dataset.hero) { document.querySelector('[data-opening]')?.pauseOpening?.(); focusHero(f); }   // one film at a time
     else if (d.type === 'werkstatt-close' && onClose) { removeEventListener('message', onMsg); onClose(); }
   };
   addEventListener('message', onMsg);
   return () => removeEventListener('message', onMsg);
 }
+/* ---------- the opening film: a short video before the hero scene ---------- */
+const openingOf = c => (heroOf(c) && WERKSTATT[c.n].opening) || null;
+const partHead = (no, label, title, text) => `<div class="gr-parthead"><span class="gr-partno" aria-hidden="true">${no}</span><div><p class="gr-eyebrow">${U(label)}</p><h2>${U(title)}</h2><p>${U(text)}</p></div></div>`;
+const openingHTML = c => { const o = openingOf(c); return !o ? '' : `<section class="gr-open" data-opening="${c.n}" aria-label="${H(U(o.title))}">${partHead(1, 'Zuerst ansehen', o.title, o.text)}
+    <div class="gr-open-screen"><video tabindex="0" playsinline webkit-playsinline preload="none" poster="${o.poster}" controlslist="nodownload" aria-label="${H(U(o.title))}"></video>
+      <button type="button" class="gr-open-play" data-open-play><span class="gr-open-disc">${icn('play')}</span><span class="gr-open-label">${U('Film ansehen')} · ${o.seconds} s</span></button>
+      <div class="gr-open-end" hidden><button type="button" class="btn primary" data-open-next>${icn('arrow-down')} ${U('Weiter zur Animation')}</button><button type="button" class="btn" data-open-again>${icn('rotate-ccw')} ${U('Noch einmal')}</button></div></div>
+    <p class="gr-open-cap" lang="de" aria-hidden="true"></p></section>
+   ${partHead(2, 'Danach: Animation mit Übungen', o.next, o.nextText)}`; };
+// The recording is fetched whole and played from memory: the private route serves signed links to sound clips, and a phone
+// needs either byte ranges with the right type or the whole file. It starts loading with the page (not when the reader
+// saves data), so the tap that starts it can also start its sound.
+function mountOpening(c) {
+  const box = document.querySelector(`[data-opening="${c.n}"]`); if (!box) return () => {};
+  const video = box.querySelector('video'), start = box.querySelector('[data-open-play]'), label = start.querySelector('.gr-open-label'), end = box.querySelector('.gr-open-end'), cap = box.querySelector('.gr-open-cap');
+  const idle = label.textContent, tag = `k${c.n}-opening|`; let src = null, loading = null, wanted = false, gone = false, lines = [], shown = -1;
+  const say = t => { label.textContent = t; };
+  const load = () => loading || (loading = (async () => {
+    const cues = await filmAudio(c.n), film = cues && cues[tag + 'film|-']; if (!film) throw Error('no opening film');
+    try { lines = JSON.parse(cues[tag + 'data|-'].say).lines || []; } catch (e) { lines = []; }
+    const r = await fetch(film.url); if (!r.ok) throw Error('opening film ' + r.status);
+    const total = +r.headers.get('Content-Length') || 0, parts = []; let got = 0;
+    for (const reader = r.body.getReader(); ;) {
+      const { done, value } = await reader.read(); if (done) break;
+      if (gone) { reader.cancel(); return; }
+      parts.push(value); got += value.length; if (wanted && total) say(U('Lädt …') + ' ' + Math.min(99, Math.round(100 * got / total)) + ' %');
+    }
+    if (gone) return;
+    src = URL.createObjectURL(new Blob(parts, { type: 'video/mp4' })); video.src = src; if (wanted) play();
+  })().catch(() => { loading = null; if (!gone && wanted) { wanted = false; start.classList.remove('busy'); say(U('Der Film lädt gerade nicht. Tippe, um es noch einmal zu versuchen.')); } }));
+  function play() {                     // a browser that wants a fresh tap for sound shows the button again
+    wanted = false; end.hidden = true; start.classList.remove('busy');
+    Promise.resolve(video.play()).then(() => { start.hidden = true; cap.classList.toggle('on', lines.length > 0); }, () => { start.hidden = false; say(idle); });
+  }
+  const rich2 = t => H(t).replace(/\{v:([^}]*)\}/g, '<b>$1</b>').replace(/\{t:([^}]*)\}/g, '<u>$1</u>');
+  const step = () => {
+    const t = video.currentTime, i = lines.findIndex(l => t >= l.at && t < l.to); if (i === shown) return; shown = i; const l = lines[i];
+    cap.innerHTML = l ? `${l.name ? `<small>${H(l.name)}</small>` : ''}<span${l.en ? '' : ' lang="en"'}>${rich2(l.text)}</span>${l.en ? `<i lang="en">${H(l.en)}</i>` : ''}` : '';
+  };
+  start.onclick = () => { if (src) return play(); wanted = true; start.classList.add('busy'); say(U('Lädt …')); video.load(); load(); };
+  // the browser's own controls would cover the subtitles: they come with the first tap on the picture (which also pauses), and go at the end
+  const touch = e => { if (video.controls || (e.key && e.key !== 'Enter' && e.key !== ' ')) return; e.preventDefault(); video.controls = true; video.pause(); };
+  video.addEventListener('click', touch); video.addEventListener('keydown', touch);
+  box.querySelector('[data-open-again]').onclick = () => { video.currentTime = 0; play(); };
+  box.querySelector('[data-open-next]').onclick = () => { const f = document.querySelector('iframe[data-hero]'); if (f) scrollTo({ top: scrollY + f.getBoundingClientRect().top - topBar() - 6, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' }); };
+  video.addEventListener('timeupdate', step); video.addEventListener('seeked', step);
+  video.addEventListener('play', () => { end.hidden = true; });
+  video.addEventListener('ended', () => { if (document.fullscreenElement === video) document.exitFullscreen(); video.webkitExitFullscreen?.(); video.controls = false; end.hidden = false; });
+  if (!navigator.connection?.saveData) load();
+  box.pauseOpening = () => { if (!video.paused) video.pause(); };
+  return () => { gone = true; video.pause(); video.removeAttribute('src'); if (src) URL.revokeObjectURL(src); };
+}
 let heroCleanup = null;
 function mountHero(c) {
   heroCleanup?.(); heroCleanup = null;
+  const openingOff = mountOpening(c);
   const host = document.querySelector(`[data-werk-hero="${c.n}"]`); if (!host) return;
   const W = WERKSTATT[c.n], w = W[W.btn[0]];
   // the film starts in the learner's chosen language when it has that version (the stage's own switch still changes it)
@@ -1521,7 +1602,7 @@ function mountHero(c) {
   const off = sceneFrameMessages(c.n, f), observer = new ResizeObserver(queueSize);
   for (const el of document.querySelectorAll('header, nav.tabs')) observer.observe(el);
   addEventListener('resize', queueSize); window.visualViewport?.addEventListener('resize', queueSize);
-  heroCleanup = () => { off(); observer.disconnect(); cancelAnimationFrame(resizeFrame); removeEventListener('resize', queueSize); window.visualViewport?.removeEventListener('resize', queueSize); };
+  heroCleanup = () => { openingOff(); off(); observer.disconnect(); cancelAnimationFrame(resizeFrame); removeEventListener('resize', queueSize); window.visualViewport?.removeEventListener('resize', queueSize); };
 
 }
 function openWerkstatt(n, kind) {
@@ -1617,7 +1698,7 @@ function render(c) {
   const ttl = v.title !== c.title ? `<p class="gr-tt">${H(v.title)}</p>` : '';
   const html = `<div class="row gr-top" style="margin-bottom:.6rem"><a class="btn sm" href="#/g">${icn('arrow-left')} ${U('Grammatik')}</a>${picker}</div>${helpMiss}
   <article lang="de" class="gr-ch">
-   ${heroOf(c) ? `<div class="gr-scenehead"><p class="gr-eyebrow">${U('Kapitel')} ${gNo(c.n)} · ${H(v.group)} · <span class="gr-lv ${c.level}">${c.level}</span></p><h1>${H(c.title)}</h1>${ttl}</div><div class="gr-scene" data-werk-hero="${c.n}"></div>` : ''}
+   ${heroOf(c) ? `<div class="gr-scenehead"><p class="gr-eyebrow">${U('Kapitel')} ${gNo(c.n)} · ${H(v.group)} · <span class="gr-lv ${c.level}">${c.level}</span></p><h1>${H(c.title)}</h1>${ttl}</div>${openingHTML(c)}<div class="gr-scene" data-werk-hero="${c.n}"></div>` : ''}
    <div class="gr-hero${heroOf(c) ? ' gr-hero-after' : ''}"><div>
      ${heroOf(c) ? '' : `<p class="gr-eyebrow">${isRef(c.n) ? U('Nachschlagen und trainieren') : `${U('Kapitel')} ${gNo(c.n)} · ${H(v.group)}`} · <span class="gr-lv ${c.level}">${c.level}</span></p>
      <h1>${H(c.title)}</h1>${ttl}`}<p class="gr-kick">${H(c.kicker)}</p><p class="gr-intro">${rich(v.intro)}</p>

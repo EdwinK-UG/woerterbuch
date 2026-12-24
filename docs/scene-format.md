@@ -24,7 +24,7 @@ carrying the ball, everyone going home), resolves named places to numbers, and w
 **Tags:** `<base>-long` (German), `<base>-en-long`, `<base>-sw-long`, `<base>-fr-long`. The bases are `k05` (A1 ·
 Kapitel 18 on the site), `k17` (A1 · Kapitel 13) and the B2–C1 films `k99` (B2 · Passiv; page `grammatik/passiv/`) and `k97` (B2 · Konjunktiv II: Wünsche und
 irreale Bedingungen; page `grammatik/konjunktiv/`), `k439` (C1 · Futur II; page `grammatik/futur2/`) and `k482` (C1 ·
-Nominalstil; page `grammatik/nominalstil/`), `k86` (B2 · Satzklammer im Hauptsatz; page `grammatik/satzklammer/`; English only so far), `k87` (B2 · Konnektoren; page `grammatik/konnektoren/`), `k88` (B2 · Dativ- und Akkusativobjekt; page `grammatik/objekte/`; English only so far), `k89` (B2 · Angaben in der Satzmitte; page `grammatik/angaben/`), `k90` (B2 ·
+Nominalstil; page `grammatik/nominalstil/`), `k401` (C1 · Verb-Erst-Sätze; page `grammatik/huette/`; English only so far, with an opening film), `k86` (B2 · Satzklammer im Hauptsatz; page `grammatik/satzklammer/`; English only so far), `k87` (B2 · Konnektoren; page `grammatik/konnektoren/`), `k88` (B2 · Dativ- und Akkusativobjekt; page `grammatik/objekte/`; English only so far), `k89` (B2 · Angaben in der Satzmitte; page `grammatik/angaben/`), `k90` (B2 ·
 Enge Begleiter des Verbs; page `grammatik/begleiter/`) and `k91` (B2 · Satznegation und Teilnegation; page `grammatik/negation/`).
 
 **A newer film's private source** (`.local/scenes/k99-long/`): `staging.mjs` holds what every language version shares
@@ -424,3 +424,11 @@ its "edge findings" line must say 0.
 - **Feedback:** `POST /scene-feedback` with `{ scene: base, version: "<lang>-long", ratings, … }`
   (`grammatik/buehne/meinung.js`, `worker/src/scene-feedback.js`).
 - **Short versions:** existed until 24 Nov 2026; they are archived (git tag `archive/short-pilots-k5-k17`).
+
+## The C1 films (since k401)
+
+The page names two switches next to the set and the cast (`playScene({ …, roomy: true, art: true })`). Films without them play exactly as before.
+
+- **`roomy`**: boards and bubbles keep off faces, and the picture moves down a little when there is no room above the heads; a bubble shows its line's own text when the step says `text: true`; new things are set down instead of swelling up; props with `d` of -0.35 or less stand behind the people (chairs, benches); a change of place is a clean cut. `boards: { <line>: null }` clears the last board. A board's cell, chip or title may carry a translation after ` ‖ `.
+- **`art`**: the film brings pictures, things and places of its own, as images only, in `assets/film/<base>/` with one manifest, `art.json` (`pictures`, `things`, `sets`, in the form of `assets/scene/`). A place without drawing code uses `sets/kulisse.js`.
+- **`minW`**: how many metres a phone shows at least (4.3 without it).

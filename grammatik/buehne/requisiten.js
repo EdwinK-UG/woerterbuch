@@ -47,6 +47,7 @@ export function runs(s) {
 
 export function createRequisiten(B) {
   const set = B.set, cv = document.createElement('canvas'); cv.className = 'props'; cv.setAttribute('aria-hidden', 'true'); document.getElementById('stage').append(cv);
+  const cvb = document.createElement('canvas'); cvb.className = 'props propsb'; cvb.setAttribute('aria-hidden', 'true'); if (B.S.roomy) document.getElementById('stage').append(cvb);     // props with d ≤ -0.35 stand behind the people (chairs, benches)
   const P = new Map();                      // id → prop
   let tape = null; const D = { dim: 0, rain: 0, back: false, tint: 0, tone: null };
   const bursts = [], riders = new Map();          // pops in flight; who rides on which prop (and how far from it)
@@ -207,6 +208,7 @@ export function createRequisiten(B) {
   });
 
   /* ---------- drawing ---------- */
+  function fitBack() { const w = Math.round(set.V.W * set.V.dpr), h = Math.round(set.V.H * set.V.dpr); if (cvb.width !== w || cvb.height !== h) { cvb.width = w; cvb.height = h; } const c = cvb.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, w, h); c.setTransform(set.V.dpr, 0, 0, set.V.dpr, 0, 0); return c; }
   function fit() { const w = Math.round(set.V.W * set.V.dpr), h = Math.round(set.V.H * set.V.dpr); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } const c = cv.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, w, h); c.setTransform(set.V.dpr, 0, 0, set.V.dpr, 0, 0); return c; }
   function drawThing(c, kind, s) { if (!baked.thing(c, kind, 0, 0, s, 0, 1)) { if (!THINGS[kind]) return; c.save(); c.scale(s, s); THINGS[kind](c); c.restore(); } }
   // a tone: sepia (the past), gray (a memory), ghost (not yet, or only imagined): drawn on a scratch canvas, then tinted
@@ -358,16 +360,20 @@ export function createRequisiten(B) {
     c.restore();
   }
   function drawPic(c, p, s) {
+    if (p.look === 'photo') {                  // a picture pinned flat on a board (a result, a condition), no bubble
+      const mo = p.mo, mk = mo ? Math.min(1, (B.S.t - mo.t0) / mo.dur) : 0, name = mo ? (mk < 0.5 ? mo.from : mo.to) : p.pic, bw = 1.12 * s, bh = bw * 0.625;
+      c.save(); if (mo) c.scale(1, Math.max(0.03, Math.abs(Math.cos(Math.PI * mk)))); c.fillStyle = '#fffdf6'; c.fillRect(-bw / 2, -bh / 2, bw, bh); if (name) { c.translate(-bw / 2, -bh / 2); c.beginPath(); c.rect(0, 0, bw, bh); c.clip(); baked.picture(c, name, REDUCED ? 1.5 : B.S.t - p.t0, 0, 0, bw, bh); } c.restore(); return;
+    }
     const rx = BUB[0] * s, ry = BUB[1] * s, wish = p.tone === 'wish', gs = guessOf(p), guess = p.tone === 'guess';
     const mo = p.mo, mk = mo ? Math.min(1, (B.S.t - mo.t0) / mo.dur) : 0, name = mo ? (mk < 0.5 ? mo.from : mo.to) : p.pic;   // since k482: flipping over
     c.save(); if (mo) c.scale(1, Math.max(0.03, Math.abs(Math.cos(Math.PI * mk)))); c.beginPath(); c.ellipse(0, 0, rx, ry, 0, 0, TAU);
     const g = c.createRadialGradient(-rx * 0.35, -ry * 0.4, 0, 0, 0, rx); g.addColorStop(0, `rgba(255,255,255,${(0.96 - 0.5 * gs).toFixed(2)})`); g.addColorStop(1, wish ? 'rgba(236,224,255,.9)' : `rgba(244,248,252,${(0.9 - 0.5 * gs).toFixed(2)})`);
     c.fillStyle = g; c.fill(); c.lineWidth = Math.max(1.5, 0.025 * s) * (1 + 0.4 * gs); c.strokeStyle = wish ? WISH : guess ? '#5d6b7c' : '#8a95a3';
     if (gs > 0.02) c.setLineDash([Math.max(4, 0.06 * s) * gs + 0.01, Math.max(3, 0.04 * s) * gs]); c.stroke(); c.setLineDash([]);
-    if (name && BILDER[name]) {
+    if (name && (BILDER[name] || baked.hasPicture(name))) {
       c.save(); c.beginPath(); c.ellipse(0, 0, rx * 0.93, ry * 0.9, 0, 0, TAU); c.clip(); c.globalAlpha *= 1 - 0.5 * gs;
-      const bw = rx * 1.55, bh = bw * 0.625; c.translate(-bw / 2, -bh / 2);
-      if (!baked.picture(c, name, REDUCED ? 1.5 : B.S.t - p.t0, 0, 0, bw, bh)) { c.scale(bw / 160, bh / 100); BILDER[name](c, REDUCED ? 1.5 : B.S.t - p.t0); }
+      const bw = rx * (p.look === 'full' ? 2.16 : 1.55), bh = bw * 0.625; c.translate(-bw / 2, -bh / 2);
+      if (!baked.picture(c, name, REDUCED ? 1.5 : B.S.t - p.t0, 0, 0, bw, bh) && BILDER[name]) { c.scale(bw / 160, bh / 100); BILDER[name](c, REDUCED ? 1.5 : B.S.t - p.t0); }
       c.restore();
     }
     c.fillStyle = 'rgba(255,255,255,.85)'; c.beginPath(); c.ellipse(-rx * 0.55, -ry * 0.55, rx * 0.12, ry * 0.07, -0.6, 0, TAU); c.fill();   // the shine
@@ -377,9 +383,10 @@ export function createRequisiten(B) {
   }
   function drawProp(c, p, Z) {
     const w = where(p), f = set.foot(w.x, w.d), s = Z * f.k;
-    const pop = p.pop != null ? Math.min(1, (B.S.t - p.pop) / 0.28) : 1, sc = p.s * (p.show && pop < 1 && !REDUCED ? 0.6 + 0.4 * ease(pop) + Math.sin(Math.PI * pop) * 0.08 : 1);
+    const pop = p.pop != null ? Math.min(1, (B.S.t - p.pop) / 0.28) : 1, coming = p.show && pop < 1 && !REDUCED, sc = p.s * (coming && !B.S.roomy ? 0.6 + 0.4 * ease(pop) + Math.sin(Math.PI * pop) * 0.08 : 1),
+      set0 = coming && B.S.roomy && !p.on ? (1 - ease(pop)) * 0.16 * s : 0;     // roomy: a new thing is set down, it does not swell up out of nothing
     const draw = (cc) => {
-      cc.save(); cc.translate(f.x + (p.nx || 0), f.y - w.y * s + (p.ny || 0)); cc.rotate(p.rot); cc.scale(w.flip ? -sc : sc, sc);
+      cc.save(); cc.translate(f.x + (p.nx || 0), f.y - w.y * s + (p.ny || 0) - set0); cc.rotate(p.rot); cc.scale(w.flip ? -sc : sc, sc);
       if (p.glow > 0 && p.tone !== 'ghost') { cc.shadowColor = `rgba(255,250,215,${Math.min(1, p.glow)})`; cc.shadowBlur = 18 * p.glow; }
       if (p.word != null) { if (w.flip) cc.scale(-1, 1); drawWord(cc, p, s); } else if (p.pic != null) { if (w.flip) cc.scale(-1, 1); drawPic(cc, p, s); } else drawThing(cc, p.thing, s);
       cc.restore();
@@ -418,7 +425,8 @@ export function createRequisiten(B) {
     return true;
   }
   // rain: streaks across the whole picture (screen space); `back` lets them rise (time runs backwards)
-  const drops = Array.from({ length: 240 }, (_, i) => ({ u: (i * 0.6180339) % 1, v: (i * 0.7548776) % 1, sp: 0.8 + ((i * 0.3819) % 1) * 0.45 }));
+  const hash = (i, k) => { const q = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return q - Math.floor(q); };     // no pattern: evenly stepped drops lined up into streaks now and then
+  const drops = Array.from({ length: 240 }, (_, i) => (B.S.roomy ? { u: hash(i, 1), v: hash(i, 2), sp: 0.8 + hash(i, 3) * 0.45 } : { u: (i * 0.6180339) % 1, v: (i * 0.7548776) % 1, sp: 0.8 + ((i * 0.3819) % 1) * 0.45 }));
   function drawRain(c, Z) {
     const W = set.V.W, H = set.V.H, n = Math.floor(drops.length * Math.min(1, D.rain)), len = 0.22 * Z, dir = D.back ? -1 : 1;
     c.save(); c.strokeStyle = 'rgba(214,226,242,.62)'; c.lineWidth = Math.max(1, 0.012 * Z); c.lineCap = 'round'; c.beginPath();
@@ -520,11 +528,11 @@ export function createRequisiten(B) {
       const g = a.ghost || 0; if (a._ghost === g) continue; a._ghost = g;
       a.cv.style.filter = g > 0.005 ? `saturate(${(1 - g).toFixed(2)}) brightness(${(1 + 0.9 * g).toFixed(2)}) opacity(${(1 - 0.72 * g).toFixed(2)}) drop-shadow(0 0 ${(4 * g).toFixed(1)}px rgba(255,255,240,${(0.95 * g).toFixed(2)}))` : '';
     }
-    const c = fit(), Z = set.V.cam.z; labels = [];
+    const c = fit(), cb = B.S.roomy ? fitBack() : c, Z = set.V.cam.z; labels = [];
     for (const [w, r] of riders) { const a = B.A[w], p = P.get(r.id); if (a && p) { a.x = where(p).x + r.dx; a.tx = null; } }
     // the tint: sepia as a filter on the set, the people and the props; a "what if" as a lilac glow (drawn below)
     const sep = D.tone === 'sepia' && D.tint > 0.005 ? `sepia(${(0.85 * D.tint).toFixed(2)}) saturate(${(1 - 0.15 * D.tint).toFixed(2)})` : '';
-    if (sep !== D._f) { D._f = sep; for (const el of [document.getElementById('bg'), document.getElementById('people'), document.getElementById('fg'), cv]) if (el) el.style.filter = sep; }
+    if (sep !== D._f) { D._f = sep; for (const el of [document.getElementById('bg'), document.getElementById('people'), document.getElementById('fg'), cv, cvb]) if (el) el.style.filter = sep; }
     for (const p of P.values()) {
       p.vis += ((p.show ? 1 : 0) - p.vis) * Math.min(1, dt * 9);
       if (p.word != null || p.pic != null) {
@@ -537,8 +545,11 @@ export function createRequisiten(B) {
         if (k >= 1) mv.done = true;
       }
     }
+    if (B.S.roomy) { B.S.low = null; B.S.high = [];      // for the camera's tilt (stage.js stepTilt): the lowest word, the picture bubbles
+      for (const p of P.values()) { if (!p.show || (p.alpha != null && p.alpha < 0.3)) continue; const b = screenBox(p), gy = set.V.gy; if (!b) { const q = where(p), y = q.y - Math.max(0, q.d) * 0.55; if (y < 0) B.S.low = Math.min(B.S.low ?? 9, y - 0.05); continue; }
+        if (p.pic != null) B.S.high.push({ x: where(p).x, w: b.w / Z, top: (gy - b.y) / Z }); else B.S.low = Math.min(B.S.low ?? 9, (gy - b.y - b.h) / Z - 0.05); } }
     if (tape) drawTape(c, tape, Z);
-    [...P.values()].filter((p) => p.vis > 0.01).sort((p, q) => where(p).d - where(q).d).forEach((p) => drawProp(c, p, Z));
+    [...P.values()].filter((p) => p.vis > 0.01).sort((p, q) => where(p).d - where(q).d).forEach((p) => drawProp(where(p).d <= -0.35 ? cb : c, p, Z));
     if (tape) drawTape(c, tape, Z, true);
     for (let i = bursts.length - 1; i >= 0; i--) if (!drawBurst(c, bursts[i], Z)) bursts.splice(i, 1);
     if (D.rain > 0.005) drawRain(c, Z);

@@ -26,9 +26,12 @@
 import { $, rich, plain, REDUCED, isNarrator } from './stage.js';
 import { createStrip, wheel } from './satzband.js';
 import { BILDER, ICONS } from './bilder.js';
-import { picture as bakedPic, icon as bakedIcon } from './baked.js';   // the baked images (as the apps draw them); live drawing until loaded
+import { picture as bakedPic, icon as bakedIcon, hasPicture } from './baked.js';   // the baked images (as the apps draw them); live drawing until loaded
 import { play } from './sfx.js';
 import { bestSpot, margin, reach, fitScale } from './platz.js?v=9';
+
+// a cell, chip or title may carry its translation after " ‖ ": a smaller line under it
+const cellHtml = (s) => { const [a, b] = String(s == null ? '' : s).split(' ‖ '); return rich(a) + (b ? `<small class="tf-tr">${rich(b)}</small>` : ''); };
 
 export function createTafel(B, { cases = false, bubble = null } = {}) {
   const el = document.createElement('div'); el.className = 'tafel'; el.setAttribute('aria-live', 'polite'); $('stage').append(el);
@@ -46,7 +49,7 @@ export function createTafel(B, { cases = false, bubble = null } = {}) {
     let from = 0;
     // a word's time: searched after the previous step's word; a word said only earlier counts at its first place
     const when = (at) => { if (at == null) return 0; if (typeof at === 'number') return at; let i = text.indexOf(at, from); if (i < 0) { i = text.indexOf(at); if (i < 0) return 0; return Math.max(0, i / len - 0.02); } from = i; return Math.max(0, i / len - 0.02); };
-    if (board.title) { const h = document.createElement('div'); h.className = 'tf-title'; h.innerHTML = rich(board.title); el.append(h); }
+    if (board.title) { const h = document.createElement('div'); h.className = 'tf-title'; h.innerHTML = cellHtml(board.title); el.append(h); }
     for (const it of board.items || []) {
       const row = document.createElement('div'); row.className = 'tf-item'; el.append(row);
       if (it.strip) {
@@ -57,13 +60,13 @@ export function createTafel(B, { cases = false, bubble = null } = {}) {
       } else if (it.rows) {
         const t = document.createElement('table'); t.className = 'tf-rows'; row.append(t);
         for (const r of it.rows) {
-          const tr = document.createElement('tr'); tr.className = r.cls || ''; tr.innerHTML = r.c.map((c) => `<td>${rich(c)}</td>`).join(''); t.append(tr);
+          const tr = document.createElement('tr'); tr.className = r.cls || ''; tr.innerHTML = r.c.map((c) => `<td>${cellHtml(c)}</td>`).join(''); t.append(tr);
           if (r.at != null) { tr.classList.add('wait'); steps.push({ k: when(r.at), go: () => { tr.classList.remove('wait'); tr.classList.add('now'); play.tick(); later(1.2, () => tr.classList.remove('now')); } }); }
         }
       } else if (it.chips) {
         row.classList.add('tf-chips');
         for (const ch of it.chips) {
-          const c = document.createElement('span'); c.className = 'tf-chip' + (ch.c ? ' cs ' + ch.c : ''); c.innerHTML = rich(ch.t); row.append(c);
+          const c = document.createElement('span'); c.className = 'tf-chip' + (ch.c ? ' cs ' + ch.c : ''); c.innerHTML = cellHtml(ch.t); row.append(c);
           if (ch.at != null) { c.classList.add('wait'); steps.push({ k: when(ch.at), go: () => { c.classList.remove('wait'); play.pop(1.4); } }); }
         }
       } else if (it.wheels) {
@@ -75,7 +78,7 @@ export function createTafel(B, { cases = false, bubble = null } = {}) {
         row.classList.add('tf-morphs');
         for (const m of it.morph) {
           const box = document.createElement('span'); box.className = 'tf-mo';
-          const word = document.createElement('span'); word.className = 'tf-mw'; word.innerHTML = rich(m.t); box.append(word);
+          const word = document.createElement('span'); word.className = 'tf-mw'; word.innerHTML = cellHtml(m.t); box.append(word);
           let twin = null;
           if (m.twin) { twin = document.createElement('span'); twin.className = 'tf-twin wait'; twin.innerHTML = `${rich(m.t)}<small>${rich(m.twin)}</small>`; box.append(twin); }
           row.append(box);
@@ -127,7 +130,7 @@ export function createTafel(B, { cases = false, bubble = null } = {}) {
         row.classList.add('tf-cards');
         for (const cd of it.cards) {
           const f = document.createElement('figure'); f.className = 'tf-card' + (cd.pic ? '' : ' ic'); const cv = document.createElement('canvas');
-          f.append(cv); if (cd.t) { const cap = document.createElement('figcaption'); cap.innerHTML = rich(cd.t); f.append(cap); } row.append(f);
+          f.append(cv); if (cd.t) { const cap = document.createElement('figcaption'); cap.innerHTML = cellHtml(cd.t); f.append(cap); } row.append(f);
           pics.push({ cv, pic: cd.pic, icon: cd.icon, t0: B.S.t, small: true });
           if (cd.at != null) { f.classList.add('wait'); steps.push({ k: when(cd.at), go: () => { f.classList.remove('wait'); play.pop(1.2); } }); }
         }
@@ -141,7 +144,7 @@ export function createTafel(B, { cases = false, bubble = null } = {}) {
   const later = (sec, fn) => B.wait(sec).then(fn, () => {});
   // a word on the board turns into another (see { morph } above)
   function morphWord(word, m, twin) {
-    const swap = () => { word.innerHTML = rich(m.to); };
+    const swap = () => { word.innerHTML = cellHtml(m.to); };
     if (REDUCED) { swap(); if (twin) twin.classList.add('gone'); return; }
     if (m.fx === 'shave') {
       const cut = word.querySelector('.cs.e'); play.slip && play.slip();
@@ -175,7 +178,7 @@ export function createTafel(B, { cases = false, bubble = null } = {}) {
   }
   B.sayHooks.push((who, id) => {
     const board = (B.data('boards') || {})[id];
-    if (board) show(id, board); else if (!isNarrator(who)) hide();
+    if (board) show(id, board); else if (board === null || !isNarrator(who)) hide();     // null: this line has no board, clear the last one
   });
   B.resetHooks.push(hide);
   // its CSS and Web Animations (a stamp coming down, a word flipping) stop with the film too
@@ -186,6 +189,7 @@ export function createTafel(B, { cases = false, bubble = null } = {}) {
     else if (!B.S.paused && held) { held.forEach((a) => { if (a.playState === 'paused') a.play(); }); held = null; }
   });
   B.onFrame.push((t) => {
+    B.S.over.tafel = null;
     if (!open) return;
     // a top corner or the middle, whichever covers the least of the characters (re-checked as they move); the whole
     // board, with whatever sticks out of it (a wagon's label), inside the picture's margins: smaller when it is too big
@@ -194,16 +198,19 @@ export function createTafel(B, { cases = false, bubble = null } = {}) {
     if (el.classList.contains('on') && (!out || now - outT > 250 || outWH !== `${w}x${h}x${W}x${H}`)) { out = reach(el, fk); outT = now; outWH = `${w}x${h}x${W}x${H}`; }
     const o = out || { l: 0, t: 0, r: 0, b: 0 }; fk = fitScale(w, h, W, H, o, m);
     const ow = (w + o.l + o.r) * fk, oh = (h + o.t + o.b) * fk;
-    const cands = [{ x: m, y: m }, { x: (W - ow) / 2, y: m }, { x: W - ow - m, y: m }];
-    if (!spot || t - spotT > 0.5) { spot = bestSpot(cands, { w: ow, h: oh, W, H, m, busy: B.occupied(), prev: spot }); spotT = t; }
+    const dy = B.S.room4 || 0, cands = [{ x: m, y: m, dy }, { x: (W - ow) / 2, y: m, dy }, { x: W - ow - m, y: m, dy }];
+    if (!spot || t - spotT > 0.5) { spot = bestSpot(cands, { w: ow, h: oh, W, H, m, busy: B.occupied(), prev: spot, faces: B.S.roomy }); spotT = t; }
     const tgt = bestSpot([cands[spot.i]], { w: ow, h: oh, W, H, m, busy: [] });
     if (!pos) pos = { x: tgt.x, y: tgt.y }; else { pos.x += (tgt.x - pos.x) * 0.15; pos.y += (tgt.y - pos.y) * 0.15; }
     el.style.transform = `translate(${(pos.x + o.l * fk).toFixed(1)}px, ${(pos.y + o.t * fk).toFixed(1)}px)` + (fk < 0.999 ? ` scale(${fk.toFixed(3)})` : ''); el.style.visibility = '';
+    B.S.over.tafel = early ? null : { x: tgt.x, w: ow, b: tgt.y + oh };
     // the steps follow the board's own line: the board opens before that line has started, and until then
     // progress() still describes the previous line (whose reused audio player had looked "done")
     const L = B.S.line, k = L && L.id === open ? B.progress() : 0;
     while (steps.length && steps[0].k <= k) steps.shift().go();
     if (early) { if (seen()) reveal(); else return; }
+    // a phone: when the cards said one after another would cover the people, the earliest ones make room for the new one
+    if (B.S.roomy && W < 520 && oh > H * 0.42) { const cs = [...el.querySelectorAll('.tf-chip:not(.wait):not(.past)')]; if (cs.length > 1 && !el.querySelector('table')) { cs[0].classList.add('past'); out = null; } }
     const small = B.set.V.W < 520, pw = small ? 128 : 208, ph = pw * 0.625, dpr = Math.min(2, devicePixelRatio || 1);
     for (const p of pics) {
       // a card is smaller: four fit side by side on a phone
@@ -212,7 +219,7 @@ export function createTafel(B, { cases = false, bubble = null } = {}) {
       const c = p.cv.getContext('2d');
       if (!p.pic) { c.setTransform(dpr * cw / 28, 0, 0, dpr * ch / 28, 0, 0); c.clearRect(0, 0, 28, 28); if (ICONS[p.icon] && !bakedIcon(c, p.icon, 0, 0, 28, 28)) ICONS[p.icon](c); continue; }
       c.setTransform(dpr * cw / 160, 0, 0, dpr * ch / 100, 0, 0); c.clearRect(0, 0, 160, 100);
-      if (BILDER[p.pic] && !bakedPic(c, p.pic, REDUCED ? 1.5 : t - p.t0, 0, 0, 160, 100)) BILDER[p.pic](c, REDUCED ? 1.5 : t - p.t0);
+      if ((BILDER[p.pic] || hasPicture(p.pic)) && !bakedPic(c, p.pic, REDUCED ? 1.5 : t - p.t0, 0, 0, 160, 100) && BILDER[p.pic]) BILDER[p.pic](c, REDUCED ? 1.5 : t - p.t0);
       if (p.icon && ICONS[p.icon]) { c.save(); c.translate(128, 2); if (!bakedIcon(c, p.icon, 0, 0, 28, 28)) ICONS[p.icon](c); c.restore(); }
     }
   });
