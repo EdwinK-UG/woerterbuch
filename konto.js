@@ -984,7 +984,7 @@ async function viewAdmin() {
       <div><h2 class="kd-h">${icn('school')} ${T('Schools and teachers', 'Schulen und Lehrkräfte')}</h2>${(s.org_list || []).length ? `<div class="ks-tw"><table class="ks-t"><tr><th>${T('Name', 'Name')}</th><th>${T('Learners', 'Lernende')}</th><th>${T('Classes', 'Klassen')}</th></tr>${s.org_list.map(o => `<tr><td><a href="#/schule/${o.id}">${esc(o.name)}</a><div class="ks-it">${o.kind === 'school' ? T('School', 'Schule') : T('Teacher', 'Lehrkraft')}${o.city ? ' · ' + esc(o.city) : ''}</div></td><td>${o.students}</td><td>${o.classes}</td></tr>`).join('')}</table></div>` : `<p class="sub">${T('None yet.', 'Noch keine.')}</p>`}
       ${(a.top || []).length ? `<h2 class="kd-h">${icn('flame')} ${T('Most practised (30 days)', 'Am meisten geübt (30 Tage)')}</h2><div class="ks-tw"><table class="ks-t"><tr><th>${T('Topic / chapter', 'Thema / Kapitel')}</th><th>${T('Exercises', 'Übungen')}</th><th>${T('Learners', 'Lernende')}</th></tr>${a.top.map(t => `<tr><td><a href="${chHash(t.chapter)}">${esc(chTitle(t.chapter))}</a></td><td>${t.n}</td><td>${t.users}</td></tr>`).join('')}</table></div>` : ''}</div></div>`, 'kd');
   const inbox = $('owner-film-feedback');
-  if (inbox) import('./js/film-feedback-inbox.mjs?v=2').then(({mountFilmFeedback}) => {
+  if (inbox) import('./js/film-feedback-inbox.mjs?v=3').then(({mountFilmFeedback}) => {
     if (inbox.isConnected && isFounder()) mountFilmFeedback(inbox, { endpoint: APP_CONFIG.workerUrl, token: () => A().token(), T });
   }).catch(() => { inbox.textContent = T('Film feedback is unavailable.', 'Filmfeedback ist nicht verfügbar.'); });
 }

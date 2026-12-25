@@ -11,7 +11,7 @@ function database() {
   const db = new DatabaseSync(':memory:');
   for (const name of [
     '0006_scene_feedback.sql','0007_scene_feedback_sections.sql','0008_scene_feedback_sw_fr.sql','0010_scene_feedback_inbox.sql',
-    '0011_scene_feedback_screenshots.sql',
+    '0011_scene_feedback_screenshots.sql','0012_scene_feedback_position.sql',
   ]) db.exec(readFileSync(new URL('../migrations/'+name,import.meta.url),'utf8'));
   const bind = (sql, args) => {
     const statement = db.prepare(sql);
@@ -49,6 +49,8 @@ test('new and legacy film feedback keep distinct identities and the owner reads 
   assert.equal(rows[0].line,'e05');
   assert.equal(rows[0].pictures,'Pause on the portrait.');
   assert.deepEqual(rows[0].screenshots,[]);
+  assert.equal(rows[0].position,null);
+  assert.equal(rows[0].opened_at,null);
   assert.equal(Object.hasOwn(rows[0],'actor'),false);
   await sceneFeedbackOwner(owner('',{scene:film.scene,version:'en-long',animation:film.animation,through:rows[0].id}),env,{},authorized);
   summary=await (await sceneFeedbackOwner(owner(),env,{},authorized)).json();
@@ -67,9 +69,11 @@ test('multiple screenshots stay with one feedback response and only the owner ca
   const webp = Buffer.from('UklGRjwAAABXRUJQVlA4IDAAAADQAQCdASoCAAIAAUAmJaACdLoB+AADsAD+8ut//NgVzXPv9//S4P0uD9Lg/9KQAAA=', 'base64');
   const files = [new Blob([png], { type: 'image/png' }), new Blob([webp], { type: 'image/webp' })];
   const film = A1_FILMS[17];
+  const position = { part: 'watch', index: 2, ms: 15_724, cue: 'e05', take: 1, cueMs: 1_124, muted: false };
+  const openedAt = '2026-12-25T11:20:56.719Z';
   const submit = (images) => {
     const body = new FormData();
-    body.append('feedback', JSON.stringify({ scene: film.scene, animation: film.animation, version: 'en-long', line: 'e05' }));
+    body.append('feedback', JSON.stringify({ scene: film.scene, animation: film.animation, version: 'en-long', line: 'e05', position, openedAt }));
     images.forEach((file, i) => body.append('screenshot', file, 'original-'+i));
     return sceneFeedback(new Request('https://worker.example/scene-feedback', { method: 'POST', body }), env, {});
   };
@@ -89,6 +93,8 @@ test('multiple screenshots stay with one feedback response and only the owner ca
   const { rows: [row] } = await (await sceneFeedbackOwner(owner('?rows'), env, {}, authorized)).json();
   assert.equal(row.animation, film.animation);
   assert.equal(row.line, 'e05');
+  assert.deepEqual(row.position, position);
+  assert.equal(row.opened_at, openedAt);
   assert.deepEqual(row.screenshots, ['png', 'webp']);
   assert.equal(Object.hasOwn(row, 'screenshot_keys'), false);
   assert.equal(stored.size, 2);

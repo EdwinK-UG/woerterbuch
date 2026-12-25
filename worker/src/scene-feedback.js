@@ -1,4 +1,5 @@
 import { A1_FILMS } from "../../grammatik/a1/catalog.js";
+import { feedbackPosition } from "../../grammatik/buehne/feedback-position.mjs";
 import { feedbackBody, screenshotMime } from "./feedback-screenshot.js";
 
 // POST /scene-feedback: what visitors think of an animated grammar scene (no sign-in needed: the scenes are shared
@@ -37,6 +38,9 @@ export async function sceneFeedback(req, env, h) {
   if (typeof animation !== "string") return reply(400, { error: "Invalid animation." }, h);
   const act = Number.isInteger(b.act) && b.act >= 1 && b.act <= 40 ? b.act : null;
   const line = typeof b.line === "string" && /^[a-z]{1,3}\d{2}[a-z]?$/.test(b.line) ? b.line : "";
+  const position = feedbackPosition(b.position);
+  const openedAt = typeof b.openedAt === "string" && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(b.openedAt) &&
+    Number.isFinite(Date.parse(b.openedAt)) ? new Date(b.openedAt).toISOString() : null;
   const de = rating(b.ratings?.de), en = rating(b.ratings?.en);
   const deL = rating(b.ratings?.["de-long"]), enL = rating(b.ratings?.["en-long"]);
   const sw = rating(b.ratings?.sw), fr = rating(b.ratings?.fr), swL = rating(b.ratings?.["sw-long"]), frL = rating(b.ratings?.["fr-long"]);
@@ -74,9 +78,9 @@ export async function sceneFeedback(req, env, h) {
   let row;
   try {
     row = await env.DB.prepare(
-      `INSERT INTO scene_feedback(created,day,actor,scene,rating_de,rating_en,prefer,good,improve,device,watched,lang,free,understand,pictures,practice,bugs,version,rating_de_long,rating_en_long,preference,rating_sw,rating_fr,rating_sw_long,rating_fr_long,animation,act,line,screenshot_keys)
-       SELECT ?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,?20,?21,?22,?23,?24,?25,?26,?27,?28,?29 WHERE (SELECT COUNT(*) FROM scene_feedback WHERE day=?2 AND actor=?3)<20 RETURNING id`,
-    ).bind(now.toISOString(), day, actor, b.scene, de, en, ["de", "en", "same"].includes(prefer) ? prefer : null, t.good, t.improve, device, watched, lang, t.free, t.understand, t.pictures, t.practice, t.bugs, version, deL, enL, prefer || "", sw, fr, swL, frL, animation, act, line, attachmentKeys).first();
+      `INSERT INTO scene_feedback(created,day,actor,scene,rating_de,rating_en,prefer,good,improve,device,watched,lang,free,understand,pictures,practice,bugs,version,rating_de_long,rating_en_long,preference,rating_sw,rating_fr,rating_sw_long,rating_fr_long,animation,act,line,screenshot_keys,opened_at,position)
+       SELECT ?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,?20,?21,?22,?23,?24,?25,?26,?27,?28,?29,?30,?31 WHERE (SELECT COUNT(*) FROM scene_feedback WHERE day=?2 AND actor=?3)<20 RETURNING id`,
+    ).bind(now.toISOString(), day, actor, b.scene, de, en, ["de", "en", "same"].includes(prefer) ? prefer : null, t.good, t.improve, device, watched, lang, t.free, t.understand, t.pictures, t.practice, t.bugs, version, deL, enL, prefer || "", sw, fr, swL, frL, animation, act, line, attachmentKeys, openedAt, position ? JSON.stringify(position) : null).first();
   } catch (error) {
     if (keys.length) {
       // Resolve an uncertain insert before deleting its images.

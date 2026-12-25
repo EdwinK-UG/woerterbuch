@@ -12,7 +12,7 @@ const ROOT = new URL('../../assets/film/', import.meta.url);
 export function createKlang(B, base, { load = (file) => fetch(new URL(base + '/' + file, ROOT)).then((r) => { if (!r.ok) throw Error(file + ' ' + r.status); return r.arrayBuffer(); }) } = {}) {
   const S = B.S, bufs = {}, beds = {}; let raw = null, live = [], hushed = false, asked = 0;
   const files = () => (S.lines && S.lines.sounds) || {}, has = (n) => n in files();
-  const still = () => S.paused || S.muted || sfx.muted || hushed || S.mode === 'idle' || document.hidden;
+  const still = () => S.paused || S.muted || S.feedbackSeeking || sfx.muted || hushed || S.mode === 'idle' || document.hidden;
   const end = (s) => { try { s.stop(); } catch (e) { /* it had ended */ } };
 
   function preload() { if (raw) return; raw = {}; for (const [n, f] of Object.entries(files())) raw[n] = load(f).catch(() => null); }

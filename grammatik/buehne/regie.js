@@ -178,6 +178,7 @@ export function createDirector(ctx) {
       B.cast(...(act.cast || []));
       const ppl = [...new Set([...(act.cast || []), ...(act.need || [])])].filter((k) => B.A[k]);
       if (ppl.length) await B.need(...ppl);
+      B.feedbackReady?.();
       for (const b of act.beats || []) await beat(b);
     } }));
   }
