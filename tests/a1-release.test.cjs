@@ -23,12 +23,14 @@ test('the A1 English film edition covers the full app order with distinct revisi
 
 test('the revision document keeps feedback under its exact animation and quotes viewer submissions', async () => {
   const {feedbackMarkdown} = await import('../js/film-feedback-inbox.mjs');
-  const first = {id:1,scene:'k17',version:'en-long',animation:'first-build',created:'2026-12-26',act:2,line:'e05',pictures:'# A heading\nMake the arrow slower.'};
+  const first = {id:1,scene:'k17',version:'en-long',animation:'first-build',created:'2026-12-26',act:2,line:'e05',pictures:'# A heading\nMake the arrow slower.',screenshots:['png','webp']};
   const second = {id:2,scene:'k17',version:'en-long',animation:'second-build',created:'2026-12-27',practice:'Put the example before the exercise.'};
   const text=feedbackMarkdown([first,second],[{...first,chapter:13,title:'Who drew whom?'}]);
   assert.match(text,/## A1 Chapter 13 · Who drew whom\?/);
   assert.match(text,/Animation ID: first-build/);
   assert.match(text,/Act 2 · Line e05/);
   assert.match(text,/> # A heading\n> Make the arrow slower\./);
+  assert.match(text,/Screenshot 1\]\(screenshots\/feedback-1-1\.png\)/);
+  assert.match(text,/Screenshot 2\]\(screenshots\/feedback-1-2\.webp\)/);
   assert.match(text,/Animation ID: second-build/);
 });

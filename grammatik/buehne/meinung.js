@@ -6,25 +6,41 @@
    Versions: de-long, en-long, sw-long, fr-long (one per explaining language; the short versions de, en, sw, fr were
    archived on 24 Nov 2026, and their old ratings stay in their own columns). */
 import { $, LANG, VERSION, esc } from './stage.js';
+import { screenshotAccept, screenshotCount, screenshotSize } from './feedback-attachments.mjs';
 
 const TXT = {
   de: { btn: 'Feedback', title: 'Wie war’s?', sub: 'Ehrlich und gern kritisch – das hilft uns am meisten. Anonym.', which: 'Was hilft dir am meisten?', same: 'Gleich',
     free: 'Was sollen wir besser machen? Schreib einfach los …', more: 'Genauer: Verstehen, Bilder, Üben, Probleme', less: 'Weniger', send: 'Senden', close: 'Schließen',
-    need: 'Gib Sterne oder schreib etwas.', sending: 'Wird gesendet …', thanks: 'Danke! Du kannst jederzeit mehr schicken.', fail: 'Das hat nicht geklappt. Bitte noch einmal.',
+    sending: 'Wird gesendet …', thanks: 'Danke! Du kannst jederzeit mehr schicken.', fail: 'Das hat nicht geklappt. Bitte noch einmal.',
     v: { de: 'Deutsch', en: 'Englisch', sw: 'Swahili', fr: 'Französisch' } },
   en: { btn: 'Feedback', title: 'How was it?', sub: 'Honest, critical feedback helps us most. Anonymous.', which: 'Which helps you most?', same: 'Same',
     free: 'What should we do better? Just write …', more: 'In detail: understanding, pictures, practice, problems', less: 'Less', send: 'Send', close: 'Close',
-    need: 'Give stars or write something.', sending: 'Sending …', thanks: 'Thank you! You can send more any time.', fail: "That didn't work. Please try again.",
+    sending: 'Sending …', thanks: 'Thank you! You can send more any time.', fail: "That didn't work. Please try again.",
     v: { de: 'German', en: 'English', sw: 'Swahili', fr: 'French' } },
   sw: { btn: 'Maoni', title: 'Ilikuwaje?', sub: 'Maoni ya kweli, hata makali, yanatusaidia zaidi. Bila jina.', which: 'Lipi linakusaidia zaidi?', same: 'Sawa tu',
     free: 'Tuboreshe nini? Andika tu …', more: 'Kwa undani: kuelewa, picha, mazoezi, matatizo', less: 'Punguza', send: 'Tuma', close: 'Funga',
-    need: 'Toa nyota au andika kitu.', sending: 'Inatumwa …', thanks: 'Asante! Unaweza kutuma zaidi wakati wowote.', fail: 'Haikufaulu. Tafadhali jaribu tena.',
+    sending: 'Inatumwa …', thanks: 'Asante! Unaweza kutuma zaidi wakati wowote.', fail: 'Haikufaulu. Tafadhali jaribu tena.',
     v: { de: 'Kijerumani', en: 'Kiingereza', sw: 'Kiswahili', fr: 'Kifaransa' } },
   fr: { btn: 'Avis', title: 'C’était comment\u202f?', sub: 'Un avis honnête, même critique, nous aide le plus. Anonyme.', which: 'Laquelle t’aide le plus\u202f?', same: 'Pareil',
     free: 'Que devrions-nous améliorer\u202f? Écris simplement …', more: 'En détail\u202f: comprendre, images, exercices, problèmes', less: 'Moins', send: 'Envoyer', close: 'Fermer',
-    need: 'Donne des étoiles ou écris quelque chose.', sending: 'Envoi …', thanks: 'Merci\u202f! Tu peux en envoyer plus à tout moment.', fail: 'Ça n’a pas marché. Réessaie, s’il te plaît.',
+    sending: 'Envoi …', thanks: 'Merci\u202f! Tu peux en envoyer plus à tout moment.', fail: 'Ça n’a pas marché. Réessaie, s’il te plaît.',
     v: { de: 'Allemand', en: 'Anglais', sw: 'Swahili', fr: 'Français' } },
 }[LANG];
+const attachmentText = {
+  en: { label: 'Attach screenshots (optional)', hint: 'Up to {count} PNG, JPEG or WebP files, {size} MB each.',
+    invalid: 'Choose PNG, JPEG or WebP files within the size limit.', many: 'You can attach up to {count} screenshots.',
+    remove: 'Remove', need: 'Give stars, write something, or attach a screenshot.' },
+  de: { label: 'Screenshots anhängen (optional)', hint: 'Bis zu {count} PNG-, JPEG- oder WebP-Dateien mit je {size} MB.',
+    invalid: 'Wähle PNG-, JPEG- oder WebP-Dateien innerhalb der Größenbeschränkung.', many: 'Du kannst bis zu {count} Screenshots anhängen.',
+    remove: 'Entfernen', need: 'Gib Sterne, schreib etwas oder hänge einen Screenshot an.' },
+  sw: { label: 'Ambatisha picha za skrini (si lazima)', hint: 'Hadi faili {count} za PNG, JPEG au WebP, MB {size} kila moja.',
+    invalid: 'Chagua faili za PNG, JPEG au WebP zisizozidi kikomo cha ukubwa.', many: 'Unaweza kuambatisha hadi picha {count} za skrini.',
+    remove: 'Ondoa', need: 'Toa nyota, andika kitu au ambatisha picha ya skrini.' },
+  fr: { label: 'Joindre des captures d’écran (facultatif)', hint: 'Jusqu’à {count} fichiers PNG, JPEG ou WebP de {size} Mo chacun.',
+    invalid: 'Choisis des fichiers PNG, JPEG ou WebP dans la limite de taille.', many: 'Tu peux joindre jusqu’à {count} captures d’écran.',
+    remove: 'Retirer', need: 'Donne des étoiles, écris quelque chose ou joins une capture d’écran.' },
+}[LANG];
+const attachmentHint = attachmentText.hint.replace('{count}', screenshotCount).replace('{size}', screenshotSize / 1024 ** 2);
 // the sections follow the parts of a scene; each question is the placeholder of its box
 const PARTS = {
   de: [['understand', 'Verstehen', 'Wo bist du nicht mitgekommen? Was sollten wir einfacher oder mit einem anderen Beispiel erklären?'],
@@ -67,7 +83,7 @@ export function createMeinung(B, { scene, versions, animation = '' }) {
   const box = document.createElement('div'); box.className = 'fb'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', TXT.title);
   document.body.appendChild(box);
   const label = (v) => TXT.v[v.slice(0, 2)];
-  const state = { ratings: {}, prefer: null, text: {}, more: Boolean(animation) };
+  const state = { ratings: {}, prefer: null, text: {}, more: Boolean(animation), attachments: [], sending: false };
   const seen = () => { try { return JSON.parse(localStorage.getItem('buehne-seen-' + (animation ? 'a1-' + scene : scene)) || '[]'); } catch (e) { return []; } };
   // the version being watched first, then the others this browser has watched
   const rated = () => [VERSION, ...versions.filter((v) => v !== VERSION && seen().includes(v))];
@@ -80,43 +96,123 @@ export function createMeinung(B, { scene, versions, animation = '' }) {
       <textarea data-f="free" maxlength="4000" rows="3" placeholder="${esc(TXT.free)}" aria-label="${esc(TXT.free)}"></textarea>
       <button type="button" class="fb-more" data-more aria-expanded="${state.more}">${state.more ? '– '+TXT.less : '+ '+TXT.more}</button>
       <div class="fb-parts"${state.more ? '' : ' hidden'}>${SECTIONS.map(([k, h, q]) => `<label class="fb-part"><span>${esc(h)}</span><textarea data-f="${k}" maxlength="4000" rows="2" placeholder="${esc(q)}"></textarea></label>`).join('')}</div>
+      <label class="fb-part"><span>${esc(attachmentText.label)}</span>
+        <input type="file" data-screenshots multiple accept="${screenshotAccept}" aria-describedby="fb-screenshot-hint">
+      </label>
+      <p id="fb-screenshot-hint">${esc(attachmentHint)}</p>
+      <div data-attachments></div>
+      <p data-attachment-message role="status" hidden></p>
       <div class="fb-act"><span class="fb-msg" aria-live="polite"></span><button type="button" class="main" data-send>${TXT.send}</button></div></div>`;
     for (const input of box.querySelectorAll('[data-f]')) input.value = state.text[input.dataset.f] || '';
     paint();
+    paintAttachments();
+    if (state.sending) msg(TXT.sending);
   }
   function paint() {
     box.querySelectorAll('.fb-stars button').forEach((b) => { const r = state.ratings[b.dataset.v] || 0; b.classList.toggle('on', r >= +b.dataset.n); b.setAttribute('aria-checked', String(r === +b.dataset.n)); });
     box.querySelectorAll('.fb-pick button').forEach((b) => { b.classList.toggle('on', state.prefer === b.dataset.p); b.setAttribute('aria-pressed', String(state.prefer === b.dataset.p)); });
   }
   const msg = (t, cls = '') => { const m = box.querySelector('.fb-msg'); m.textContent = t; m.className = 'fb-msg ' + cls; };
+  function attachmentMessage(text) {
+    const output = box.querySelector('[data-attachment-message]');
+    output.hidden = !text;
+    output.textContent = text;
+  }
+  function paintAttachments() {
+    const list = box.querySelector('[data-attachments]');
+    list.replaceChildren();
+    state.attachments.forEach(({ file, url }, index) => {
+      const row = document.createElement('div');
+      row.className = 'fb-row';
+      const thumbnail = document.createElement('img');
+      thumbnail.alt = '';
+      thumbnail.src = url;
+      thumbnail.style.cssText = 'width:48px;height:36px;object-fit:contain';
+      const name = document.createElement('span');
+      name.textContent = file.name;
+      name.style.overflowWrap = 'anywhere';
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.dataset.removeAttachment = String(index);
+      remove.textContent = '✕';
+      remove.setAttribute('aria-label', attachmentText.remove + ' ' + file.name);
+      row.append(thumbnail, name, remove);
+      list.append(row);
+    });
+    box.querySelectorAll('[data-send], [data-screenshots], [data-remove-attachment], textarea, .fb-stars button, .fb-pick button')
+      .forEach(control => { control.disabled = state.sending; });
+  }
   let wasPaused = false;
   const open = () => { wasPaused = B.S.paused; draw(); box.classList.add('on'); B.setPaused(true); box.querySelector('.fb-stars button').focus(); };
   const close = () => { box.classList.remove('on'); B.setPaused(wasPaused); btn.focus({ preventScroll: true }); };
   btn.onclick = open;
   box.addEventListener('input', (e) => { if (e.target.dataset.f) state.text[e.target.dataset.f] = e.target.value; });
+  box.addEventListener('change', (event) => {
+    const input = event.target;
+    if (!input.matches('[data-screenshots]') || state.sending) return;
+    const files = [...input.files];
+    input.value = '';
+    if (state.attachments.length + files.length > screenshotCount) {
+      attachmentMessage(attachmentText.many.replace('{count}', screenshotCount));
+      return;
+    }
+    if (files.some(file => !file.size || file.size > screenshotSize ||
+      !(file.type ? /^image\/(png|jpeg|webp)$/.test(file.type) : /\.(png|jpe?g|webp)$/i.test(file.name)))) {
+      attachmentMessage(attachmentText.invalid);
+      return;
+    }
+    for (const file of files) state.attachments.push({ file, url: URL.createObjectURL(file) });
+    attachmentMessage('');
+    paintAttachments();
+  });
   box.addEventListener('click', async (e) => {
     const t = e.target;
     if (t === box || t.closest('[data-x]')) { close(); return; }
+    const remove = t.closest('[data-remove-attachment]');
+    if (remove && !state.sending) {
+      const [attachment] = state.attachments.splice(Number(remove.dataset.removeAttachment), 1);
+      URL.revokeObjectURL(attachment.url);
+      attachmentMessage('');
+      paintAttachments();
+      box.querySelector('[data-screenshots]').focus();
+      return;
+    }
     const star = t.closest('.fb-stars button'); if (star) { const v = star.dataset.v; state.ratings[v] = state.ratings[v] === +star.dataset.n ? null : +star.dataset.n; paint(); return; }
     const pick = t.closest('.fb-pick button'); if (pick) { state.prefer = state.prefer === pick.dataset.p ? null : pick.dataset.p; paint(); return; }
     const more = t.closest('[data-more]'); if (more) { const p = box.querySelector('.fb-parts'); p.hidden = !p.hidden; state.more = !p.hidden; more.setAttribute('aria-expanded', String(!p.hidden)); more.textContent = p.hidden ? '+ ' + TXT.more : '– ' + TXT.less; if (!p.hidden) p.querySelector('textarea').focus(); return; }
-    if (t.closest('[data-send]')) {
+    if (t.closest('[data-send]') && !state.sending) {
       const text = Object.fromEntries(FIELDS.map((f) => [f, box.querySelector(`[data-f="${f}"]`).value.trim()]));
-      if (!Object.values(state.ratings).some((x) => x) && !state.prefer && FIELDS.every((f) => !text[f])) { msg(TXT.need, 'no'); return; }
+      if (!Object.values(state.ratings).some((x) => x) && !state.prefer && FIELDS.every((f) => !text[f]) && !state.attachments.length) { msg(attachmentText.need, 'no'); return; }
       const cfg = window.APP_CONFIG || (window.parent !== window && window.parent.APP_CONFIG) || {};
-      msg(TXT.sending); t.disabled = true;
+      msg(TXT.sending);
+      state.sending = true;
+      paintAttachments();
       try {
-        const r = await fetch((cfg.workerUrl || '') + '/scene-feedback', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ scene, animation, act: B.S.scene < (B.S.scenes?.length || 0) ? B.S.scene + 1 : null, line: B.S.line?.id, version: VERSION, ratings: state.ratings, prefer: state.prefer, ...text, device: device(), watched: seen(), lang: LANG }) });
+        const feedback = JSON.stringify({ scene, animation, act: B.S.scene < (B.S.scenes?.length || 0) ? B.S.scene + 1 : null, line: B.S.line?.id, version: VERSION, ratings: state.ratings, prefer: state.prefer, ...text, device: device(), watched: seen(), lang: LANG });
+        const request = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: feedback };
+        if (state.attachments.length) {
+          const multipart = new FormData();
+          multipart.append('feedback', feedback);
+          for (const { file } of state.attachments) multipart.append('screenshot', file);
+          request.body = multipart;
+          delete request.headers['Content-Type'];
+        }
+        const r = await fetch((cfg.workerUrl || '') + '/scene-feedback', request);
         if (!r.ok) throw Error(r.status);
-        state.ratings = {}; state.prefer = null; state.text = {}; box.querySelectorAll('textarea').forEach((x) => (x.value = '')); paint(); msg(TXT.thanks, 'ok'); t.disabled = false;
-      } catch (err) { msg(TXT.fail, 'no'); t.disabled = false; }
+        state.ratings = {}; state.prefer = null; state.text = {};
+        for (const { url } of state.attachments) URL.revokeObjectURL(url);
+        state.attachments = [];
+        box.querySelectorAll('textarea').forEach((x) => (x.value = ''));
+        attachmentMessage('');
+        paint(); msg(TXT.thanks, 'ok');
+      } catch { msg(TXT.fail, 'no'); }
+      finally { state.sending = false; paintAttachments(); }
     }
   });
   box.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') close();
     if (e.key !== 'Tab') return;
-    const focusable = [...box.querySelectorAll('button, textarea')].filter((x) => !x.disabled && x.getClientRects().length);
+    const focusable = [...box.querySelectorAll('button, textarea, input')].filter((x) => !x.disabled && x.getClientRects().length);
     const first = focusable[0], last = focusable[focusable.length - 1];
     if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
     else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
