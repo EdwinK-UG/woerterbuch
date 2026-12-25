@@ -8,7 +8,10 @@
 
    The scene's clock leads: the film waits when the scene is paused, follows its speed and ends when the scene ends. A phone
    that will not play it (a power-saving mode) gets its pictures one by one; until the film is there, and if it never comes,
-   the scene behind it is what the learner sees. So that scene must make sense by itself. */
+   the scene behind it is what the learner sees. So that scene must make sense by itself.
+
+   A film that shows words of the lesson doesn't lie with the art, which anybody can read, but with the chapter's private
+   recordings, as the cue "<tag>|clip:<name>|-". It is then fetched whole and played from memory, like an opening film. */
 const ROOT = new URL('../../assets/film/', import.meta.url);
 
 export function createFilmclip(B, base, { url = (file) => new URL(base + '/' + file, ROOT).href } = {}) {
@@ -17,11 +20,13 @@ export function createFilmclip(B, base, { url = (file) => new URL(base + '/' + f
     if (els[name]) return els[name];
     const file = ((S.lines && S.lines.clips) || {})[name]; if (!file) return null;
     const v = document.createElement('video'); v.className = 'filmclip'; v.muted = true; v.defaultMuted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', '');
-    v.preload = 'auto'; v.disableRemotePlayback = true; v.setAttribute('aria-hidden', 'true'); v.tabIndex = -1; v.src = url(file);
+    v.preload = 'auto'; v.disableRemotePlayback = true; v.setAttribute('aria-hidden', 'true'); v.tabIndex = -1;
+    const far = (S.lines.clipUrls || {})[name]; if (!far) v.src = url(file);
+    else fetch(far).then((r) => (r.ok ? r.blob() : Promise.reject(Error('clip ' + r.status)))).then((b) => { v.src = URL.createObjectURL(new Blob([b], { type: 'video/mp4' })); v.load(); }).catch(() => { delete els[name]; v.remove(); });
     document.getElementById('stage').insertBefore(v, document.getElementById('corner')); return (els[name] = v);
   }
   // in the learner's first tap: the phone may load the films and show their first picture later without a wait
-  function preload() { for (const n of Object.keys((S.lines && S.lines.clips) || {})) if (!els[n]) { const v = make(n); v.load(); } }
+  function preload() { for (const n of Object.keys((S.lines && S.lines.clips) || {})) if (!els[n]) { const v = make(n); if (v && v.src) v.load(); } }
   document.addEventListener('click', preload, { capture: true });
   const rest = (v) => { v.classList.remove('on'); v.pause(); };
   function stop() { if (cur) rest(cur.v); if (old) rest(old); cur = old = null; }

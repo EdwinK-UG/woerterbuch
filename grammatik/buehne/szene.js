@@ -276,7 +276,7 @@ export function playScene({ base, set: setName, sets: more = [], cast, cases = f
   B.onFrame.push(() => { sfx.muted = S.muted; });         // (a click handler here ran before the button's own and had it the wrong way round)
   const scenes = (lines) => {
     klang.preload();
-    if (roomy) preloadFilm({ a: lines.acts, b: lines.boards, c: lines.practice, d: lines.practiceStage }, lines.sets || []);
+    if (roomy) preloadFilm({ a: lines.acts, b: lines.boards, c: lines.practice, d: lines.practiceStage, things: lines.things }, lines.sets || []);
     for (const [key, kind] of Object.entries(lines.animals || {})) ani[key] = ani[key] || fx.animal(key, kind);
     return D.actsToScenes(lines.acts);
   };

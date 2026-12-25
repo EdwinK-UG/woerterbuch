@@ -181,6 +181,7 @@ export function createStage({ set, priv, tag, keys, onCast = () => {}, z0 = 2.75
         for (const [cid, v] of Object.entries(cues)) {        // "<tag>|<line>|<who>"; the cue "<tag>|data|-" carries the rest as JSON
           const [t, id, who] = cid.split('|'); if (t !== tag || !v || typeof v.say !== 'string') continue;
           if (id === 'data') { try { Object.assign(out, JSON.parse(v.say)); } catch (err) { /* nothing */ } }
+          else if (id.startsWith('clip:')) (out.clipUrls ||= {})[id.slice(5)] = v.url;      // a silent film inside a scene (filmclip.js)
           else out.lines[id] = { who, text: v.say, url: v.seconds > 0.2 ? v.url : null };
         }
         ok(Object.keys(out.lines).length ? out : null);

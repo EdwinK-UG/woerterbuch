@@ -1338,6 +1338,20 @@ async function setHelpLang(l) {
   if (cur !== c) return;
   const y = window.scrollY; render(c); window.scrollTo(0, y);
 }
+// Corrections of a lesson's text that came with its film (WERKSTATT entry with fix: true). They travel with the chapter's
+// private cues ("k<n>-lesson|fix|-"), so no lesson text is in this repository: { text: [[old, new], …], wrong: [answer, …] }.
+// A text is replaced only where it stands exactly like that, and an answer listed as wrong moves from the accepted ones to
+// the known mistakes. Once the lesson source itself is corrected, nothing matches and nothing changes.
+function fixLesson(c, fix) {
+  const texts = new Map(fix.text || []), wrong = new Set(fix.wrong || []);
+  (function walk(o) {
+    for (const k of Object.keys(o)) { const v = o[k]; if (typeof v === 'string') { if (texts.has(v)) o[k] = texts.get(v); } else if (v && typeof v === 'object') walk(v); }
+    if (!Array.isArray(o.ok)) return;
+    const out = o.ok.filter(a => wrong.has(a)); if (!out.length || out.length === o.ok.length) return;
+    o.ok = o.ok.filter(a => !wrong.has(a)); if (Array.isArray(o.bad)) o.bad = [...out, ...o.bad.filter(a => !wrong.has(a))];
+  })(c);
+  return c;
+}
 async function loadChapter(n) {
   // While APP_CONFIG.openAccess is on, signed-out visitors load lessons too (the function serves them without sign-in).
   const user = acct(), epoch = lessonEpoch, open = !!window.APP_CONFIG?.openAccess;
@@ -1372,6 +1386,11 @@ async function loadChapter(n) {
     } finally { URL.revokeObjectURL(url); }
     if (!current()) { delete CH[n]; throw new Error('account changed'); }
     if (!CH[n]) throw new Error('Empty lesson');
+    if (WERKSTATT[n]?.fix) {
+      const cues = await Promise.race([filmAudio(n), new Promise(r => setTimeout(() => r(null), 4000))]);
+      if (!current()) { delete CH[n]; throw new Error('account changed'); }
+      try { fixLesson(CH[n], JSON.parse(cues[`k${n}-lesson|fix|-`].say)); } catch (e) { /* the lesson as it is */ }
+    }
     return CH[n];
   })();
   lessonLoads.set(n, loading);
@@ -1452,6 +1471,9 @@ const WERKSTATT = {
     btn: ['begleiter', 'users', 'Das Schachfest'], card: ['Das Schachfest', 'Beim Schachfest im Dorf hält jedes Verb seinem engsten Begleiter einen Stuhl frei – ganz am Ende des Satzes. Mit Ton. Danach übst du selbst.', [['begleiter', 'Animation starten', 'play']]] },
   91: { negation: ['grammatik/negation/index.html?v=14', 'Montagmorgen im Büro – Satznegation und Teilnegation'], inline: true, audio: true, hero: true, langs: ['de', 'en'],
     btn: ['negation', 'users', 'Montagmorgen im Büro'], card: ['Montagmorgen im Büro', 'Am Wochenplan zeigen Frau Huber und Herr Berger, wo nicht steht: vor dem ganzen Rest oder direkt vor einem Teil. Mit Ton. Danach übst du selbst.', [['negation', 'Animation starten', 'play']]] },
+  // fix: corrections of the lesson's text come with the film's private cues (fixLesson)
+  176: { tandem: ['grammatik/tandem/index.html?v=14', 'Mit dem Tandem am Fluss – Wo ein Komma steht und wo nicht'], inline: true, audio: true, hero: true, langs: ['en'], fix: true,
+    btn: ['tandem', 'users', 'Mit dem Tandem am Fluss'], card: ['Mit dem Tandem am Fluss', 'Frau Huber und Anton machen eine Radtour, und der Satz wird zum Radweg: Schilder zeigen, wo ein Komma steht und wo nicht. Erklärt auf Englisch, mit Ton. Danach übst du selbst.', [['tandem', 'Animation starten', 'play']]] },
   57: { liv: ['grammatik/liv/werkstatt/index.html?v=1', 'Trennbar-Werkstatt mit Liv'], '3d': ['grammatik/werkstatt/index.html?v=3', 'Trennbar-Werkstatt 3D'],
     btn: ['liv', 'hammer', 'Werkstatt mit Liv'], card: ['Die Säge zeigt es', 'Trennbare Verben lassen sich zersägen, untrennbare nicht. Sieh Liv zu oder säge selbst – mit Ton.', [['liv', 'Werkstatt mit Liv', 'hammer'], ['3d', '3D-Werkstatt']]] },
   94: { wand: ['grammatik/zauberstab/index.html?v=2', 'Wunschzauber mit Liv'], exercises: true, vrm: true,

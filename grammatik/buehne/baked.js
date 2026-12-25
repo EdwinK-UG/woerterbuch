@@ -23,6 +23,7 @@ export const preload = (files) => files.forEach(image);
 // everything a film names (its pictures, things and places) at once, so that nothing appears as an empty bubble first
 export async function preloadFilm(data, sets = []) {
   const [B, T] = await Promise.all([ready('bilder'), ready('tiere')]), names = new Set(JSON.stringify(data).match(/"[\w.-]+"/g)?.map((x) => x.slice(1, -1)));
+  if (T && data.things) Object.assign(T.things, data.things);      // things that show words of the lesson: images inside the private scene file (since k176)
   for (const [m, k] of [[B && B.pictures, 'file'], [T && T.things, 'file']]) for (const [n, e] of Object.entries(m || {})) if (names.has(n) && e[k]) { image(e[k]); if (e.wheels) image(e.wheels.file); }
   for (const n of sets) { const m = await ready('sets/' + n); if (m) preload(setFiles(m)); }
 }
