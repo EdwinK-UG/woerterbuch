@@ -109,7 +109,7 @@ test('a figure that cannot be drawn is cleaned up and reported, never taken as l
 test('both players use the shared loader, wait for it, and the pages preload the first server\'s engine', () => {
   const stage = read('grammatik/buehne/stage.js'), dorf = read('grammatik/dorf/main.js');
   for (const [f, src] of [['stage.js', stage], ['dorf/main.js', dorf]]) {
-    assert.match(src, /figuren\.add\(key, RIV_DIR/, f); assert.match(src, /await figuren\.wait\(/, f);
+    assert.match(src, /figuren\.add\(key, (?:clothes\[key\] \|\| )?RIV_DIR/, f); assert.match(src, /await figuren\.wait\(/, f);
     assert.doesNotMatch(src, /createElement\('script'\)|riveReady|window\.rive/, f + ': no loader of its own');
   }
   assert.match(stage, /await figuren\.wait\(\[keys\[0\]\]\);\n\s*\$\('goWatch'\)\.disabled = false/, 'the start buttons wait too');
