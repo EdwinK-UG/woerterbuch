@@ -69,6 +69,8 @@ export function mountFilmFeedback(root, { endpoint, token, T }) {
   options.setAttribute('aria-label', T('Filter by film version','Nach Filmversion filtern'));
   const header = ui('h3', T('Film feedback','Filmfeedback'));
   const controls = ui('div', null, 'row');
+  const notifications = ui('div', null, 'row');
+  notifications.setAttribute('aria-label', T('Films with new feedback','Filme mit neuem Feedback'));
   const list = ui('div');
   const selection = ui('p', null, 'ks-tip');
   const fetchFeedback = async (parameters = new URLSearchParams(), body) => {
@@ -92,6 +94,12 @@ export function mountFilmFeedback(root, { endpoint, token, T }) {
         + ' (' + g.count + (g.unread ? ', '+g.unread+' '+T('new','neu') : '') + ')';
       options.add(new Option(label, groupKey(g), false, groupKey(g) === (group && groupKey(group))));
     }
+    notifications.replaceChildren();
+    for (const g of groups.filter(group => group.unread > 0)) {
+      const label = (g.chapter ? 'A1 '+g.chapter+' · ' : '')+g.title+' · '+g.unread+' '+T('new','neu');
+      notifications.append(button(label, () => { options.value = groupKey(g); load(); }));
+    }
+    notifications.hidden = !notifications.childElementCount;
     options.disabled = !groups.length;
     exportAll.disabled = !groups.length;
     exportFilm.disabled = !group;
@@ -189,6 +197,6 @@ export function mountFilmFeedback(root, { endpoint, token, T }) {
   const exportAll = button(T('Download all feedback','Gesamtes Feedback laden'), (event) => download(null,event.currentTarget));
   controls.append(options, button(T('Refresh','Aktualisieren'),refresh), exportFilm, exportAll);
   exportFilm.disabled=exportAll.disabled=true;
-  root.replaceChildren(header, controls, status, selection, list);
+  root.replaceChildren(header, notifications, controls, status, selection, list);
   refresh();
 }
