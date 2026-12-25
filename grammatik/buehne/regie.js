@@ -40,6 +40,7 @@
      bubble: 'pop'                              the bubble bursts (a wish meets reality)
      amb: { name: loudness }                    (since k415) a sound bed of the film's own `sounds` (klang.js), 0 ends it
      sure: [id, …]                              (since k439) a guess (a prop in the tone 'guess') turns into a fact
+     clip: { name, x, rate } | false            a short silent film of the film's own `clips` over the picture (since k176)
    An act may name its own `set` (since k439: a film in two places); it then starts with that set's parts as its baked
    manifest starts them. An unknown step is an error (tests/scene-format.test.cjs checks every scene file). */
 import { rich, plain } from './stage.js';
@@ -47,7 +48,7 @@ import { play } from './sfx.js';
 
 export const STEPS = ['say', 'line', 'bubble', 'place', 'walk', 'run', 'turn', 'face', 'calm', 'trig', 'cam', 'wait', 'set', 'sfx',
   'card', 'wheel', 'lamps', 'lamp', 'ring', 'ringsOff', 'hop', 'mood', 'hold', 'birds', 'pack', 'chase', 'cues',
-  'prop', 'move', 'morph', 'tape', 'dim', 'ghost', 'pop', 'ride', 'rain', 'tint', 'sit', 'sure', 'amb', 'hands'];
+  'prop', 'move', 'morph', 'tape', 'dim', 'ghost', 'pop', 'ride', 'rain', 'tint', 'sit', 'sure', 'amb', 'hands', 'clip'];
 
 // ctx: { B, set, fx, bubble, ani: { key: animal }, overlays: { card, wheel, lamps, lamp }, chase, props (requisiten.js) }
 export function createDirector(ctx) {
@@ -136,6 +137,7 @@ export function createDirector(ctx) {
       case 'pop': ctx.props.pop(v); return;
       case 'ride': ctx.props.ride(v); return;
       case 'hands': ctx.haende.hands(v); return;
+      case 'clip': ctx.filmclip.clip(v); return;
       case 'rain': running.push(ctx.props.rain(v)); return;
       case 'tint': running.push(ctx.props.tint(v)); return;
       case 'sit': for (const [w, on] of Object.entries(v)) if (B.A[w]) B.sit(B.A[w], !!on); return;

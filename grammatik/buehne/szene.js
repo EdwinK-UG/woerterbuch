@@ -19,6 +19,7 @@ import { createFx } from './tiere.js?v=8';
 import { sfx, play, unlockSfx } from './sfx.js?v=9';
 import { createKlang } from './klang.js?v=1';
 import { createHaende } from './haende.js?v=1';
+import { createFilmclip } from './filmclip.js?v=1';
 import { createDetails } from './details.js?v=1';
 import { createWerkstatt } from './sets/werkstatt.js?v=8';
 import { createVillage } from '../dorf/village.js?v=8';
@@ -85,7 +86,7 @@ export function playScene({ base, set: setName, sets: more = [], cast, cases = f
   createLicht(B);                                            // a soft spotlight on whoever speaks
   const props = createRequisiten(B);                        // props, the tape, dimming, ghosts (steps prop, move, morph, tape, dim, ghost)
   const haende = createHaende(B, props);                    // hands that hold and write (step hands)
-  const ani = {}, klang = createKlang(B, base);            // the film's own sounds
+  const ani = {}, klang = createKlang(B, base), filmclip = createFilmclip(B, base);            // the film's own sounds
 
   /* ---------- overlays ---------- */
   const cardText = (id) => B.data('cards')[id] || '';
@@ -131,12 +132,12 @@ export function playScene({ base, set: setName, sets: more = [], cast, cases = f
     const s0 = other ? ((manifest('sets/' + name) || {}).state || {}) : (S.lines && S.lines.setStart) || {};
     for (const [k, v] of Object.entries(s0)) s.V[k] = k === 'sign' ? (v ? (B.data('signs')[v] ?? v) : v) : v;
   }
-  const D = createDirector({ B, set, fx, bubble, ani, overlays, hold, chase, props, useSet, klang, haende });
+  const D = createDirector({ B, set, fx, bubble, ani, overlays, hold, chase, props, useSet, klang, haende, filmclip });
 
   /* ---------- every scene starts clean: overlays closed, the set as the file starts it ---------- */
   function clearAll() {
     $('cards').replaceChildren(); overlays.card(false); overlays.lamps(false); $('wheel').classList.remove('on'); strip.clear(); bubble.hide(); tafel.hide();
-    fx.ringsOff(); fx.birds(false); fx.pack(null); fx.F.flyers = []; held = null; props.clear(); klang.stop();
+    fx.ringsOff(); fx.birds(false); fx.pack(null); fx.F.flyers = []; held = null; props.clear(); klang.stop(); filmclip.stop();
     for (const a of Object.values(ani)) { a.raise = 0; a.mood = 'idle'; }
     useSet(null);
   }

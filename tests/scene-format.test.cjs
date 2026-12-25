@@ -8,9 +8,9 @@ const read = (s) => JSON.parse(fs.readFileSync(path.join(PRIV, s, 'lines.json'),
 
 const STEPS = new Set(['say', 'line', 'bubble', 'place', 'walk', 'run', 'turn', 'face', 'calm', 'trig', 'cam', 'wait', 'set', 'sfx',
   'card', 'wheel', 'lamps', 'lamp', 'ring', 'ringsOff', 'hop', 'mood', 'hold', 'birds', 'pack', 'chase', 'cues',
-  'prop', 'move', 'morph', 'tape', 'dim', 'ghost', 'pop', 'ride', 'rain', 'tint', 'sit', 'sure', 'amb', 'hands']);
+  'prop', 'move', 'morph', 'tape', 'dim', 'ghost', 'pop', 'ride', 'rain', 'tint', 'sit', 'sure', 'amb', 'hands', 'clip']);
 const TOP = new Set(['format', 'set', 'sets', 'cast', 'animals', 'cases', 'setStart', 'filmStart', 'camStart', 'acts', 'practiceStage', 'practice',
-  'lines', 'strips', 'boards', 'cards', 'signs', 'wheels', 'lamps', 'names', 'why', 'parts', 'start', 'chapter', 'level', 'title', 'lang', 'glosses', 'timing', /* k415 */ 'sounds', 'filmSet', /* the B2 films' small drawings */ 'visualCues', 'visualTexts']);
+  'lines', 'strips', 'boards', 'cards', 'signs', 'wheels', 'lamps', 'names', 'why', 'parts', 'start', 'chapter', 'level', 'title', 'lang', 'glosses', 'timing', /* k415 */ 'sounds', 'clips', 'filmSet', /* the B2 films' small drawings */ 'visualCues', 'visualTexts']);
 const DRAWINGS = new Set([...fs.readFileSync(path.join(ROOT, 'grammatik/buehne/detailbilder.js'), 'utf8').matchAll(/^ {4}case '([a-z]+)':/gm)].map((m) => m[1]));
 const PARTS = { /* k87 */ bahnhof: new Set(['door', 'storm', 'morning', 'taxi', 'train']), werkstatt: new Set(['win', 'sign', 'signPic', 'signGlow', 'sweep']), dorf: new Set(['lambHop']), see: new Set(['sun', 'clock', 'door', 'bridge']), wohnung: new Set(['win', 'wet', 'eve', 'done', 'door']), redaktion: new Set(['clock', 'page', 'press', 'door']) };
 const FACES = new Set(['happy', 'smile', 'laugh', 'surprised', 'sad']), GESTURES = new Set(['wave', 'point', 'cheer', 'think', 'pull', 'clap']);
@@ -60,6 +60,7 @@ function checkSteps(steps, d, where, problems, setName = d.set) {
     if (k === 'set' && v.sign) need(d.signs && d.signs[v.sign] != null, 'no sign ' + v.sign);
     // since k415: a film's own recordings (`sounds`), a step may add how loud ('pfeife:0.5'); amb sets its sound beds
     if (k === 'sfx') { const [n, x] = String(v).split(':'); need(SFX.has(v) || ((d.sounds || {})[n] && (x === undefined || (+x > 0 && +x <= 2))), 'unknown sound ' + v); }
+    if (k === 'clip' && v) need((d.clips || {})[v.name] && [].concat(v.x ?? 0.5).every((x) => x >= 0 && x <= 1) && (v.rate ?? 1) > 0, 'clip ' + JSON.stringify(v));
     if (k === 'amb') for (const [n, x] of Object.entries(v)) need((d.sounds || {})[n] && typeof x === 'number' && x >= 0 && x <= 1, `amb: ${n} ${x}`);
     if (k === 'card' && v) need(d.cards && d.cards[v], 'no card ' + v);
     if (k === 'lamp') need(d.lamps && d.lamps[v], 'no lamp ' + v);
