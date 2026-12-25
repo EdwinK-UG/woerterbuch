@@ -24,7 +24,7 @@
                                               future); a bright point at `now`; marks under the line (a flag ⚑),
                                               notes above it (row 0 or 1), curved arrows from `from` to `to` */
 import { $, rich, plain, REDUCED, isNarrator } from './stage.js';
-import { createStrip, wheel } from './satzband.js?v=15';
+import { createStrip, wheel } from './satzband.js?v=16';
 import { BILDER, ICONS } from './bilder.js';
 import { picture as bakedPic, icon as bakedIcon, hasPicture } from './baked.js';   // the baked images (as the apps draw them); live drawing until loaded
 import { play } from './sfx.js';

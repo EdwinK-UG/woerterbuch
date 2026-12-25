@@ -6,7 +6,7 @@
      - the narrator's board closes with the first line that has none,
      - a long sentence takes a second line in its bubble before its words get small (satzband.js). */
 import { REDUCED } from './stage.js';
-import { paint } from './detailbilder.js?v=15';
+import { paint } from './detailbilder.js?v=16';
 
 export function createDetails(B, { tafel, root = document.getElementById('stage') }) {
   const { S } = B, data = (k) => (S.lines && S.lines[k]) || {};

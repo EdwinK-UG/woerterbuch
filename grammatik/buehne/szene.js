@@ -8,19 +8,19 @@
    `set` and `cast` repeat the file's own `set` and `cast` so the web page can start loading the set and the figures
    before the private file arrives (tests/scene-format.test.cjs checks that they match). `langs`: the versions the scene
    has (default all four; the B2–C1 films have 'de' and 'en'), for the language switch and the feedback form. */
-import { createStage, $, rich, LANG, LANGS, T } from './stage.js?v=15';
-import { createDirector } from './regie.js?v=15';
-import { createStrip, wheel as makeWheel } from './satzband.js?v=15';
-import { createPractice } from './practice.js?v=15';
-import { createBlase } from './blase.js?v=15';
-import { createTafel } from './tafel.js?v=15';
-import { createLicht } from './licht.js?v=15';
+import { createStage, $, rich, LANG, LANGS, T } from './stage.js?v=16';
+import { createDirector } from './regie.js?v=16';
+import { createStrip, wheel as makeWheel } from './satzband.js?v=16';
+import { createPractice } from './practice.js?v=16';
+import { createBlase } from './blase.js?v=16';
+import { createTafel } from './tafel.js?v=16';
+import { createLicht } from './licht.js?v=16';
 import { createFx } from './tiere.js?v=8';
 import { sfx, play, unlockSfx } from './sfx.js?v=14';
 import { createKlang } from './klang.js?v=14';
-import { createHaende } from './haende.js?v=15';
-import { createFilmclip } from './filmclip.js?v=15';
-import { createDetails } from './details.js?v=15';
+import { createHaende } from './haende.js?v=16';
+import { createFilmclip } from './filmclip.js?v=16';
+import { createDetails } from './details.js?v=16';
 import { createWerkstatt } from './sets/werkstatt.js?v=8';
 import { createVillage } from '../dorf/village.js?v=8';
 import { createSee } from './sets/see.js?v=8';
@@ -29,8 +29,8 @@ import { createRedaktion } from './sets/redaktion.js?v=8';
 // k87: station set
 import { createBahnhof } from './sets/bahnhof.js?v=8';
 import { createKulisse } from './sets/kulisse.js?v=8';
-import { bakeable, preloadFilm, ownArt, M as manifest } from './baked.js?v=15';
-import { createRequisiten } from './requisiten.js?v=15';
+import { bakeable, preloadFilm, ownArt, M as manifest } from './baked.js?v=16';
+import { createRequisiten } from './requisiten.js?v=16';
 
 const SETS = { werkstatt: createWerkstatt, dorf: createVillage, see: createSee, wohnung: createWohnung, redaktion: createRedaktion, /* k87 */ bahnhof: createBahnhof };
 
