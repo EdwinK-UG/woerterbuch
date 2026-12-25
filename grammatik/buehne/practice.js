@@ -138,7 +138,7 @@ export function createPractice(B, strip, hooks = {}) {
         const known = Object.entries(item.bad || {}).find(([s]) => fold(s) === fold(v));
         if (!hooks.keepTrying && tries >= 3) { busy(true); ok.onclick = null; inp.onkeydown = null; tell('no', `${T('rightis')} <b>${rich(whole(item.ok[0]))}${item.end ?? '.'}</b>`); count(false); box.replaceChildren(); $('say').style.display = 'none'; done({ right: false, tries }); return; }
         const close = item.ok.some((s) => fold(s) === fold(v));       // only the capital letters differ
-        tell('no', `<b>${T('notyet')}</b> ${rich(close ? why('caps') : known ? known[1] : tries === 2 && item.hint ? item.hint : why('type'))}`);
+        tell('no', `<b>${T('notyet')}</b> ${rich(close ? why('caps') : known ? known[1] : tries >= (hooks.hintAt || 2) && item.hint ? item.hint : why('type'))}`);
         reacting = true; busy(true); inp.readOnly = true;
         try { await miss(item, tries); } catch (e) { return; }           // aborted: the practice is over
         finally { reacting = false; inp.readOnly = false; }

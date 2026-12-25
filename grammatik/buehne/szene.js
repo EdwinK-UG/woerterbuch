@@ -8,16 +8,19 @@
    `set` and `cast` repeat the file's own `set` and `cast` so the web page can start loading the set and the figures
    before the private file arrives (tests/scene-format.test.cjs checks that they match). `langs`: the versions the scene
    has (default all four; the B2–C1 films have 'de' and 'en'), for the language switch and the feedback form. */
-import { createStage, $, rich, LANG, LANGS, T } from './stage.js?v=14';
-import { createDirector } from './regie.js?v=14';
-import { createStrip, wheel as makeWheel } from './satzband.js?v=8';
-import { createPractice } from './practice.js?v=14';
-import { createBlase } from './blase.js?v=9';
-import { createTafel } from './tafel.js?v=10';
-import { createLicht } from './licht.js?v=8';
+import { createStage, $, rich, LANG, LANGS, T } from './stage.js?v=16';
+import { createDirector } from './regie.js?v=16';
+import { createStrip, wheel as makeWheel } from './satzband.js?v=16';
+import { createPractice } from './practice.js?v=16';
+import { createBlase } from './blase.js?v=16';
+import { createTafel } from './tafel.js?v=16';
+import { createLicht } from './licht.js?v=16';
 import { createFx } from './tiere.js?v=8';
 import { sfx, play, unlockSfx } from './sfx.js?v=14';
 import { createKlang } from './klang.js?v=14';
+import { createHaende } from './haende.js?v=16';
+import { createFilmclip } from './filmclip.js?v=16';
+import { createDetails } from './details.js?v=16';
 import { createWerkstatt } from './sets/werkstatt.js?v=8';
 import { createVillage } from '../dorf/village.js?v=8';
 import { createSee } from './sets/see.js?v=8';
@@ -26,8 +29,8 @@ import { createRedaktion } from './sets/redaktion.js?v=8';
 // k87: station set
 import { createBahnhof } from './sets/bahnhof.js?v=8';
 import { createKulisse } from './sets/kulisse.js?v=8';
-import { bakeable, preloadFilm, ownArt, M as manifest } from './baked.js?v=9';
-import { createRequisiten } from './requisiten.js?v=12';
+import { bakeable, preloadFilm, ownArt, M as manifest } from './baked.js?v=16';
+import { createRequisiten } from './requisiten.js?v=16';
 
 const SETS = { werkstatt: createWerkstatt, dorf: createVillage, see: createSee, wohnung: createWohnung, redaktion: createRedaktion, /* k87 */ bahnhof: createBahnhof };
 
@@ -61,7 +64,7 @@ function ensure(id, tag, before) {          // the layers every scene may need, 
   return el;
 }
 
-export function playScene({ base, set: setName, sets: more = [], cast, cases = false, feedback, langs = LANGS, hook, minW = 4.3, roomy = false, art = false, z0, edge, clothes = [], corner = false, makeSet, sceneTag, sprites, onSceneLoad, keepTrying = false }) {
+export function playScene({ base, set: setName, sets: more = [], cast, cases = false, feedback, langs = LANGS, hook, minW = 4.3, roomy = false, art = false, z0, edge, clothes = [], corner = false, details = false, makeSet, sceneTag, sprites, onSceneLoad, keepTrying = false }) {
   if (art) ownArt(base);                                   // this film's own pictures, things and places (assets/film/<base>/)
   ensure('fxb', 'canvas', 'people'); ensure('fx', 'canvas', 'fg');
   for (const id of ['cards', 'wheel', 'lamps', 'merk']) ensure(id, 'div');
@@ -78,12 +81,14 @@ export function playScene({ base, set: setName, sets: more = [], cast, cases = f
   S.zoom = false;                                          // the camera stays steady: no zooming in and out on speakers
   const fx = createFx(B);
   const strip = createStrip($('strip'), { cases });
-  const PR = createPractice(B, strip, { miss, keepTrying });
-  const bubble = createBlase(B, { cases });
+  const PR = createPractice(B, strip, { miss, hintAt: details ? 1 : 2, keepTrying });
+  const bubble = createBlase(B, { cases, readable: details ? 0.8 : 0 });
   const tafel = createTafel(B, { cases, bubble });          // the narrator's explanations, drawn in the picture
+  if (details) createDetails(B, { tafel });                 // small moving drawings under the picture (the film's visualCues)
   createLicht(B);                                            // a soft spotlight on whoever speaks
   const props = createRequisiten(B);                        // props, the tape, dimming, ghosts (steps prop, move, morph, tape, dim, ghost)
-  const ani = {}, klang = createKlang(B, base);            // the film's own sounds
+  const haende = createHaende(B, props);                    // hands that hold and write (step hands)
+  const ani = {}, klang = createKlang(B, base), filmclip = createFilmclip(B, base);            // the film's own sounds
 
   /* ---------- overlays ---------- */
   const cardText = (id) => B.data('cards')[id] || '';
@@ -129,12 +134,12 @@ export function playScene({ base, set: setName, sets: more = [], cast, cases = f
     const s0 = other ? ((manifest('sets/' + name) || {}).state || {}) : (S.lines && S.lines.setStart) || {};
     for (const [k, v] of Object.entries(s0)) s.V[k] = k === 'sign' ? (v ? (B.data('signs')[v] ?? v) : v) : v;
   }
-  const D = createDirector({ B, set, fx, bubble, ani, overlays, hold, chase, props, useSet, klang });
+  const D = createDirector({ B, set, fx, bubble, ani, overlays, hold, chase, props, useSet, klang, haende, filmclip });
 
   /* ---------- every scene starts clean: overlays closed, the set as the file starts it ---------- */
   function clearAll() {
     $('cards').replaceChildren(); overlays.card(false); overlays.lamps(false); $('wheel').classList.remove('on'); strip.clear(); bubble.hide(); tafel.hide();
-    fx.ringsOff(); fx.birds(false); fx.pack(null); fx.F.flyers = []; held = null; props.clear(); klang.stop();
+    fx.ringsOff(); fx.birds(false); fx.pack(null); fx.F.flyers = []; held = null; props.clear(); klang.stop(); filmclip.stop();
     for (const a of Object.values(ani)) { a.raise = 0; a.mood = 'idle'; }
     useSet(null);
   }
@@ -274,7 +279,7 @@ export function playScene({ base, set: setName, sets: more = [], cast, cases = f
   const scenes = (lines) => {
     onSceneLoad?.(lines);
     klang.preload();
-    if (roomy) preloadFilm({ a: lines.acts, b: lines.boards, c: lines.practice, d: lines.practiceStage }, lines.sets || []);
+    if (roomy) preloadFilm({ a: lines.acts, b: lines.boards, c: lines.practice, d: lines.practiceStage, things: lines.things }, lines.sets || []);
     for (const [key, kind] of Object.entries(lines.animals || {})) ani[key] = ani[key] || fx.animal(key, kind);
     return D.actsToScenes(lines.acts);
   };

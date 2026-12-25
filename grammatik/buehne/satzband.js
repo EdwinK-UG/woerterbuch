@@ -24,7 +24,8 @@ function seatLabel(parts, i) {
 
 const CASES = { n: 'N', a: 'A', d: 'D', g: 'G' };
 // cases: wagons with the roles n / a / d / g are coloured by case, with a letter (the case chapters only)
-export function createStrip(root, { cases = false } = {}) {
+// readable: the smallest size (share of the normal one) before a sentence takes a second line; 0: only when it would not fit
+export function createStrip(root, { cases = false, readable = 0 } = {}) {
   root.classList.add('sb'); root.classList.toggle('cases', cases);
   const badge = (r) => (cases && CASES[r] ? `<b class="sb-case">${CASES[r]}</b>` : '');
   root.innerHTML = '<div class="sb-rail"><div class="sb-row"></div><svg class="sb-clamp" aria-hidden="true"><path/></svg></div><div class="sb-bank"></div><div class="sb-act"></div>';
@@ -44,8 +45,13 @@ export function createStrip(root, { cases = false } = {}) {
       return;
     }
     // (gaps and the wagons' least width do not shrink with the font, so a few rounds until it fits)
-    let k = 1; row.style.setProperty('--sbk', k); const have = row.parentElement.clientWidth - 6;
-    for (let i = 0; i < 4 && row.scrollWidth > have && k > 0.6; i++) { k = Math.max(0.6, k * (have / row.scrollWidth) * 0.97); row.style.setProperty('--sbk', k.toFixed(3)); }
+    const size = (k) => row.style.setProperty('--sbk', k.toFixed(3));
+    row.classList.remove('wrap'); size(1); const have = row.parentElement.clientWidth - 6;     // at full size: a bubble is only as wide as its sentence
+    const shrink = (least) => { let k = 1; size(k); for (let i = 0; i < 4 && row.scrollWidth > have && k > least; i++) { k = Math.max(least, k * (have / row.scrollWidth) * 0.97); size(k); } return k; };
+    const k = shrink(0.6);
+    // still too long for the picture (a phone): the sentence goes on in a second line, at a size one can read, instead of
+    // running out of its bubble. Films with drawings (details.js) take the second line as soon as the words would get small.
+    if (have > 60 && (row.scrollWidth > have + 1 || k < readable)) { row.classList.add('wrap'); shrink(0.6); }
   }
   function flip(mutate, dur = 520) {
     const before = new Map([...row.children].map((el) => [el.dataset.id, rect(el)]));
@@ -88,7 +94,7 @@ export function createStrip(root, { cases = false } = {}) {
   function clampPath() {
     const els = [...row.children], v = els.find((el) => el.classList.contains('r-v')), t = els[els.length - 1];
     if (!v || !t || v === t) return null;
-    const R = rect(row.parentElement), a = rect(v), b = rect(t), y = a.top - R.top - 4, top = 3;
+    const R = rect(row.parentElement), a = rect(v), b = rect(t), y = a.top - R.top - 4, top = row.classList.contains('wrap') ? Math.max(3, y - 17) : 3;
     const x1 = a.left - R.left + a.width / 2, x2 = b.left - R.left + b.width / 2;
     svg.setAttribute('width', R.width); svg.setAttribute('height', R.height); svg.setAttribute('viewBox', `0 0 ${R.width} ${R.height}`);
     if (Math.abs(a.top - b.top) > 8) {

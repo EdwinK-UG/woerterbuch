@@ -24,7 +24,7 @@
                                               future); a bright point at `now`; marks under the line (a flag ⚑),
                                               notes above it (row 0 or 1), curved arrows from `from` to `to` */
 import { $, rich, plain, REDUCED, isNarrator } from './stage.js';
-import { createStrip, wheel } from './satzband.js';
+import { createStrip, wheel } from './satzband.js?v=16';
 import { BILDER, ICONS } from './bilder.js';
 import { picture as bakedPic, icon as bakedIcon, hasPicture } from './baked.js';   // the baked images (as the apps draw them); live drawing until loaded
 import { play } from './sfx.js';
@@ -209,6 +209,9 @@ export function createTafel(B, { cases = false, bubble = null } = {}) {
     const L = B.S.line, k = L && L.id === open ? B.progress() : 0;
     while (steps.length && steps[0].k <= k) steps.shift().go();
     if (early) { if (seen()) reveal(); else return; }
+    // a board in two parts (since k176): its first `turn` chips go when the next one comes
+    const turn = B.S.roomy && ((B.data('boards') || {})[open] || {}).turn;
+    if (turn) { const cs = [...el.querySelectorAll('.tf-chip:not(.wait)')]; if (cs.length > turn && !cs[0].classList.contains('past')) { cs.slice(0, turn).forEach((e) => e.classList.add('past')); out = null; } }
     // a phone: when the cards said one after another would cover the people, the earliest ones make room for the new one
     if (B.S.roomy && W < 520 && oh > H * 0.42) { const cs = [...el.querySelectorAll('.tf-chip:not(.wait):not(.past)')]; if (cs.length > 1 && !el.querySelector('table')) { cs[0].classList.add('past'); out = null; } }
     const small = B.set.V.W < 520, pw = small ? 128 : 208, ph = pw * 0.625, dpr = Math.min(2, devicePixelRatio || 1);

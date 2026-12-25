@@ -40,6 +40,7 @@
      bubble: 'pop'                              the bubble bursts (a wish meets reality)
      amb: { name: loudness }                    (since k415) a sound bed of the film's own `sounds` (klang.js), 0 ends it
      sure: [id, …]                              (since k439) a guess (a prop in the tone 'guess') turns into a fact
+     clip: { name, x, rate } | false            a short silent film of the film's own `clips` over the picture (since k176)
    An act may name its own `set` (since k439: a film in two places); it then starts with that set's parts as its baked
    manifest starts them. An unknown step is an error (tests/scene-format.test.cjs checks every scene file). */
 import { rich, plain } from './stage.js';
@@ -47,7 +48,7 @@ import { play } from './sfx.js';
 
 export const STEPS = ['say', 'line', 'bubble', 'place', 'walk', 'run', 'turn', 'face', 'calm', 'trig', 'cam', 'wait', 'set', 'sfx',
   'card', 'wheel', 'lamps', 'lamp', 'ring', 'ringsOff', 'hop', 'mood', 'hold', 'birds', 'pack', 'chase', 'cues',
-  'prop', 'move', 'morph', 'tape', 'dim', 'ghost', 'pop', 'ride', 'rain', 'tint', 'sit', 'sure', 'amb'];
+  'prop', 'move', 'morph', 'tape', 'dim', 'ghost', 'pop', 'ride', 'rain', 'tint', 'sit', 'sure', 'amb', 'hands', 'clip'];
 
 // ctx: { B, set, fx, bubble, ani: { key: animal }, overlays: { card, wheel, lamps, lamp }, chase, props (requisiten.js) }
 export function createDirector(ctx) {
@@ -87,7 +88,7 @@ export function createDirector(ctx) {
         for (const [w, p] of Object.entries(v)) {
           const a = who(w); if (!a) continue;
           if (isAnimal(w)) ctx.fx.place(a, p.x ?? a.x, { d: p.d ?? a.d, left: p.left ?? a.left, show: p.show ?? true });
-          else B.place(a, p.x ?? a.x, { d: p.d ?? a.d, left: p.left ?? a.left, show: p.show ?? true });
+          else B.place(a, p.x ?? a.x, { d: p.d ?? a.d, left: p.left ?? a.left, show: p.show ?? true, y: p.y ?? 0 });
         }
         return;
       case 'walk': case 'run':
@@ -141,7 +142,7 @@ export function createDirector(ctx) {
             // board steps); a word that line does not contain, or a line that ends first, fires the step at once
             if (!line) { await B.until(() => B.S.line && B.S.line !== before); line = B.S.line; }
             const text = plain((B.S.lines.lines[line.id] || {}).text || ''), i = text.indexOf(at, from);
-            if (i >= 0) { from = i; const k = Math.max(0, i / Math.max(1, text.length) - 0.02); await B.until(() => B.S.line !== line || B.progress() >= k); }
+            if (i >= 0) { from = i; const k = Math.max(0, i / Math.max(1, text.length) - 0.02); const due = () => B.S.line !== line || B.progress() >= k; if (!due()) await B.until(due); }      // (all steps of one word in the same picture, since k176)
           } else { if (at > t) await B.wait(at - t); t = Math.max(t, at); }
           const w = step(s2, inner); if (w) inner.push(w);
         }
@@ -155,6 +156,8 @@ export function createDirector(ctx) {
       case 'ghost': running.push(ctx.props.ghost(v)); return;
       case 'pop': ctx.props.pop(v); return;
       case 'ride': ctx.props.ride(v); return;
+      case 'hands': ctx.haende.hands(v); return;
+      case 'clip': ctx.filmclip.clip(v); return;
       case 'rain': running.push(ctx.props.rain(v)); return;
       case 'tint': running.push(ctx.props.tint(v)); return;
       case 'sit': for (const [w, on] of Object.entries(v)) if (B.A[w]) B.sit(B.A[w], !!on); return;

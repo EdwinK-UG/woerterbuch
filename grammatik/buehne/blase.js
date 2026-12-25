@@ -6,20 +6,20 @@
    It sits above the speaker's head, or beside it when there is no room, and follows them as the camera moves.
    The film leaves headroom for it (stage S.room: close-ups frame the face lower). */
 import { $, rich, REDUCED, isNarrator } from './stage.js';
-import { createStrip } from './satzband.js';
+import { createStrip } from './satzband.js?v=16';
 import { BILDER, ICONS } from './bilder.js';
 import { picture as bakedPic, icon as bakedIcon, hasPicture } from './baked.js';   // the baked images (as the apps draw them); live drawing until loaded
 import { play } from './sfx.js';
 import { bestSpot, margin, reach, fitScale } from './platz.js?v=9';
 
-export function createBlase(B, { cases = false } = {}) {
+export function createBlase(B, { cases = false, readable = 0 } = {}) {
   const st = $('stage');
   const el = document.createElement('div'); el.className = 'bub'; el.setAttribute('aria-live', 'polite');
   el.innerHTML = '<div class="bub-pic"><canvas></canvas><i class="bub-icon"><canvas width="56" height="56"></canvas></i></div><div class="bub-text"></div><div class="bub-sb"></div>';
   const tail = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); tail.setAttribute('class', 'bub-tail'); tail.setAttribute('aria-hidden', 'true');
   st.append(tail, el);
   const picBox = el.querySelector('.bub-pic'), pic = picBox.querySelector('canvas'), iconBox = el.querySelector('.bub-icon'), icon = iconBox.querySelector('canvas');
-  const strip = createStrip(el.querySelector('.bub-sb'), { cases });
+  const strip = createStrip(el.querySelector('.bub-sb'), { cases, readable });
   const S = { on: false, who: null, at: null, kind: 'say', pic: null, icon: null, x: null, y: null, t0: 0, k: 1, out: null, outT: 0, outWH: '' };
 
   function anchor() {             // the point the tail points at: the speaker's head, an animal, or a world point

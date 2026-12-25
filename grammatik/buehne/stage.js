@@ -183,6 +183,7 @@ export function createStage({ set, priv, tag, keys, onCast = () => {}, z0 = 2.75
         for (const [cid, v] of Object.entries(cues)) {        // "<tag>|<line>|<who>"; the cue "<tag>|data|-" carries the rest as JSON
           const [t, id, who] = cid.split('|'); if (t !== tag || !v || typeof v.say !== 'string') continue;
           if (id === 'data') { try { Object.assign(out, JSON.parse(v.say)); } catch (err) { /* nothing */ } }
+          else if (id.startsWith('clip:')) (out.clipUrls ||= {})[id.slice(5)] = v.url;      // a silent film inside a scene (filmclip.js)
           else out.lines[id] = { who, text: v.say, url: v.seconds > 0.2 ? v.url : null };
         }
         ok(Object.keys(out.lines).length ? out : null);
@@ -210,7 +211,7 @@ export function createStage({ set, priv, tag, keys, onCast = () => {}, z0 = 2.75
   const live = (gen) => { if (gen !== S.gen) throw new Abort(); };
 
   /* ---------- people ---------- */
-  function place(a, x, { d = 0, left = false, show = true } = {}) { a.x = x; a.d = d; a.left = left; a.show = show; a.tx = null; setB(a, 'walking', false); setB(a, 'running', false); setB(a, 'facingLeft', left); }
+  function place(a, x, { d = 0, left = false, show = true, y = 0 } = {}) { a.x = x; a.d = d; a.y = y; a.bob = 0; a.left = left; a.show = show; a.tx = null; setB(a, 'walking', false); setB(a, 'running', false); setB(a, 'facingLeft', left); }
   function walkTo(a, x, { run = false, speed } = {}) {
     a.tx = x; a.run = run; a.speed = speed || (run ? 2.2 : a.C.kid ? 0.95 : 1.0); a.left = x < a.x; setB(a, 'facingLeft', a.left);
     setB(a, run ? 'running' : 'walking', true); setB(a, run ? 'walking' : 'running', false); a.show = true;
@@ -220,9 +221,12 @@ export function createStage({ set, priv, tag, keys, onCast = () => {}, z0 = 2.75
     for (const a of Object.values(A)) { a.tx = null; setB(a, 'walking', false); setB(a, 'running', false); if (!show.includes(a.key)) a.show = false; }
     onCast(show);
   }
-  const turn = (a, left) => { a.left = left; setB(a, 'facingLeft', left); };
+  // roomy: right after a cut (or as a scene opens) a pose is simply there; nobody is seen sitting down or turning round for it
+  const fresh = () => S.roomy && S.t - (S.cutAt ?? -9) < 0.06;
+  const settle = (a) => { if (fresh() && a.r && a.r.lastRenderTime > 0) a.r.lastRenderTime = performance.now() - 1500; };      // its next picture is 1.5 s further on
+  const turn = (a, left) => { a.left = left; setB(a, 'facingLeft', left); settle(a); };
   const faceTo = (a, b) => turn(a, b.x < a.x);
-  const sit = (a, on) => { a.sit = on; setB(a, 'sitting', on); };
+  const sit = (a, on) => { a.sit = on; setB(a, 'sitting', on); settle(a); };
   function stepActors(dt) {
     for (const a of Object.values(A)) {
       if (a.tx === null) continue;
@@ -240,7 +244,7 @@ export function createStage({ set, priv, tag, keys, onCast = () => {}, z0 = 2.75
       const f = set.foot(a.x, a.d), h = a.C.m * set.V.cam.z * f.k, w = h * 0.75;
       a.cv.style.width = w + 'px'; a.cv.style.height = h + 'px';
       // Rive stops drawing a canvas outside the window: until its logo screen is over, a figure waits inside the picture
-      const sx = a.clean ? f.x - w / 2 : 0, sy = a.clean ? f.y - h * a.C.g / 2048 : 0;
+      const sx = a.clean ? f.x - w / 2 : 0, sy = a.clean ? f.y - ((a.y || 0) + (a.bob || 0)) * set.V.cam.z * f.k - h * a.C.g / 2048 : 0;      // y: raised, on a saddle (since k176)
       a.cv.style.transform = `translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px)`; a.cv.style.zIndex = 10 + i;
       if (Math.abs(h - a.cssH) > a.cssH * 0.08 + 1) { a.cssH = h; a.r.resizeDrawingSurfaceToCanvas(Math.min(dpr, 2048 / h)); }
     });
@@ -252,13 +256,13 @@ export function createStage({ set, priv, tag, keys, onCast = () => {}, z0 = 2.75
     for (const f of occupiers) out.push(...f());
     return out;
   }
-  function bodyRect(a) { const f = set.foot(a.x, a.d), h = a.C.m * set.V.cam.z * f.k * 0.86, hs = S.roomy && a.sit ? h * 0.78 : h; return { x: f.x - h * 0.2, y: f.y - hs, w: h * 0.4, h: hs }; }
+  function bodyRect(a) { const f = set.foot(a.x, a.d), h = a.C.m * set.V.cam.z * f.k * 0.86, hs = S.roomy && a.sit ? h * 0.78 : h; return { x: f.x - h * 0.2, y: f.y - hs - (a.y || 0) * set.V.cam.z * f.k, w: h * 0.4, h: hs }; }
 
   /* ---------- camera ---------- */
   function fitStage() {
     const st = $('stage'), W = Math.max(1, st.clientWidth), H = Math.max(1, st.clientHeight), dpr = Math.min(2, devicePixelRatio || 1);
     set.size(W, H, dpr); S.Z0 = Math.min((H * 0.8) / z0, W / minW);     // a narrow picture still shows minW metres
-    if (roomy && drawn) { aim(); set.draw(S.t, 0); }      // drawn at once: a longer caption never leaves an empty picture for a moment
+    if (drawn) { aim(); set.draw(S.t, 0); }      // drawn at once: a longer caption never leaves an empty picture for a moment
   }
   // edge (since k415): a place that ends `edge` metres left and right of its middle is never shown beyond that
   let drawn = false;
@@ -270,6 +274,11 @@ export function createStage({ set, priv, tag, keys, onCast = () => {}, z0 = 2.75
   function cam(x, k = 1, dur = 1.2, ty = 0) {
     if (S.close) dur = 0.001;                                  // out of a close-up: a cut
     if (S.zoom === false && Math.abs(k - S.cam.k) > 0.01) dur = 0.001;   // no zooming: a new framing is a cut
+    // a new framing takes over from a pan still under way (a cut just asked for still happens first)
+    for (const w of S.tweens) if (w.obj === S.cam) { if (w.dur <= 0.02) S.cam[w.key] = w.b; w.done = true; w.ok(); }
+    S.tweens = S.tweens.filter((w) => !w.done);
+    if (dur <= 0.02 && Math.abs(x - S.cam.x) > 1.5) { S.cutAt = S.t; if (S.roomy) { $('people').classList.add('cut'); setTimeout(() => $('people').classList.remove('cut'), 120); } }      // a cut to another place: everything there appears at once
+    if (dur <= 0.02) S.cam.x = x;
     S.base = { x, k, ty }; S.close = false; return Promise.all([tween(S.cam, 'x', x, dur), tween(S.cam, 'k', k, dur), tween(S.cam, 'ty', ty, dur)]); }
   const figH = (a) => a.C.m / 1.18;
   function closeUp(list, dur = 0.7) {           // head to about the waist, faces in the upper third
@@ -379,7 +388,7 @@ export function createStage({ set, priv, tag, keys, onCast = () => {}, z0 = 2.75
   async function watch(from = 0) {
     abortAll(); for (const h of resetHooks) h('watch'); S.mode = 'watch'; setPaused(false); const gen = S.gen;
     try {
-      for (let i = from; i < S.scenes.length; i++) { S.scene = i; markDot(); for (const h of resetHooks) h('scene'); await S.scenes[i].run(); if (gen !== S.gen) return; seen(); await wait(0.5, gen); }
+      for (let i = from; i < S.scenes.length; i++) { S.scene = i; markDot(); for (const h of resetHooks) h('scene'); S.cutAt = S.t; await S.scenes[i].run(); if (gen !== S.gen) return; seen(); await wait(0.5, gen); }
       S.scene = S.scenes.length; markDot(); S.mode = 'idle'; seen(); if (S.onEnd) S.onEnd();
       $('fbBtn')?.classList.add('done');
     } catch (e) { if (!(e instanceof Abort)) console.error(e); }
@@ -511,8 +520,8 @@ export function createStage({ set, priv, tag, keys, onCast = () => {}, z0 = 2.75
     })();
   }
 
-  const B = { S, A, set, CAST, $, need, place, walkTo, cast, turn, faceTo, sit, trig, face, setB, cam, closeUp, wide, say, caption, text, data,
-    wait, until, tween, abortAll, Abort, live, watch, setPaused, stopAudio, bodyRect, occupied, occupiers, start, onFrame, seen, tag, resetHooks, sayHooks, progress, isClean, players: ton.players };
+  const B = { drawActors, S, A, set, CAST, $, need, place, walkTo, cast, turn, faceTo, sit, trig, face, setB, cam, closeUp, wide, say, caption, text, data,
+    wait, until, tween, abortAll, Abort, live, watch, setPaused, stopAudio, bodyRect, occupied, occupiers, start, fresh, onFrame, seen, tag, resetHooks, sayHooks, progress, isClean, players: ton.players };
   if (qs.has('debug')) window.__stage = B;            // for checking the figures from the console
   return B;
 }

@@ -13,7 +13,8 @@ export function createLicht(B) {
   B.onFrame.push((t, dt) => {
     const V = B.set.V, dpr = V.dpr, W = Math.round(V.W * dpr), H = Math.round(V.H * dpr);
     if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
-    const on = who.filter((a) => a.show && a.clean);
+    const inside = (a) => { const q = B.bodyRect(a); return q.x + q.w > 0 && q.x < V.W; };
+    const on = who.filter((a) => a.show && a.clean && (!B.S.roomy || inside(a)));      // roomy: someone who speaks outside the picture (a close view of a card) does not darken it
     k += ((on.length ? 1 : 0) - k) * Math.min(1, dt * 3);
     const c = cv.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H);
     if (k < 0.01) { x = null; return; }
