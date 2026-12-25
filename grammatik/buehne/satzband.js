@@ -45,8 +45,8 @@ export function createStrip(root, { cases = false, readable = 0 } = {}) {
       return;
     }
     // (gaps and the wagons' least width do not shrink with the font, so a few rounds until it fits)
-    row.classList.remove('wrap');
-    const have = row.parentElement.clientWidth - 6, size = (k) => row.style.setProperty('--sbk', k.toFixed(3));
+    const size = (k) => row.style.setProperty('--sbk', k.toFixed(3));
+    row.classList.remove('wrap'); size(1); const have = row.parentElement.clientWidth - 6;     // at full size: a bubble is only as wide as its sentence
     const shrink = (least) => { let k = 1; size(k); for (let i = 0; i < 4 && row.scrollWidth > have && k > least; i++) { k = Math.max(least, k * (have / row.scrollWidth) * 0.97); size(k); } return k; };
     const k = shrink(0.6);
     // still too long for the picture (a phone): the sentence goes on in a second line, at a size one can read, instead of
