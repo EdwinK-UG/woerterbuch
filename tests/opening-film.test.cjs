@@ -31,3 +31,28 @@ test("a film's own art: every file its manifest names is there, and nothing else
     assert.deepEqual(fs.readdirSync(path.join(dir, base)).filter((f) => !['art.json', 'opening.webp'].includes(f)).sort(), [...new Set(named)].sort(), base);
   }
 });
+
+// The opening's own code with stand-ins for the page: what the phone's sound is held by, and when it is let go.
+test('the opening lets go of the phone\'s sound at its end and, inside the same tap, when the lesson starts', async () => {
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms)), a = src.indexOf('function mountOpening(c) {'), code = src.slice(a, src.indexOf('let heroCleanup', a));
+  const el = () => { const on = {}; return { hidden: false, textContent: 'Film ansehen', innerHTML: '', classList: { add() {}, remove() {}, toggle() {} }, addEventListener(k, f, o) { (on[k] = on[k] || []).push([f, o]); }, fire(k, e = {}) { for (const x of [...(on[k] || [])]) { if (x[1] && x[1].once) on[k].splice(on[k].indexOf(x), 1); x[0](e); } } }; };
+  const video = Object.assign(el(), { attr: null, currentTime: 0, paused: true, ended: false, controls: false, loads: 0, getAttribute() { return this.attr; }, removeAttribute() { this.attr = null; }, load() { this.loads++; this.currentTime = 0; this.ended = false; },
+    play() { this.paused = this.ended = false; return Promise.resolve(); }, pause() { this.paused = true; } });
+  Object.defineProperty(video, 'src', { set(v) { this.attr = v; }, get() { return this.attr || ''; } });
+  const start = el(), end = Object.assign(el(), { hidden: true }), cap = el(), label = el(), again = el(), next = el(), told = []; start.querySelector = () => label;
+  const parts = { video, '[data-open-play]': start, '.gr-open-end': end, '.gr-open-cap': cap, '[data-open-again]': again, '[data-open-next]': next }, box = { querySelector: (q) => parts[q] };
+  const document = { querySelector: (q) => (q.startsWith('[data-opening') ? box : q === 'iframe[data-hero]' ? { contentWindow: { postMessage: (m) => told.push(m.type) } } : null) };
+  const off = Function('document', 'filmAudio', 'fetch', 'URL', 'Blob', 'U', 'H', 'location', 'navigator', code + ';return mountOpening({ n: 408 })')(document,
+    async () => ({ 'k408-opening|film|-': { url: 'x' }, 'k408-opening|data|-': { say: '{"lines":[]}' } }), async () => ({ ok: true, headers: { get: () => 0 }, body: new Blob(['x']).stream() }), { createObjectURL: () => 'blob:film', revokeObjectURL() {} }, Blob, (s) => s, (s) => s, { origin: 'o' }, {});
+  await sleep(30); assert.equal(video.attr, 'blob:film', 'loaded with the page');
+  start.onclick(); await sleep(0); assert.equal(video.paused, false); assert.deepEqual(told, ['werkstatt-pause'], 'a lesson that plays stands still: one film at a time'); assert.equal(start.hidden, true);
+  // stopped halfway by the lesson: let go at once; the next start goes on from there
+  video.currentTime = 7; box.pauseOpening(); assert.equal(video.attr, null); assert.equal(video.loads, 1); assert.equal(video.paused, true); assert.equal(start.hidden, false, 'its button is back');
+  start.onclick(); assert.equal(video.attr, 'blob:film'); video.fire('loadedmetadata'); assert.equal(video.currentTime, 7);
+  // its end: let go without the lesson's help; "Noch einmal" starts at the beginning
+  video.currentTime = 19; video.ended = video.paused = true; video.fire('ended'); assert.equal(end.hidden, false); await sleep(700); assert.equal(video.attr, null); assert.equal(start.hidden, true);
+  again.onclick(); assert.equal(video.attr, 'blob:film'); video.fire('loadedmetadata'); assert.equal(video.currentTime, 0); assert.equal(end.hidden, true);
+  video.ended = true; video.fire('ended'); again.onclick(); await sleep(700); assert.equal(video.attr, 'blob:film', 'a quick second start is not cut off'); off();
+  const stage = fs.readFileSync(path.join(ROOT, 'grammatik', 'buehne', 'stage.js'), 'utf8');
+  assert.match(stage, /parent\.document\.querySelector\('\[data-opening\]'\)\?\.pauseOpening\?\.\(\)/); assert.match(stage, /closest\('#goWatch, #goTry[^']*'\)\) quiet\(\);.*\}, true\);/, 'before the lesson\'s own handler');
+});
