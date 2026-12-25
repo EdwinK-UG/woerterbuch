@@ -1403,7 +1403,9 @@ const WERKSTATT = {
     btn: ['konjunktiv', 'users', 'Wunschblasen am See'], card: ['Wunschblasen am See', 'Die Fähre ist weg: Lena und Opa Sepp wünschen, bedauern und stellen sich vor – im Konjunktiv II, mit Ton. Danach übst du selbst.', [['konjunktiv', 'Animation starten', 'play']]] },
   99: { passiv: ['grammatik/passiv/index.html?v=10', 'Die Werkstatt der unsichtbaren Hände – Passiv'], inline: true, audio: true, hero: true, langs: ['de', 'en'],
     btn: ['passiv', 'hammer', 'Werkstatt der unsichtbaren Hände'], card: ['Die Werkstatt der unsichtbaren Hände', 'In Meister Antons Werkstatt arbeiten unsichtbare Hände: So funktioniert das Passiv – mit Ton. Danach übst du selbst.', [['passiv', 'Animation starten', 'play']]] },
-  439: { futur2: ['grammatik/futur2/index.html?v=10', 'Lenas Umzug auf dem Zeitband – Futur II'], inline: true, audio: true, hero: true, langs: ['de', 'en'],
+  439: { futur2: ['grammatik/futur2/index.html?v=11', 'Lenas Umzug auf dem Zeitband – Futur II'], inline: true, audio: true, hero: true, langs: ['de', 'en'],
+    opening: { poster: 'assets/film/k439/opening.webp', title: 'Der Umzugstag', text: 'Lena zieht um, und alle sind da. Nur Lena fehlt noch. Achte auf die Sätze mit „wird“ und „werden“.', seconds: 32,
+      next: 'Lenas Umzug auf dem Zeitband', nextText: 'Dieselbe Werkstatt, jetzt Schritt für Schritt: vermuten, was passiert ist, und sagen, was bis Freitag fertig sein wird. Danach übst du selbst.' },
     btn: ['futur2', 'users', 'Lenas Umzug'], card: ['Lenas Umzug auf dem Zeitband', 'Lena zieht um: Vermutungen über Vergangenes und was bis Freitag fertig sein wird – im Futur II, mit Ton. Danach übst du selbst.', [['futur2', 'Animation starten', 'play']]] },
   // opening: a short film played before the hero scene, in a section of its own (openingHTML, mountOpening). Its file and
   // its words come with the chapter's private cues ("k<n>-opening|film|-" and "|data|-"), so none of it is in this repository.
