@@ -18,9 +18,10 @@ const src = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 const BILDER = new Set([...src('grammatik/buehne/bilder.js').split('export const ICONS')[0].split('export const BILDER')[1].matchAll(/^ {2}([a-zA-Z]+)\(c/gm)].map((m) => m[1]));
 const ICONS = new Set([...src('grammatik/buehne/bilder.js').split('export const ICONS')[1].matchAll(/^ {2}([a-zA-Z]+)\(c/gm)].map((m) => m[1]));
 const THINGS = new Set([...src('grammatik/buehne/tiere.js').split('export const THINGS')[1].matchAll(/^ {2}([a-zA-Z]+)\(c/gm)].map((m) => m[1]));
-const PROP_FIELDS = new Set(['thing', 'word', 'pic', 'x', 'y', 'd', 'rot', 's', 'alpha', 'glow', 'bob', 'tone', 'flip', 'look', 'on', 'show', 'w']);
+for (const kind of ['dkBeacon', 'dkRibbon', 'dkCafe', 'dkDetail', 'dkTrolley']) THINGS.add(kind);
+const PROP_FIELDS = new Set(['thing', 'word', 'pic', 'x', 'y', 'd', 'rot', 's', 'alpha', 'glow', 'bob', 'tone', 'flip', 'look', 'on', 'show', 'w', 'labels']);
 const MOVE_FIELDS = new Set(['x', 'y', 'd', 'rot', 's', 'alpha', 'glow', 'dur', 'ease', 'arc', 'w']);
-const MORPH_FX = new Set(['shave', 'stamp', 'flip', 'grow', 'cork', 'fold']), TONES = new Set(['sepia', 'gray', 'ghost', 'wish', 'guess']), LOOKS = new Set(['wood', 'paper', 'stone', 'flag', 'slot', 'iron', 'magnet', /* k401: a picture without a bubble, or filling it */ 'photo', 'full']);
+const MORPH_FX = new Set(['shave', 'stamp', 'flip', 'grow', 'cork', 'fold']), TONES = new Set(['sepia', 'gray', 'ghost', 'wish', 'guess']), LOOKS = new Set(['wood', 'paper', 'stone', 'flag', 'slot', 'iron', 'magnet', /* k401: a picture without a bubble, or filling it */ 'photo', 'full', 'light', 'lens', 'bars', 'vase', 'cup', 'box', 'cat', 'lamp', 'cloth', 'thumb', 'drill', 'charger']);
 const amount = (v) => typeof v === 'number' || (v && typeof v === 'object' && typeof (v.to ?? 1) === 'number');
 const CAST = new Set([...src('grammatik/buehne/stage.js').split('export const CAST')[1].split('};')[0].matchAll(/^ {2}([a-z]+):/gm)].map((m) => m[1]));
 
@@ -67,6 +68,9 @@ function checkSteps(steps, d, where, problems, setName = d.set) {
       if (p.pic != null) PICS.add(id); else if (p.word != null || p.thing != null) PICS.delete(id);
       need(Object.keys(p).every((f) => PROP_FIELDS.has(f)), `prop ${id}: unknown field in ${JSON.stringify(p)}`);
       if (p.thing != null) need(THINGS.has(p.thing), `prop ${id}: no thing ${p.thing}`);
+      if (p.labels != null || ['dkRibbon', 'dkCafe'].includes(p.thing)) {
+        need(Array.isArray(p.labels) && p.labels.length === 2 && p.labels.every(x => typeof x === 'string'), 'animated prop needs two labels');
+      }
       if (p.tone != null) need(TONES.has(p.tone), `prop ${id}: unknown tone ${p.tone}`);
       if (p.on) need(who.has(p.on), `prop ${id}: on ${p.on} is not in the cast`);
       if (p.pic) need(BILDER.has(p.pic), `prop ${id}: no picture ${p.pic}`);
@@ -162,7 +166,7 @@ test('every scene file is format v1, in the closed vocabulary, and names only th
 
 test('each pilot page names the set and cast of its scene files', (t) => {
   if (!scenes().length) { t.skip('no private scene files on this machine'); return; }
-  for (const [page, base] of [/* k86 */ ['grammatik/satzklammer/main.js', 'k86'], /* k401 */ ['grammatik/huette/main.js', 'k401'], /* k88 */ ['grammatik/objekte/main.js', 'k88'], /* k87 */ ['grammatik/konnektoren/main.js', 'k87'], ['grammatik/klammer/main.js', 'k05'], ['grammatik/jagd/main.js', 'k17'], ['grammatik/passiv/main.js', 'k99'], ['grammatik/konjunktiv/main.js', 'k97'], ['grammatik/futur2/main.js', 'k439'], ['grammatik/nominalstil/main.js', 'k482'], ['grammatik/angaben/main.js', 'k89'], ['grammatik/begleiter/main.js', 'k90'], ['grammatik/negation/main.js', 'k91']]) {
+  for (const [page, base] of [/* k86 */ ['grammatik/satzklammer/main.js', 'k86'], /* k401 */ ['grammatik/huette/main.js', 'k401'], ['grammatik/leuchtturm/main.js', 'k151'], /* k88 */ ['grammatik/objekte/main.js', 'k88'], /* k87 */ ['grammatik/konnektoren/main.js', 'k87'], ['grammatik/klammer/main.js', 'k05'], ['grammatik/jagd/main.js', 'k17'], ['grammatik/passiv/main.js', 'k99'], ['grammatik/konjunktiv/main.js', 'k97'], ['grammatik/futur2/main.js', 'k439'], ['grammatik/nominalstil/main.js', 'k482'], ['grammatik/angaben/main.js', 'k89'], ['grammatik/begleiter/main.js', 'k90'], ['grammatik/negation/main.js', 'k91']]) {
     const m = /playScene\(\{ base: '(\w+)', set: '(\w+)', cast: \[([^\]]*)\]/.exec(src(page)); assert.ok(m, page);
     const cast = [...m[3].matchAll(/'(\w+)'/g)].map((x) => x[1]);
     for (const s of scenes().filter((x) => x.startsWith(base))) {
