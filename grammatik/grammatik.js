@@ -1485,6 +1485,7 @@ const WERKSTATT = {
 // grammatik/filme/: [chapter, title of its film]. English only so far; every chapter's film stands at the top of its page.
 for (const [n, title] of [
   [94, 'Der würde-Bus'],
+  [95, 'Was alles hätte sein können'],
   [96, 'Die erste Woche in der Redaktion'],
   [98, 'Die Generalprobe'],
   [100, 'Die Nacht vor der Eröffnung'],
@@ -1499,6 +1500,8 @@ for (const [n, title] of [
   [120, 'Das Radio schweigt'],
   [122, 'Radio Dorfwelle'],
   [123, 'Das Pokalfinale'],
+  [124, 'Der Backwettbewerb'],
+  [125, 'Der Fall der zerbrochenen Tasse'],
   [126, 'Wie war das damals?'],
   [127, 'Ein Ballon auf der Dorfwiese'],
   [128, 'Madame Adeles Kristallkugel'],
@@ -1518,10 +1521,27 @@ for (const [n, title] of [
   [146, 'Das Rennen am Kirchberg'],
   [147, 'Ein Morgen im Zoo'],
   [148, 'Neues aus dem Friseursalon'],
+  [149, 'Der Kratzer'],
+  [152, 'Gegenwind'],
+  [153, 'Offene Bühne'],
+  [154, 'Zwei Männer, zwei Zelte'],
+  [155, 'Die Werkstatt des Erfinders'],
+  [156, 'Der erste Walzer'],
+  [157, 'Morgen ist Hochzeit'],
+  [158, 'Zirkus im Dorf'],
+  [159, 'Wer ist wer auf dem Maskenball?'],
+  [160, 'Die erste Stunde in der Hundeschule'],
+  [161, 'Zu spät auf dem Dach'],
+  [162, 'Kein Cappuccino im Freibad'],
+  [163, 'Nirgends ein Schlüssel'],
+  [164, 'Wer trinkt Lenas Kaffee?'],
+  [166, 'Es summt im Lavendel'],
+  [167, 'Elternabend in der 7b'],
+  [169, 'Die Insel mit dem Leuchtturm'],
   [170, 'Im Synchronstudio'],
-]) WERKSTATT[n] = { ...WERKSTATT[n], film: [`grammatik/filme/index.html?v=1835&film=${n}`, title], inline: true, audio: true, hero: true, langs: ['en'],
+]) WERKSTATT[n] = { ...WERKSTATT[n], film: [`grammatik/filme/index.html?v=1855&film=${n}`, title], inline: true, audio: true, hero: true, langs: ['en'],
   btn: ['film', 'users', title], card: [title, '', [['film', 'Animation starten', 'play']]], ...(WERKSTATT[n] ? { extra: WERKSTATT[n].btn } : {}) };   // extra: the chapter's earlier scene keeps its button
-for (const n of [127]) WERKSTATT[n].fix = true;      // the film's cues bring corrections of the lesson's text (fixLesson)
+for (const n of [127, 156, 166, 167]) WERKSTATT[n].fix = true;      // the film's cues bring corrections of the lesson's text (fixLesson)
 /* end of the B2 films */
 // The grammar speaking trainer (grammatik/sprechen/, docs/speak-trainer.md): Liv talks with the learner about the
 // chapter. Only the founder and people with one of the founder's access codes see it; the Worker decides (/speak/access)

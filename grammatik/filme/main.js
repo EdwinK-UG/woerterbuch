@@ -1,6 +1,6 @@
 /* One page for the B2 films in filme.js: index.html?film=<chapter>. */
 import { playScene } from '../buehne/szene.js?v=18';
-import { FILME } from './filme.js?v=35';
+import { FILME } from './filme.js?v=55';
 
 const n = new URLSearchParams(location.search).get('film'), film = Object.hasOwn(FILME, n) ? FILME[n] : null;
 if (film) {
