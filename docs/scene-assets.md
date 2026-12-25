@@ -195,7 +195,7 @@ Item types:
 <!-- k401 -->
 ## Art that belongs to one film (`assets/film/`)
 
-`assets/film/<base>/` holds images made for one film, with `art.json` naming them. The bake tool never touches this folder. `k401` (the mountain hut) has its two places, 16 pictures of meaning, its things and `opening.webp`, the poster of its opening film. Some small objects in the pictures come from [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) (Copyright (c) Microsoft Corporation, MIT License).
+`assets/film/<base>/` holds images made for one film, with `art.json` naming them. The bake tool never touches this folder. `k401` (the mountain hut) has its two places, 16 pictures of meaning, its things and `opening.webp`, the poster of its opening film. `k407` (the village meadow after the fete) has one place, 14 pictures of meaning, its things and `opening.webp`. Some small objects in the pictures come from [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) (Copyright (c) Microsoft Corporation, MIT License).
 
 ## Animated props
 
