@@ -1411,6 +1411,10 @@ const WERKSTATT = {
     opening: { poster: 'assets/film/k401/opening.webp', title: 'Der Weg zur Hütte', text: 'Opa Sepp und Lena geraten in den Regen. Achte darauf, womit ihre Sätze anfangen.', seconds: 21,
       next: 'Regentag auf der Berghütte', nextText: 'Dieselbe Hütte, jetzt Schritt für Schritt: warum das Verb vorn steht. Danach übst du selbst.' },
     btn: ['huette', 'users', 'Regentag auf der Berghütte'], card: ['Regentag auf der Berghütte', 'Opa Sepp und Lena sitzen im Regen auf der Hütte fest, und ihre Sätze fangen mit dem Verb an. Erklärt auf Englisch, mit Ton. Danach übst du selbst.', [['huette', 'Animation starten', 'play']]] },
+  407: { dorffest: ['grammatik/dorffest/index.html?v=11', 'Der Morgen nach dem Fest – auch und andere Fokuspartikeln'], inline: true, audio: true, hero: true, langs: ['en'],
+    opening: { poster: 'assets/film/k407/opening.webp', title: 'Nach dem Dorffest', text: 'Frau Adler fragt, wie das Fest war. Achte darauf, wo die kleinen Wörter „auch“ und „sogar“ stehen.', seconds: 28,
+      next: 'Der Morgen nach dem Fest', nextText: 'Dieselbe Wiese, jetzt Schritt für Schritt: wohin „auch“ und „sogar“ gehören. Danach übst du selbst.' },
+    btn: ['dorffest', 'users', 'Der Morgen nach dem Fest'], card: ['Der Morgen nach dem Fest', 'Auf der Festwiese wird aufgeräumt, und Frau Adler sammelt Stimmen zum Fest. Dabei siehst du, wo kleine Wörter wie „auch“ stehen. Erklärt auf Englisch, mit Ton. Danach übst du selbst.', [['dorffest', 'Animation starten', 'play']]] },
   // An entry with only an opening: the film stands alone under the title, and the chapter's own page follows. When its
   // animation is ready, add the scene (hero: true, btn, card ...) here, and next and nextText to the opening.
   415: { opening: { poster: 'assets/film/k415/opening.webp', title: 'Der traurige Zaun', text: 'Lena hat ihren ersten Garten, und ihr Zaun braucht dringend Farbe. Achte darauf, womit die Sätze enden.', seconds: 23 } },
