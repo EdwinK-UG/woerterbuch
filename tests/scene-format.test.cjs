@@ -8,9 +8,9 @@ const read = (s) => JSON.parse(fs.readFileSync(path.join(PRIV, s, 'lines.json'),
 
 const STEPS = new Set(['say', 'line', 'bubble', 'place', 'walk', 'run', 'turn', 'face', 'calm', 'trig', 'cam', 'wait', 'set', 'sfx',
   'card', 'wheel', 'lamps', 'lamp', 'ring', 'ringsOff', 'hop', 'mood', 'hold', 'birds', 'pack', 'chase', 'cues',
-  'prop', 'move', 'morph', 'tape', 'dim', 'ghost', 'pop', 'ride', 'rain', 'tint', 'sit', 'sure']);
+  'prop', 'move', 'morph', 'tape', 'dim', 'ghost', 'pop', 'ride', 'rain', 'tint', 'sit', 'sure', 'amb']);
 const TOP = new Set(['format', 'set', 'sets', 'cast', 'animals', 'cases', 'setStart', 'filmStart', 'camStart', 'acts', 'practiceStage', 'practice',
-  'lines', 'strips', 'boards', 'cards', 'signs', 'wheels', 'lamps', 'names', 'why', 'parts', 'start', 'chapter', 'level', 'title', 'lang', 'glosses', 'timing']);
+  'lines', 'strips', 'boards', 'cards', 'signs', 'wheels', 'lamps', 'names', 'why', 'parts', 'start', 'chapter', 'level', 'title', 'lang', 'glosses', 'timing', /* k415 */ 'sounds', 'filmSet']);
 const PARTS = { /* k87 */ bahnhof: new Set(['door', 'storm', 'morning', 'taxi', 'train']), werkstatt: new Set(['win', 'sign', 'signPic', 'signGlow', 'sweep']), dorf: new Set(['lambHop']), see: new Set(['sun', 'clock', 'door', 'bridge']), wohnung: new Set(['win', 'wet', 'eve', 'done', 'door']), redaktion: new Set(['clock', 'page', 'press', 'door']) };
 const FACES = new Set(['happy', 'smile', 'laugh', 'surprised', 'sad']), GESTURES = new Set(['wave', 'point', 'cheer', 'think', 'pull', 'clap']);
 const SFX = new Set(['pop', 'roll', 'bark', 'click', 'tick', 'slip', 'right', 'wrong', 'plopp', 'splash', 'creak']), CASES = new Set(['n', 'a', 'd', 'g']);
@@ -19,7 +19,7 @@ const BILDER = new Set([...src('grammatik/buehne/bilder.js').split('export const
 const ICONS = new Set([...src('grammatik/buehne/bilder.js').split('export const ICONS')[1].matchAll(/^ {2}([a-zA-Z]+)\(c/gm)].map((m) => m[1]));
 const THINGS = new Set([...src('grammatik/buehne/tiere.js').split('export const THINGS')[1].matchAll(/^ {2}([a-zA-Z]+)\(c/gm)].map((m) => m[1]));
 for (const kind of ['dkBeacon', 'dkRibbon', 'dkCafe', 'dkDetail', 'dkTrolley']) THINGS.add(kind);
-const PROP_FIELDS = new Set(['thing', 'word', 'pic', 'x', 'y', 'd', 'rot', 's', 'alpha', 'glow', 'bob', 'tone', 'flip', 'look', 'on', 'show', 'w', 'labels']);
+const PROP_FIELDS = new Set(['thing', 'word', 'pic', 'x', 'y', 'd', 'rot', 's', 'alpha', 'glow', 'bob', 'tone', 'flip', 'look', 'on', 'show', 'w', 'labels', 'free']);
 const MOVE_FIELDS = new Set(['x', 'y', 'd', 'rot', 's', 'alpha', 'glow', 'dur', 'ease', 'arc', 'w']);
 const MORPH_FX = new Set(['shave', 'stamp', 'flip', 'grow', 'cork', 'fold']), TONES = new Set(['sepia', 'gray', 'ghost', 'wish', 'guess']), LOOKS = new Set(['wood', 'paper', 'stone', 'flag', 'slot', 'iron', 'magnet', /* k401: a picture without a bubble, or filling it */ 'photo', 'full', 'light', 'lens', 'bars', 'vase', 'cup', 'box', 'cat', 'lamp', 'cloth', 'thumb', 'drill', 'charger']);
 const amount = (v) => typeof v === 'number' || (v && typeof v === 'object' && typeof (v.to ?? 1) === 'number');
@@ -57,7 +57,9 @@ function checkSteps(steps, d, where, problems, setName = d.set) {
     if (k === 'cam') need(Array.isArray(v) && v.length === 3 && v.every((x) => typeof x === 'number'), 'cam is [x, k, seconds]');
     if (k === 'set') for (const part of Object.keys(v)) need(PARTS[setName].has(part), `the ${setName} has no part ${part}`);
     if (k === 'set' && v.sign) need(d.signs && d.signs[v.sign] != null, 'no sign ' + v.sign);
-    if (k === 'sfx') need(SFX.has(v), 'unknown sound ' + v);
+    // since k415: a film's own recordings (`sounds`), a step may add how loud ('pfeife:0.5'); amb sets its sound beds
+    if (k === 'sfx') { const [n, x] = String(v).split(':'); need(SFX.has(v) || ((d.sounds || {})[n] && (x === undefined || (+x > 0 && +x <= 2))), 'unknown sound ' + v); }
+    if (k === 'amb') for (const [n, x] of Object.entries(v)) need((d.sounds || {})[n] && typeof x === 'number' && x >= 0 && x <= 1, `amb: ${n} ${x}`);
     if (k === 'card' && v) need(d.cards && d.cards[v], 'no card ' + v);
     if (k === 'lamp') need(d.lamps && d.lamps[v], 'no lamp ' + v);
     if (k === 'hop') need(d.animals && d.animals[v], 'hop: no animal ' + v);
@@ -117,10 +119,13 @@ test('every scene file is format v1, in the closed vocabulary, and names only th
     assert.equal(d.format, 1, s + ': format 1 (run tools/scene-compile.mjs)');
     for (const k of Object.keys(d)) assert.ok(TOP.has(k), `${s}: unknown top-level key ${k}`);
     assert.ok(PARTS[d.set], s + ': unknown set ' + d.set);
+    if (d.filmSet) assert.ok((d.sets || []).includes(d.filmSet), `${s}: filmSet ${d.filmSet} is not in sets`);
+    for (const f of Object.values(d.sounds || {})) assert.ok(/^snd\/[a-z]+\.mp3$/.test(f) && fs.existsSync(path.join(FILM_ART, s.split('-')[0], f)), `${s}: no sound file ${f}`);
+    if (d.sounds) assert.deepEqual(d.sounds, JSON.parse(fs.readFileSync(path.join(FILM_ART, s.split('-')[0], 'art.json'), 'utf8')).sounds, s + ': the sounds its art.json names');
     for (const c of d.cast) assert.ok(CAST.has(c), s + ': unknown cast ' + c);
     for (const kind of Object.values(d.animals || {})) assert.ok(['dog', 'cat', 'ball'].includes(kind), s + ': unknown animal ' + kind);
     for (const part of Object.keys(d.setStart || {})) assert.ok(PARTS[d.set].has(part), `${s}: setStart part ${part}`);
-    checkSteps(d.filmStart || [], d, s + ' filmStart', problems);
+    checkSteps(d.filmStart || [], d, s + ' filmStart', problems, d.filmSet || d.set);
     for (const x of d.sets || []) assert.ok(PARTS[x] && x !== d.set, `${s}: unknown extra set ${x}`);
     d.acts.forEach((a, i) => {
       assert.ok(a.name && Array.isArray(a.cast), `${s} act ${i}`);
@@ -166,7 +171,7 @@ test('every scene file is format v1, in the closed vocabulary, and names only th
 
 test('each pilot page names the set and cast of its scene files', (t) => {
   if (!scenes().length) { t.skip('no private scene files on this machine'); return; }
-  for (const [page, base, whole = base] of [/* k86 */ ['grammatik/satzklammer/main.js', 'k86'], /* k401 */ ['grammatik/huette/main.js', 'k401'], ['grammatik/dorffest/main.js', 'k407'], ['grammatik/wartezimmer/main.js', 'k408'], ['grammatik/leuchtturm/main.js', 'k151'], ['grammatik/cafe/main.js', 'k165'], /* k88 */ ['grammatik/objekte/main.js', 'k88'], /* k87 */ ['grammatik/konnektoren/main.js', 'k87'], ['grammatik/klammer/main.js', 'k05'], ['grammatik/jagd/main.js', 'k17'], ['grammatik/passiv/main.js', 'k99'], ['grammatik/konjunktiv/main.js', 'k97'], ['grammatik/futur2/main.js', 'k439b', 'k439'], ['grammatik/nominalstil/main.js', 'k482'], ['grammatik/angaben/main.js', 'k89'], ['grammatik/begleiter/main.js', 'k90'], ['grammatik/negation/main.js', 'k91']]) {
+  for (const [page, base, whole = base] of [/* k86 */ ['grammatik/satzklammer/main.js', 'k86'], /* k401 */ ['grammatik/huette/main.js', 'k401'], ['grammatik/dorffest/main.js', 'k407'], ['grammatik/wartezimmer/main.js', 'k408'], ['grammatik/gartenbahn/main.js', 'k415'], ['grammatik/leuchtturm/main.js', 'k151'], ['grammatik/cafe/main.js', 'k165'], /* k88 */ ['grammatik/objekte/main.js', 'k88'], /* k87 */ ['grammatik/konnektoren/main.js', 'k87'], ['grammatik/klammer/main.js', 'k05'], ['grammatik/jagd/main.js', 'k17'], ['grammatik/passiv/main.js', 'k99'], ['grammatik/konjunktiv/main.js', 'k97'], ['grammatik/futur2/main.js', 'k439b', 'k439'], ['grammatik/nominalstil/main.js', 'k482'], ['grammatik/angaben/main.js', 'k89'], ['grammatik/begleiter/main.js', 'k90'], ['grammatik/negation/main.js', 'k91']]) {
     const m = /playScene\(\{ base: '(\w+)', set: '(\w+)', cast: \[([^\]]*)\]/.exec(src(page)); assert.ok(m, page);
     const cast = [...m[3].matchAll(/'(\w+)'/g)].map((x) => x[1]);
     for (const s of scenes().filter((x) => x.startsWith(whole))) {
@@ -202,6 +207,15 @@ test('the web player, the compiler and this test know the same steps, sounds and
   // k87 · the station's baked states equal its declared parts
   const bm = path.join(ROOT, 'assets', 'scene', 'sets', 'bahnhof.json');
   if (fs.existsSync(bm)) assert.deepEqual(new Set(Object.keys(JSON.parse(fs.readFileSync(bm, 'utf8')).state)), PARTS.bahnhof);
+  // a film's own art names files that are there, wheels and clothes included
+  for (const base of fs.readdirSync(FILM_ART)) {
+    const f = path.join(FILM_ART, base, 'art.json'); if (!fs.existsSync(f)) continue;
+    for (const [, name] of fs.readFileSync(f, 'utf8').matchAll(/"file":\s*"([^"]+)"/g)) assert.ok(fs.existsSync(path.join(FILM_ART, base, name)), `${base}: no file ${name}`);
+  }
+  for (const page of fs.readdirSync(path.join(ROOT, 'grammatik'))) {
+    const f = path.join(ROOT, 'grammatik', page, 'main.js'), m = fs.existsSync(f) && /playScene\(\{ base: '(\w+)'.*clothes: \[([^\]]*)\]/.exec(fs.readFileSync(f, 'utf8')); if (!m) continue;
+    for (const [, who] of m[2].matchAll(/'(\w+)'/g)) { assert.ok(CAST.has(who), page + ': ' + who); assert.ok(fs.existsSync(path.join(FILM_ART, m[1], who + '.riv')), `${page}: no clothes for ${who}`); }
+  }
   // every set the web player can draw is a set this test knows
   const szene = src('grammatik/buehne/szene.js'), sets = [...szene.split('const SETS = {')[1].split('}')[0].matchAll(/(\w+):/g)].map((m) => m[1]);
   assert.deepEqual(new Set(sets), new Set(DRAWN_SETS), 'szene.js SETS');
