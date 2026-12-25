@@ -255,7 +255,7 @@ export function createStage({ set, priv, tag, keys, onCast = () => {}, z0 = 2.75
   function fitStage() {
     const st = $('stage'), W = Math.max(1, st.clientWidth), H = Math.max(1, st.clientHeight), dpr = Math.min(2, devicePixelRatio || 1);
     set.size(W, H, dpr); S.Z0 = Math.min((H * 0.8) / z0, W / minW);     // a narrow picture still shows minW metres
-    if (roomy && drawn) { aim(); set.draw(S.t, 0); }      // drawn at once: a longer caption never leaves an empty picture for a moment
+    if (drawn) { aim(); set.draw(S.t, 0); }      // drawn at once: a longer caption never leaves an empty picture for a moment
   }
   // edge (since k415): a place that ends `edge` metres left and right of its middle is never shown beyond that
   let drawn = false;
