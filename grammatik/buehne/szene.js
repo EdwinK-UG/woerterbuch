@@ -14,10 +14,11 @@ import { createStrip, wheel as makeWheel } from './satzband.js?v=9';
 import { createPractice } from './practice.js?v=9';
 import { createBlase } from './blase.js?v=10';
 import { createTafel } from './tafel.js?v=11';
-import { createLicht } from './licht.js?v=8';
+import { createLicht } from './licht.js?v=9';
 import { createFx } from './tiere.js?v=8';
 import { sfx, play, unlockSfx } from './sfx.js?v=9';
 import { createKlang } from './klang.js?v=1';
+import { createHaende } from './haende.js?v=1';
 import { createDetails } from './details.js?v=1';
 import { createWerkstatt } from './sets/werkstatt.js?v=8';
 import { createVillage } from '../dorf/village.js?v=8';
@@ -83,6 +84,7 @@ export function playScene({ base, set: setName, sets: more = [], cast, cases = f
   if (details) createDetails(B, { tafel });                 // small moving drawings under the picture (the film's visualCues)
   createLicht(B);                                            // a soft spotlight on whoever speaks
   const props = createRequisiten(B);                        // props, the tape, dimming, ghosts (steps prop, move, morph, tape, dim, ghost)
+  const haende = createHaende(B, props);                    // hands that hold and write (step hands)
   const ani = {}, klang = createKlang(B, base);            // the film's own sounds
 
   /* ---------- overlays ---------- */
@@ -129,7 +131,7 @@ export function playScene({ base, set: setName, sets: more = [], cast, cases = f
     const s0 = other ? ((manifest('sets/' + name) || {}).state || {}) : (S.lines && S.lines.setStart) || {};
     for (const [k, v] of Object.entries(s0)) s.V[k] = k === 'sign' ? (v ? (B.data('signs')[v] ?? v) : v) : v;
   }
-  const D = createDirector({ B, set, fx, bubble, ani, overlays, hold, chase, props, useSet, klang });
+  const D = createDirector({ B, set, fx, bubble, ani, overlays, hold, chase, props, useSet, klang, haende });
 
   /* ---------- every scene starts clean: overlays closed, the set as the file starts it ---------- */
   function clearAll() {

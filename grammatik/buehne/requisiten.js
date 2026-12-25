@@ -55,7 +55,7 @@ export function createRequisiten(B) {
   const tmp = document.createElement('canvas'), tmp2 = document.createElement('canvas');
 
   /* ---------- steps ---------- */
-  const FIELDS = ['thing', 'word', 'pic', 'x', 'y', 'd', 'rot', 's', 'alpha', 'glow', 'bob', 'tone', 'flip', 'look', 'on', 'w', 'labels', 'free'];
+  const FIELDS = ['thing', 'word', 'pic', 'x', 'y', 'd', 'rot', 's', 'alpha', 'glow', 'bob', 'tone', 'flip', 'look', 'on', 'grip', 'cut', 'pen', 'w', 'labels', 'free'];
   function prop(v) {
     for (const [id, o] of Object.entries(v)) {
       if (o === null) { gone(P.get(id)); P.delete(id); continue; }
@@ -66,7 +66,7 @@ export function createRequisiten(B) {
       for (const f of FIELDS) if (f in o) p[f] = o[f];
       if ('thing' in o) { p.word = null; p.pic = null; } if ('word' in o) { p.thing = null; p.pic = null; } if ('pic' in o) { p.thing = null; p.word = null; }
       const show = o.show ?? true;
-      if (show && !p.show) { p.show = true; p.pop = B.S.t; } else if (!show) p.show = false;
+      if (show && !p.show) { p.show = true; p.pop = p.pop0 = B.S.t; if (B.S.roomy && B.S.t - (B.S.cutAt ?? -9) < 0.05) { p.vis = 1; p.pop = null; } } else if (!show) p.show = false;
     }
   }
   function move(v) {
@@ -74,10 +74,10 @@ export function createRequisiten(B) {
     for (const [id, o] of Object.entries(v)) {
       const p = P.get(id); if (!p) continue;
       const to = {}, from = {};
-      for (const f of ['x', 'y', 'd', 'rot', 's', 'alpha', 'glow', 'w']) if (typeof o[f] === 'number') { to[f] = o[f]; from[f] = p[f]; }
+      for (const f of ['x', 'y', 'd', 'rot', 's', 'alpha', 'glow', 'cut', 'w']) if (typeof o[f] === 'number') { to[f] = o[f]; from[f] = p[f]; }
       // path (since k176): along a line of points [[x, y], …] at an even pace, leaning with the slope
       let way = null; if (Array.isArray(o.path) && o.path.length > 1) { const L = [0]; o.path.forEach((q, i) => i && L.push(L[i - 1] + Math.hypot(q[0] - o.path[i - 1][0], q[1] - o.path[i - 1][1]))); way = { P: o.path, L }; }
-      const mv = { way, from, to, t0: B.S.t, dur: Math.max(0.001, REDUCED && (o.dur ?? 0.8) > 0.3 ? 0.001 : o.dur ?? 0.8), arc: o.arc || 0, ease: o.ease === 'linear' ? lin : ease, done: false };
+      const mv = { way, still: !!o.still, from, to, t0: B.S.t, dur: Math.max(0.001, REDUCED && (o.dur ?? 0.8) > 0.3 ? 0.001 : o.dur ?? 0.8), arc: o.arc || 0, ease: o.ease === 'linear' ? lin : ease, done: false };
       p.mv = mv; if (!p.show) { p.show = true; p.pop = B.S.t; }
       all.push(B.until(() => mv.done || p.mv !== mv));
     }
@@ -159,6 +159,8 @@ export function createRequisiten(B) {
     let x = p.x, d = p.d, y = p.y, flip = p.flip;
     const a = p.on && B.A[p.on];
     if (a) { x = a.x + (a.left ? -p.x : p.x); d = a.d + (p.d || 0.02); flip = a.left ? !p.flip : p.flip; }
+    // in the person's hand (since k176, haende.js): x, y from the hand, turned with it when `turn` is set
+    if (a && p.grip) { const h = B.handAt && B.handAt(p.on, p.grip); if (h) { x = h.x + (a.left ? -p.x : p.x); y = h.y + p.y; } }
     if (p.mv && p.mv.arc) { const k = Math.min(1, (B.S.t - p.mv.t0) / p.mv.dur); y += Math.sin(Math.PI * p.mv.ease(k)) * p.mv.arc; }
     if (p.bob) y += Math.sin(B.S.t * 2.4 + p.ph) * p.bob;
     return { x, y, d, flip };
@@ -411,7 +413,13 @@ export function createRequisiten(B) {
       if (p.glow > 0 && p.tone !== 'ghost') { cc.shadowColor = `rgba(255,250,215,${Math.min(1, p.glow)})`; cc.shadowBlur = 18 * p.glow; }
       if (p.word != null) { if (w.flip) cc.scale(-1, 1); drawWord(cc, p, s); } else if (p.pic != null) { if (w.flip) cc.scale(-1, 1); drawPic(cc, p, s); }
       else if (p.thing?.startsWith('dk')) drawAnimated(cc, p, s, B.S.t - p.t0, drawThing, REDUCED);
-      else { drawThing(cc, p.thing, s); wheels(cc, p, s); }
+      else {
+        // cut (since k176): how much of the thing is there, from its left edge: 0 … 1 (a word being written)
+        // pen: the thing that writes it: the word appears as the pen goes along the last piece of its path
+        const q = p.pen && P.get(p.pen); if (q) { if (!p.penMv && q.mv && q.mv.way && q.mv.t0 >= p.pop0 - 0.02) p.penMv = q.mv; const m = p.penMv; if (m) { const L = m.way.L, a = L[L.length - 2], z = L[L.length - 1]; p.cut = m.done || q.mv !== m ? 1 : Math.max(0, Math.min(1, (m.ease(Math.min(1, (B.S.t - m.t0) / m.dur)) * z - a) / Math.max(1e-6, z - a))); } }
+        if (p.cut != null && p.cut < 1) { const [hw] = size(p), W = hw / p.s * s; cc.beginPath(); cc.rect(-W, -4 * s, 2 * W * Math.max(0, p.cut), 8 * s); cc.clip(); }
+        drawThing(cc, p.thing, s); wheels(cc, p, s);
+      }
       cc.restore();
     };
     if (p.thing) smoke(c, p, w, f, s);
@@ -564,7 +572,9 @@ export function createRequisiten(B) {
       } else p.nx = p.ny = 0;
       if (p.mv && !p.mv.done) {
         const mv = p.mv, k = Math.min(1, (B.S.t - mv.t0) / mv.dur), e = mv.ease(k);
-        if (mv.way) { const { P: W, L } = mv.way, n = L.length - 1, q = e * L[n]; let j = 1; while (j < n && L[j] < q) j++; const u = (q - L[j - 1]) / Math.max(1e-6, L[j] - L[j - 1]), [ax, ay] = W[j - 1], [bx, by] = W[j]; p.x = ax + (bx - ax) * u; p.y = ay + (by - ay) * u; const back = bx < ax - 1e-3, lean = Math.max(-0.5, Math.min(0.5, -Math.atan2(by - ay, Math.abs(bx - ax) + 0.02) * 0.5)); p.flip = Math.abs(bx - ax) > 0.02 ? back : p.flip; p.rot += ((k >= 1 ? 0 : p.flip ? -lean : lean) - p.rot) * (k >= 1 ? 1 : 0.18); }
+        // still (a hand that writes): along the path without turning round or leaning
+        if (mv.way && mv.still) { const { P: W, L } = mv.way, n = L.length - 1, q = e * L[n]; let j = 1; while (j < n && L[j] < q) j++; const u = (q - L[j - 1]) / Math.max(1e-6, L[j] - L[j - 1]); p.x = W[j - 1][0] + (W[j][0] - W[j - 1][0]) * u; p.y = W[j - 1][1] + (W[j][1] - W[j - 1][1]) * u; }
+        else if (mv.way) { const { P: W, L } = mv.way, n = L.length - 1, q = e * L[n]; let j = 1; while (j < n && L[j] < q) j++; const u = (q - L[j - 1]) / Math.max(1e-6, L[j] - L[j - 1]), [ax, ay] = W[j - 1], [bx, by] = W[j]; p.x = ax + (bx - ax) * u; p.y = ay + (by - ay) * u; const back = bx < ax - 1e-3, lean = Math.max(-0.5, Math.min(0.5, -Math.atan2(by - ay, Math.abs(bx - ax) + 0.02) * 0.5)); p.flip = Math.abs(bx - ax) > 0.02 ? back : p.flip; p.rot += ((k >= 1 ? 0 : p.flip ? -lean : lean) - p.rot) * (k >= 1 ? 1 : 0.18); }
         for (const f of Object.keys(mv.to)) p[f] = mv.from[f] + (mv.to[f] - mv.from[f]) * e;
         if (k >= 1) mv.done = true;
       }
@@ -588,5 +598,6 @@ export function createRequisiten(B) {
     }
     if (D.dim > 0.001) { c.fillStyle = `rgba(8, 12, 28, ${(0.8 * D.dim).toFixed(3)})`; c.fillRect(0, 0, set.V.W, set.V.H); }
   });
-  return { prop, move, morph, tape: setTape, dim, ghost, pop, ride, rain, tint, sure, clear, P, boxes, get tapeState() { return tape; }, D };
+  const at = (id) => { const p = P.get(id); return p ? { ...where(p), rot: p.rot } : null; };      // where a prop is now (haende.js)
+  return { at, prop, move, morph, tape: setTape, dim, ghost, pop, ride, rain, tint, sure, clear, P, boxes, get tapeState() { return tape; }, D };
 }

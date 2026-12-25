@@ -8,7 +8,7 @@ const read = (s) => JSON.parse(fs.readFileSync(path.join(PRIV, s, 'lines.json'),
 
 const STEPS = new Set(['say', 'line', 'bubble', 'place', 'walk', 'run', 'turn', 'face', 'calm', 'trig', 'cam', 'wait', 'set', 'sfx',
   'card', 'wheel', 'lamps', 'lamp', 'ring', 'ringsOff', 'hop', 'mood', 'hold', 'birds', 'pack', 'chase', 'cues',
-  'prop', 'move', 'morph', 'tape', 'dim', 'ghost', 'pop', 'ride', 'rain', 'tint', 'sit', 'sure', 'amb']);
+  'prop', 'move', 'morph', 'tape', 'dim', 'ghost', 'pop', 'ride', 'rain', 'tint', 'sit', 'sure', 'amb', 'hands']);
 const TOP = new Set(['format', 'set', 'sets', 'cast', 'animals', 'cases', 'setStart', 'filmStart', 'camStart', 'acts', 'practiceStage', 'practice',
   'lines', 'strips', 'boards', 'cards', 'signs', 'wheels', 'lamps', 'names', 'why', 'parts', 'start', 'chapter', 'level', 'title', 'lang', 'glosses', 'timing', /* k415 */ 'sounds', 'filmSet', /* the B2 films' small drawings */ 'visualCues', 'visualTexts']);
 const DRAWINGS = new Set([...fs.readFileSync(path.join(ROOT, 'grammatik/buehne/detailbilder.js'), 'utf8').matchAll(/^ {4}case '([a-z]+)':/gm)].map((m) => m[1]));

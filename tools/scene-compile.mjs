@@ -157,7 +157,7 @@ function beatSteps(b, pilot) {
 /* the closed vocabulary of format v1 (docs/scene-format.md) */
 export const VOCAB = new Set(['say', 'line', 'bubble', 'place', 'walk', 'run', 'turn', 'face', 'calm', 'trig', 'cam', 'wait', 'set', 'sfx',
   'card', 'wheel', 'lamps', 'lamp', 'ring', 'ringsOff', 'hop', 'mood', 'hold', 'birds', 'pack', 'chase', 'cues',
-  'prop', 'move', 'morph', 'tape', 'dim', 'ghost', 'pop', 'ride', 'rain', 'tint', 'sit', 'sure', 'amb']);
+  'prop', 'move', 'morph', 'tape', 'dim', 'ghost', 'pop', 'ride', 'rain', 'tint', 'sit', 'sure', 'amb', 'hands']);
 
 /* A film after the pilots brings its own staging instead of an entry in PILOTS:
    { set, sets? (the other places its acts play in, since k439), cast, animals?, cases?, spots (named places in metres), camStart?, setStart?, filmStart?, actStart?(act),
