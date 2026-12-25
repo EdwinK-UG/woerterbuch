@@ -27,6 +27,7 @@ const CAST = new Set([...src('grammatik/buehne/stage.js').split('export const CA
 // since k401: a film may bring pictures, things and places of its own, as images only (assets/film/<base>/art.json)
 const DRAWN_SETS = Object.keys(PARTS), FILM_ART = path.join(ROOT, 'assets', 'film');
 for (const base of fs.existsSync(FILM_ART) ? fs.readdirSync(FILM_ART) : []) {
+  if (!fs.existsSync(path.join(FILM_ART, base, 'art.json'))) continue;   // only an opening film's poster (k415)
   const art = JSON.parse(fs.readFileSync(path.join(FILM_ART, base, 'art.json'), 'utf8'));
   Object.keys(art.pictures || {}).forEach((x) => BILDER.add(x)); Object.keys(art.things || {}).forEach((x) => THINGS.add(x));
   for (const [name, set] of Object.entries(art.sets || {})) PARTS[name] = new Set(Object.keys(set.state || {}));

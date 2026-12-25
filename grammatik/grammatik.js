@@ -1411,6 +1411,9 @@ const WERKSTATT = {
     opening: { poster: 'assets/film/k401/opening.webp', title: 'Der Weg zur Hütte', text: 'Opa Sepp und Lena geraten in den Regen. Achte darauf, womit ihre Sätze anfangen.', seconds: 21,
       next: 'Regentag auf der Berghütte', nextText: 'Dieselbe Hütte, jetzt Schritt für Schritt: warum das Verb vorn steht. Danach übst du selbst.' },
     btn: ['huette', 'users', 'Regentag auf der Berghütte'], card: ['Regentag auf der Berghütte', 'Opa Sepp und Lena sitzen im Regen auf der Hütte fest, und ihre Sätze fangen mit dem Verb an. Erklärt auf Englisch, mit Ton. Danach übst du selbst.', [['huette', 'Animation starten', 'play']]] },
+  // An entry with only an opening: the film stands alone under the title, and the chapter's own page follows. When its
+  // animation is ready, add the scene (hero: true, btn, card ...) here, and next and nextText to the opening.
+  415: { opening: { poster: 'assets/film/k415/opening.webp', title: 'Der traurige Zaun', text: 'Lena hat ihren ersten Garten, und ihr Zaun braucht dringend Farbe. Achte darauf, womit die Sätze enden.', seconds: 23 } },
   482: { nominalstil: ['grammatik/nominalstil/index.html?v=10', 'Die Spalte ist zu schmal – Nominalstil'], inline: true, audio: true, hero: true, langs: ['de', 'en'],
     btn: ['nominalstil', 'users', 'Die Spalte ist zu schmal'], card: ['Die Spalte ist zu schmal', 'In der Redaktion faltet Frau Adlers Rotstift Verben zu Nomen, bis die Meldungen in die Spalte passen – mit Ton. Danach übst du selbst.', [['nominalstil', 'Animation starten', 'play']]] },
   86: { satzklammer: ['grammatik/satzklammer/index.html?v=10', 'Zwei Klammern, ein Satz – Satzklammer im Hauptsatz'], inline: true, audio: true, hero: true, langs: ['en'],
@@ -1476,8 +1479,8 @@ function warmLiv() {
   setTimeout(() => (window.requestIdleCallback ? requestIdleCallback(go, { timeout: 4000 }) : go()), 2500);
 }
 const livVersion = () => (/[?&]v=([a-z0-9]{1,20})/.exec(window.DK_LIV_MODEL || '') || [])[1];
-const werkBtn = c => { const w = WERKSTATT[c.n]; if (w && w.vrm && !c.vocab) warmLiv(); return w && !c.vocab && !w.hero ? `<button class="btn sm" data-werkstatt="${c.n}" data-werk="${w.btn[0]}">${icn(w.btn[1])} ${U(w.btn[2])}</button>` : ''; };
-const werkCard = c => { const w = WERKSTATT[c.n]; return w && !c.vocab ? `<div class="gr-cream" style="display:flex;gap:.8rem;align-items:center;flex-wrap:wrap;margin:0 0 1rem"><div style="flex:1;min-width:14rem"><b>${U(w.card[0])}</b><br><span style="color:var(--mut)">${U(w.card[1])}</span></div>${w.card[2].map(([k, t, i]) => `<button class="btn sm" data-werkstatt="${c.n}" data-werk="${k}">${i ? icn(i) + ' ' : ''}${U(t)}</button>`).join('')}</div>${w.inline ? `<div data-werk-host="${c.n}"></div>` : ''}` : ''; };
+const werkBtn = c => { const w = WERKSTATT[c.n]; if (w && w.vrm && !c.vocab) warmLiv(); return w?.btn && !c.vocab && !w.hero ? `<button class="btn sm" data-werkstatt="${c.n}" data-werk="${w.btn[0]}">${icn(w.btn[1])} ${U(w.btn[2])}</button>` : ''; };
+const werkCard = c => { const w = WERKSTATT[c.n]; return w?.card && !c.vocab ? `<div class="gr-cream" style="display:flex;gap:.8rem;align-items:center;flex-wrap:wrap;margin:0 0 1rem"><div style="flex:1;min-width:14rem"><b>${U(w.card[0])}</b><br><span style="color:var(--mut)">${U(w.card[1])}</span></div>${w.card[2].map(([k, t, i]) => `<button class="btn sm" data-werkstatt="${c.n}" data-werk="${k}">${i ? icn(i) + ' ' : ''}${U(t)}</button>`).join('')}</div>${w.inline ? `<div data-werk-host="${c.n}"></div>` : ''}` : ''; };
 function werkTexts(c) {
   const out = [], walk = x => { if (out.length > 4000) return; if (typeof x === 'string') out.push(x); else if (Array.isArray(x)) x.forEach(walk); else if (x && typeof x === 'object') Object.values(x).forEach(walk); };
   walk(c.understand); walk(c.examples); walk(c.speak); if (WERKSTATT[c.n]?.exercises) walk(c.exercises); return out;
@@ -1526,15 +1529,15 @@ function sceneFrameMessages(n, f, onClose) {   // the protocol of a scene frame:
   addEventListener('message', onMsg);
   return () => removeEventListener('message', onMsg);
 }
-/* ---------- the opening film: a short video before the hero scene ---------- */
-const openingOf = c => (heroOf(c) && WERKSTATT[c.n].opening) || null;
-const partHead = (no, label, title, text) => `<div class="gr-parthead"><span class="gr-partno" aria-hidden="true">${no}</span><div><p class="gr-eyebrow">${U(label)}</p><h2>${U(title)}</h2><p>${U(text)}</p></div></div>`;
-const openingHTML = c => { const o = openingOf(c); return !o ? '' : `<section class="gr-open" data-opening="${c.n}" aria-label="${H(U(o.title))}">${partHead(1, 'Zuerst ansehen', o.title, o.text)}
+/* ---------- the opening film: a short video before the hero scene, or alone before the chapter ---------- */
+const openingOf = c => (!c.vocab && WERKSTATT[c.n]?.opening) || null;
+const partHead = (no, label, title, text) => `<div class="gr-parthead">${no ? `<span class="gr-partno" aria-hidden="true">${no}</span>` : ''}<div><p class="gr-eyebrow">${U(label)}</p><h2>${U(title)}</h2><p>${U(text)}</p></div></div>`;
+const openingHTML = c => { const o = openingOf(c); return !o ? '' : `<section class="gr-open" data-opening="${c.n}" aria-label="${H(U(o.title))}">${partHead(o.next ? 1 : 0, 'Zuerst ansehen', o.title, o.text)}
     <div class="gr-open-screen"><video tabindex="0" playsinline webkit-playsinline preload="none" poster="${o.poster}" controlslist="nodownload" aria-label="${H(U(o.title))}"></video>
       <button type="button" class="gr-open-play" data-open-play><span class="gr-open-disc">${icn('play')}</span><span class="gr-open-label">${U('Film ansehen')} · ${o.seconds} s</span></button>
-      <div class="gr-open-end" hidden><button type="button" class="btn primary" data-open-next>${icn('arrow-down')} ${U('Weiter zur Animation')}</button><button type="button" class="btn" data-open-again>${icn('rotate-ccw')} ${U('Noch einmal')}</button></div></div>
-    <p class="gr-open-cap" lang="de" aria-hidden="true"></p></section>
-   ${partHead(2, 'Danach: Animation mit Übungen', o.next, o.nextText)}`; };
+      <div class="gr-open-end" hidden><button type="button" class="btn primary" data-open-next>${icn('arrow-down')} ${U(o.next ? 'Weiter zur Animation' : 'Weiter zum Kapitel')}</button><button type="button" class="btn" data-open-again>${icn('rotate-ccw')} ${U('Noch einmal')}</button></div></div>
+    <p class="gr-open-cap" lang="de" aria-hidden="true"></p></section>${o.next ? `
+   ${partHead(2, 'Danach: Animation mit Übungen', o.next, o.nextText)}` : ''}`; };
 // The recording is fetched whole and played from memory: the private route serves signed links to sound clips, and a phone
 // needs either byte ranges with the right type or the whole file. It starts loading with the page (not when the reader
 // saves data), so the tap that starts it can also start its sound.
@@ -1570,7 +1573,7 @@ function mountOpening(c) {
   const touch = e => { if (video.controls || (e.key && e.key !== 'Enter' && e.key !== ' ')) return; e.preventDefault(); video.controls = true; video.pause(); };
   video.addEventListener('click', touch); video.addEventListener('keydown', touch);
   box.querySelector('[data-open-again]').onclick = () => { video.currentTime = 0; play(); };
-  box.querySelector('[data-open-next]').onclick = () => { const f = document.querySelector('iframe[data-hero]'); if (f) scrollTo({ top: scrollY + f.getBoundingClientRect().top - topBar() - 6, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' }); };
+  box.querySelector('[data-open-next]').onclick = () => { const f = document.querySelector('iframe[data-hero]') || document.querySelector('.gr-hero'); if (f) scrollTo({ top: scrollY + f.getBoundingClientRect().top - topBar() - 6, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' }); };
   video.addEventListener('timeupdate', step); video.addEventListener('seeked', step);
   video.addEventListener('play', () => { end.hidden = true; });
   video.addEventListener('ended', () => { if (document.fullscreenElement === video) document.exitFullscreen(); video.webkitExitFullscreen?.(); video.controls = false; end.hidden = false; });
@@ -1582,7 +1585,7 @@ let heroCleanup = null;
 function mountHero(c) {
   heroCleanup?.(); heroCleanup = null;
   const openingOff = mountOpening(c);
-  const host = document.querySelector(`[data-werk-hero="${c.n}"]`); if (!host) return;
+  const host = document.querySelector(`[data-werk-hero="${c.n}"]`); if (!host) { heroCleanup = openingOff; return; }
   const W = WERKSTATT[c.n], w = W[W.btn[0]];
   // the film starts in the learner's chosen language when it has that version (the stage's own switch still changes it)
   const f = document.createElement('iframe'); f.title = w[1]; // a chapter without the page's explanation languages (B2–C1): the film opens in the learner's chosen help language when
@@ -1696,11 +1699,12 @@ function render(c) {
   const helpMiss = hl !== 'de' && !hmap ? `<p class="gr-tip">${icn('info')} ${U('Die Übersetzung konnte nicht geladen werden. Die Erklärungen stehen auf Deutsch da.')}</p>` : '';
   const hasExamples=!!c.examples?.length,hasSpeak=!!c.speak?.items?.length;
   const ttl = v.title !== c.title ? `<p class="gr-tt">${H(v.title)}</p>` : '';
+  const onTop = heroOf(c) || !!openingOf(c);   // the title stands above the scene or the opening film, not beside the picture
   const html = `<div class="row gr-top" style="margin-bottom:.6rem"><a class="btn sm" href="#/g">${icn('arrow-left')} ${U('Grammatik')}</a>${picker}</div>${helpMiss}
   <article lang="de" class="gr-ch">
-   ${heroOf(c) ? `<div class="gr-scenehead"><p class="gr-eyebrow">${U('Kapitel')} ${gNo(c.n)} · ${H(v.group)} · <span class="gr-lv ${c.level}">${c.level}</span></p><h1>${H(c.title)}</h1>${ttl}</div>${openingHTML(c)}<div class="gr-scene" data-werk-hero="${c.n}"></div>` : ''}
+   ${onTop ? `<div class="gr-scenehead"><p class="gr-eyebrow">${U('Kapitel')} ${gNo(c.n)} · ${H(v.group)} · <span class="gr-lv ${c.level}">${c.level}</span></p><h1>${H(c.title)}</h1>${ttl}</div>${openingHTML(c)}${heroOf(c) ? `<div class="gr-scene" data-werk-hero="${c.n}"></div>` : ''}` : ''}
    <div class="gr-hero${heroOf(c) ? ' gr-hero-after' : ''}"><div>
-     ${heroOf(c) ? '' : `<p class="gr-eyebrow">${isRef(c.n) ? U('Nachschlagen und trainieren') : `${U('Kapitel')} ${gNo(c.n)} · ${H(v.group)}`} · <span class="gr-lv ${c.level}">${c.level}</span></p>
+     ${onTop ? '' : `<p class="gr-eyebrow">${isRef(c.n) ? U('Nachschlagen und trainieren') : `${U('Kapitel')} ${gNo(c.n)} · ${H(v.group)}`} · <span class="gr-lv ${c.level}">${c.level}</span></p>
      <h1>${H(c.title)}</h1>${ttl}`}<p class="gr-kick">${H(c.kicker)}</p><p class="gr-intro">${rich(v.intro)}</p>
      <div class="gr-prog" id="grprog">${progHTML(pr)}</div>
      <div class="row" style="margin-top:.8rem">${watchBtn(c)}${werkBtn(c)}<button class="btn sm" onclick="GRAM.practice('solo')">${icn('gamepad-2')} ${U('Im Spiel üben')}</button></div></div>
