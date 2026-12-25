@@ -22,6 +22,23 @@ function noise(dur, vol = 0.3, freq = 1200, at = 0) {
   s.connect(f); f.connect(g); g.connect(out); s.start(t);
 }
 export const play = {
+  applause() { for (const offset of [0,.095,.15,.22,.32,.38,.46]) noise(.061,.16,1360+offset*420,offset); },
+  bell() { tone(760,754,.27,"sine",.17); tone(1160,1161,.22,"sine",.092); },
+  bounce() { tone(390,191,.13,"sine",.27); tone(260,119,.08,"triangle",.12,.22); },
+  buzz() { tone(141,131,.21,"triangle",.21); tone(140,129,.19,"triangle",.19,.26); },
+  clack() { noise(.079,.17,910); tone(197,135,.105,"triangle",.17); },
+  howl() { tone(313,202,.43,"triangle",.21); noise(.27,.09,777); },
+  jingle() { tone(1175,1199,.17,"sine",.13); tone(1597,1513,.12,"sine",.10,.08); },
+  paper() { noise(.23,.15,1240); noise(.14,.09,2540,.04); },
+  patter() { for (const offset of [0,.14,.27,.44]) noise(.07,.13,1000+600*offset,offset); },
+  pencil() { noise(.14,.14,1800); },
+  postdrop() { noise(.16,.13,740); noise(.09,.13,1490,.107); },
+  rewind() { noise(.31,.13,1325); tone(540,260,.29,"triangle",.14); },
+  roar() { tone(196,74,.52,"sawtooth",.23); tone(130,62,.40,"triangle",.15,.06); noise(.45,.20,450,.028); },
+  shutter() { noise(.049,.19,2450); noise(.057,.17,1090,.056); },
+  squeak() { tone(518,720,.17,"triangle",.12); },
+  stamp() { noise(.087,.19,690); tone(190,125,.105,"triangle",.14); },
+  swoosh() { noise(.32,.15,1680); noise(.23,.07,3100,.05); },
   click() { tone(1800, 900, 0.05, 'square', 0.25); tone(2400, 1200, 0.05, 'square', 0.2, 0.06); },
   roll() { noise(0.35, 0.18, 500); },
   slip() { tone(500, 180, 0.4, 'sawtooth', 0.12); noise(0.25, 0.15, 900, 0.05); },

@@ -1,3 +1,4 @@
+import { A1_FILMS } from "../../grammatik/a1/catalog.js";
 // Recorded narration for the B2/C1 films, kept in the private R2 bucket bound as FILM_AUDIO.
 //   GET /film-audio?chapter=487   signed in; the lesson rule decides (anyone while OPEN_ACCESS is on) -> {chapter, expires, cues:[{id, say, seconds, url}]}
 //   GET /film-audio/clip?k=&e=&s=  a short-lived signed link to one clip (an <audio> element cannot send a sign-in)
@@ -47,12 +48,15 @@ export async function filmAudioList(req, env, h) {
   if (!ready(env)) return reply(404, { error: "Recorded narration is not available." }, h);
   const open = isOpen(env), authorization = req.headers.get("Authorization") || "";
   if (!open && !/^Bearer \S+$/i.test(authorization)) return reply(401, { error: "Sign in to hear the narration." }, h);
-  const chapter = new URL(req.url).searchParams.get("chapter") || "";
+  const query = new URL(req.url).searchParams;
+  const chapter = query.get("chapter") || "", edition = query.get("edition") || "";
   if (!/^\d{1,4}$/.test(chapter)) return reply(400, { error: "Choose a film." }, h);
   const profile = open ? null : await enrolment(env, authorization, h);
   if (profile instanceof Response) return profile;
 
-  const stored = await env.FILM_AUDIO.get("k" + Number(chapter) + "/manifest.json");
+  if (edition && (edition !== "a1" || !Object.hasOwn(A1_FILMS, Number(chapter))))
+    return reply(404, { error: "Film edition not found." }, h);
+  const stored = await env.FILM_AUDIO.get("k" + Number(chapter) + "/" + (edition === "a1" ? "a1-manifest.json" : "manifest.json"));
   if (!stored) return reply(404, { error: "This film has no recorded narration yet." }, h);
   const manifest = await stored.json();
   if (!open) {

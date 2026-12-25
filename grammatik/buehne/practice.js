@@ -50,7 +50,7 @@ export function createPractice(B, strip, hooks = {}) {
   /* order: where is the mistake? The strip shows the learner's own order, then the machine reacts */
   function diagnose(item, order) {
     const roles = order.map((t) => item.roles[t] || 'x'), n = roles.length;
-    const vWant = item.q === 'yn' ? 0 : 1, iv = roles.indexOf('v'), it = roles.lastIndexOf('t');
+    const vWant = item.verbSeat ?? (item.q === 'yn' ? 0 : 1), iv = roles.indexOf('v'), it = roles.lastIndexOf('t');
     if (it >= 0 && it !== n - 1) return { k: 't_end', anim: 'slip' };
     if (iv >= 0 && iv !== vWant) return { k: vWant === 0 ? 'v_1' : 'v_2', anim: 'stall', at: iv };
     if (item.first != null && order[0] !== item.first && vWant === 1) return { k: 'first', anim: 'mark', at: 0 };
@@ -71,10 +71,10 @@ export function createPractice(B, strip, hooks = {}) {
       if (right) { const good = hit + (item.end || ''); await strip.setClamp(true); play.right(); tell('ok', `<b>${T('right')}</b> ${rich(good)}`); count(tries === 1); return { right: true, tries, said: good }; }
       const d = diagnose(item, order); play.wrong();
       if (d.anim === 'slip') await strip.slip(); else if (d.anim === 'stall') { strip.shake(d.at); strip.mark(d.at, 'bad'); await B.wait(0.5); } else { strip.mark(d.at, 'bad'); await B.wait(0.4); }
-      if (tries >= 3) { const good = item.ok[0] + (item.end || ''); tell('no', `${T('rightis')} <b>${rich(good)}</b>`); count(false); return { right: false, tries, said, good }; }
+      if (!hooks.keepTrying && tries >= 3) { const good = item.ok[0] + (item.end || ''); tell('no', `${T('rightis')} <b>${rich(good)}</b>`); count(false); return { right: false, tries, said, good }; }
       const known = Object.entries(item.bad || {}).find(([s]) => fold(s) === fold(said));       // a known wrong sentence has its own reason
       tell('no', `<b>${T('notyet')}</b> ${rich(known ? known[1] : item.why && item.why[d.k] || why(d.k))}`); await miss(item, tries);
-      if (tries === 2) {        // the hint: the verb engine and the last wagon are put in place
+      if (!hooks.keepTrying && tries === 2) {        // the hint: the verb engine and the last wagon are put in place
         const good = item.ok[0].split(' '); fixed = {};
         item.roles.forEach((r, t) => { if (r === 'v' || r === 't') { const s = locate(item.tiles, good, t); if (s >= 0) fixed[s] = t; } });
       }
@@ -110,7 +110,7 @@ export function createPractice(B, strip, hooks = {}) {
           play.wrong(); b.disabled = true; b.classList.add('out'); prompt(fill(o));
           tell('no', `<b>${T('nofit')}</b> ${rich((item.why && item.why[i]) || why('form'))}`); await miss(item, tries, { pick: i });
           // the last wrong pick (the 2nd of three options, the 3rd of more) is staged and answered like the first, then the solution
-          if (tries >= 2 && item.options.length <= 3 || tries >= 3) { tell('no', `${T('rightis')} <b>${rich(filled(item.q, item.options[item.right]))}</b>`); count(false); box.replaceChildren(); done({ right: false, tries }); return; }
+          if (!hooks.keepTrying && (tries >= 2 && item.options.length <= 3 || tries >= 3)) { tell('no', `${T('rightis')} <b>${rich(filled(item.q, item.options[item.right]))}</b>`); count(false); box.replaceChildren(); done({ right: false, tries }); return; }
           busy(false);
         };
         box.appendChild(b);
@@ -136,7 +136,7 @@ export function createPractice(B, strip, hooks = {}) {
         if (right) { busy(true); play.right(); ok.onclick = null; inp.onkeydown = null; tell('ok', `<b>${T('right')}</b> ${esc(whole(said))}${item.end ?? '.'}`); count(tries === 1); box.replaceChildren(); $('say').style.display = 'none'; done({ right: true, tries, said }); return; }
         play.wrong();
         const known = Object.entries(item.bad || {}).find(([s]) => fold(s) === fold(v));
-        if (tries >= 3) { busy(true); ok.onclick = null; inp.onkeydown = null; tell('no', `${T('rightis')} <b>${rich(whole(item.ok[0]))}${item.end ?? '.'}</b>`); count(false); box.replaceChildren(); $('say').style.display = 'none'; done({ right: false, tries }); return; }
+        if (!hooks.keepTrying && tries >= 3) { busy(true); ok.onclick = null; inp.onkeydown = null; tell('no', `${T('rightis')} <b>${rich(whole(item.ok[0]))}${item.end ?? '.'}</b>`); count(false); box.replaceChildren(); $('say').style.display = 'none'; done({ right: false, tries }); return; }
         const close = item.ok.some((s) => fold(s) === fold(v));       // only the capital letters differ
         tell('no', `<b>${T('notyet')}</b> ${rich(close ? why('caps') : known ? known[1] : tries === 2 && item.hint ? item.hint : why('type'))}`);
         reacting = true; busy(true); inp.readOnly = true;

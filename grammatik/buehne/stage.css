@@ -571,3 +571,6 @@ canvas.propsb { z-index: 3; }
 
 .roomy .bub .cs.e { background: #ffe08a; color: #2a2f3a; }
 #people.cut canvas { transition: none; }
+
+/* Keep the feedback action easy to find alongside Play along when the film ends. */
+#fbBtn.done { background: var(--ac2, #e7edff); color: var(--ac, #175bb8); font-weight: 750; }

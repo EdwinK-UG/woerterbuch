@@ -44,7 +44,14 @@ const PARTS = {
     ['practice', 'Exercices', 'Comment rendre les exercices plus amusants\u202f?'],
     ['bugs', 'Problèmes', 'Qu’est-ce qui était cassé, lent ou coupé\u202f? Quelle partie\u202f?']],
 }[LANG];
-const FIELDS = ['free', ...PARTS.map((p) => p[0])];
+const POSITIVE = {
+  en: ['What worked', 'Which explanation, picture or practice round helped you?'],
+  de: ['Was gut war', 'Welche Erklärung, Animation oder Aufgabe hat dir geholfen?'],
+  sw: ['Kilichosaidia', 'Ni maelezo, picha au zoezi gani lililokusaidia?'],
+  fr: ['Points positifs', 'Quelle explication, animation ou activité t’a aidé·e ?'],
+}[LANG];
+const SECTIONS = [...PARTS, ['good', ...POSITIVE]];
+const FIELDS = ['free', ...SECTIONS.map((p) => p[0])];
 
 // the kind of device, for tracing bugs (nothing that identifies a person): 'phone · iOS · Safari'
 function device() {
@@ -54,14 +61,14 @@ function device() {
   const br = /SamsungBrowser/.test(ua) ? 'Samsung' : /Edg\//.test(ua) ? 'Edge' : /Firefox|FxiOS/.test(ua) ? 'Firefox' : /CriOS|Chrome/.test(ua) ? 'Chrome' : /Safari/.test(ua) ? 'Safari' : 'other';
   return `${kind} · ${os} · ${br}`;
 }
-export function createMeinung(B, { scene, versions }) {
+export function createMeinung(B, { scene, versions, animation = '' }) {
   const btn = document.createElement('button'); btn.type = 'button'; btn.id = 'fbBtn'; btn.innerHTML = `★ <span class="t">${TXT.btn}</span>`; btn.title = TXT.title; btn.setAttribute('aria-label', TXT.btn);
   ($('meta') || $('ctl')).appendChild(btn);
   const box = document.createElement('div'); box.className = 'fb'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', TXT.title);
   document.body.appendChild(box);
   const label = (v) => TXT.v[v.slice(0, 2)];
-  const state = { ratings: {}, prefer: null, more: false };
-  const seen = () => { try { return JSON.parse(localStorage.getItem('buehne-seen-' + scene) || '[]'); } catch (e) { return []; } };
+  const state = { ratings: {}, prefer: null, text: {}, more: Boolean(animation) };
+  const seen = () => { try { return JSON.parse(localStorage.getItem('buehne-seen-' + (animation ? 'a1-' + scene : scene)) || '[]'); } catch (e) { return []; } };
   // the version being watched first, then the others this browser has watched
   const rated = () => [VERSION, ...versions.filter((v) => v !== VERSION && seen().includes(v))];
   const stars = (v) => `<div class="fb-row"><span>${esc(label(v))}</span><div class="fb-stars" role="radiogroup" aria-label="${esc(label(v))}">${[1, 2, 3, 4, 5].map((n) => `<button type="button" data-v="${v}" data-n="${n}" role="radio" aria-checked="false" aria-label="${n} ★">★</button>`).join('')}</div></div>`;
@@ -71,9 +78,10 @@ export function createMeinung(B, { scene, versions }) {
       ${rs.map(stars).join('')}
       ${rs.length > 1 ? `<div class="fb-pick" role="group" aria-label="${esc(TXT.which)}"><span>${TXT.which}</span>${[...rs, 'same'].map((v) => `<button type="button" data-p="${v}" aria-pressed="false">${esc(v === 'same' ? TXT.same : label(v))}</button>`).join('')}</div>` : ''}
       <textarea data-f="free" maxlength="4000" rows="3" placeholder="${esc(TXT.free)}" aria-label="${esc(TXT.free)}"></textarea>
-      <button type="button" class="fb-more" data-more aria-expanded="false">+ ${TXT.more}</button>
-      <div class="fb-parts" hidden>${PARTS.map(([k, h, q]) => `<label class="fb-part"><span>${esc(h)}</span><textarea data-f="${k}" maxlength="4000" rows="2" placeholder="${esc(q)}"></textarea></label>`).join('')}</div>
+      <button type="button" class="fb-more" data-more aria-expanded="${state.more}">${state.more ? '– '+TXT.less : '+ '+TXT.more}</button>
+      <div class="fb-parts"${state.more ? '' : ' hidden'}>${SECTIONS.map(([k, h, q]) => `<label class="fb-part"><span>${esc(h)}</span><textarea data-f="${k}" maxlength="4000" rows="2" placeholder="${esc(q)}"></textarea></label>`).join('')}</div>
       <div class="fb-act"><span class="fb-msg" aria-live="polite"></span><button type="button" class="main" data-send>${TXT.send}</button></div></div>`;
+    for (const input of box.querySelectorAll('[data-f]')) input.value = state.text[input.dataset.f] || '';
     paint();
   }
   function paint() {
@@ -85,12 +93,13 @@ export function createMeinung(B, { scene, versions }) {
   const open = () => { wasPaused = B.S.paused; draw(); box.classList.add('on'); B.setPaused(true); box.querySelector('.fb-stars button').focus(); };
   const close = () => { box.classList.remove('on'); B.setPaused(wasPaused); btn.focus({ preventScroll: true }); };
   btn.onclick = open;
+  box.addEventListener('input', (e) => { if (e.target.dataset.f) state.text[e.target.dataset.f] = e.target.value; });
   box.addEventListener('click', async (e) => {
     const t = e.target;
     if (t === box || t.closest('[data-x]')) { close(); return; }
     const star = t.closest('.fb-stars button'); if (star) { const v = star.dataset.v; state.ratings[v] = state.ratings[v] === +star.dataset.n ? null : +star.dataset.n; paint(); return; }
     const pick = t.closest('.fb-pick button'); if (pick) { state.prefer = state.prefer === pick.dataset.p ? null : pick.dataset.p; paint(); return; }
-    const more = t.closest('[data-more]'); if (more) { const p = box.querySelector('.fb-parts'); p.hidden = !p.hidden; more.setAttribute('aria-expanded', String(!p.hidden)); more.textContent = p.hidden ? '+ ' + TXT.more : '– ' + TXT.less; if (!p.hidden) p.querySelector('textarea').focus(); return; }
+    const more = t.closest('[data-more]'); if (more) { const p = box.querySelector('.fb-parts'); p.hidden = !p.hidden; state.more = !p.hidden; more.setAttribute('aria-expanded', String(!p.hidden)); more.textContent = p.hidden ? '+ ' + TXT.more : '– ' + TXT.less; if (!p.hidden) p.querySelector('textarea').focus(); return; }
     if (t.closest('[data-send]')) {
       const text = Object.fromEntries(FIELDS.map((f) => [f, box.querySelector(`[data-f="${f}"]`).value.trim()]));
       if (!Object.values(state.ratings).some((x) => x) && !state.prefer && FIELDS.every((f) => !text[f])) { msg(TXT.need, 'no'); return; }
@@ -98,9 +107,9 @@ export function createMeinung(B, { scene, versions }) {
       msg(TXT.sending); t.disabled = true;
       try {
         const r = await fetch((cfg.workerUrl || '') + '/scene-feedback', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ scene, version: VERSION, ratings: state.ratings, prefer: state.prefer, ...text, device: device(), watched: seen(), lang: LANG }) });
-        if (!r.ok && r.status !== 429) throw Error(r.status);
-        state.ratings = {}; state.prefer = null; box.querySelectorAll('textarea').forEach((x) => (x.value = '')); paint(); msg(TXT.thanks, 'ok'); t.disabled = false;
+          body: JSON.stringify({ scene, animation, act: B.S.scene < (B.S.scenes?.length || 0) ? B.S.scene + 1 : null, line: B.S.line?.id, version: VERSION, ratings: state.ratings, prefer: state.prefer, ...text, device: device(), watched: seen(), lang: LANG }) });
+        if (!r.ok) throw Error(r.status);
+        state.ratings = {}; state.prefer = null; state.text = {}; box.querySelectorAll('textarea').forEach((x) => (x.value = '')); paint(); msg(TXT.thanks, 'ok'); t.disabled = false;
       } catch (err) { msg(TXT.fail, 'no'); t.disabled = false; }
     }
   });

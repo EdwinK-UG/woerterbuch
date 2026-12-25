@@ -95,6 +95,13 @@ export function createDirector(ctx) {
           if (val && typeof val === 'object') {
             if (val.from != null) V[part] = val.from;
             running.push(B.tween(V, part, val.to, val.dur || 0.001, val.ease === 'linear' ? (q) => q : undefined));
+          } else if (part === 'developPrint' && val > 0) {
+            V.developPrint = val;
+            const mask = 1 << (val - 1);
+            if (!(V.printMask & mask)) {
+              V.printMask = (V.printMask || 0) | mask;
+              V.prints = (V.prints || 0) + 1;
+            }
           } else V[part] = part === 'sign' ? (val ? (B.data('signs')[val] ?? val) : val) : val;
         }
         return;
