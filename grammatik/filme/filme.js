@@ -2,6 +2,9 @@
    Their scenes, boards, words and recordings come with the chapter's private cues (k<n>-en-long); the pictures are the
    stage's own. A film that gets places or things of its own moves to a page of its own, as grammatik/tandem/ has. */
 export const FILME = {
+  94: ['dorf', 'adler opa anton', 'Der würde-Bus', 'Im Dorf wird geträumt, gebeten und geplant.'],
+  96: ['redaktion', 'lena adler', 'Die erste Woche in der Redaktion', 'Lena arbeitet zum ersten Mal bei der Zeitung, und Frau Adler gibt Rat.'],
+  98: ['wohnung', 'huber anton opa', 'Die Generalprobe', 'Frau Huber, Anton und Opa Sepp proben ein Theaterstück und tun so, als ob.'],
   100: ['werkstatt', 'berger lena', 'Die Nacht vor der Eröffnung', 'Morgen eröffnet die neue Ausstellung im Dorfmuseum, und Herr Berger und Lena haben noch viel vor.'],
   105: ['dorf', 'anton adler', 'Auf dem Flohmarkt', 'Anton verkauft alte Dinge, und Frau Adler sucht einen Koffer.'],
   109: ['wohnung', 'lena berger huber', 'Wo oder wohin?', 'Im Reisebüro stehen nach der Renovierung überall Kartons.'],
@@ -20,4 +23,18 @@ export const FILME = {
   130: ['wohnung', 'huber anton berger', 'Eine Woche mit der Katze', 'Frau Huber verreist, und Anton passt auf ihre Katze auf.'],
   131: ['dorf', 'lena huber opa', 'Die Dorfdetektive', 'Lena, Frau Huber und Opa Sepp raten, was im Dorf los ist.'],
   133: ['dorf', 'opa lena max', 'Opa wird achtzig: lassen', 'Opa Sepp wird achtzig, und Lena organisiert ein Gartenfest.'],
+  134: ['wohnung', 'huber lena opa', 'Nach der Party', 'Frau Huber räumt mit Lena und Opa Sepp auf.'],
+  136: ['dorf', 'adler anton lena', 'Der Wind auf dem Markt', 'Der Wind bringt auf dem Markt die Schilder durcheinander.'],
+  137: ['wohnung', 'opa liv max', 'Es war einmal', 'Opa Sepp erzählt Liv und Max eine Geschichte.'],
+  138: ['redaktion', 'berger lena adler', 'Im Fundbüro', 'Herr Berger sortiert im Fundbüro, was andere vergessen haben.'],
+  139: ['redaktion', 'huber anton lena', 'Sprechstunde', 'Lena hat ihren ersten Tag in Frau Hubers Tierarztpraxis.'],
+  140: ['bahnhof', 'berger opa lena', 'Der Hochzeitszug', 'Opa Sepp und Lena fahren mit dem Zug zu einer Hochzeit.'],
+  141: ['see', 'berger lena huber', 'Der erste Abend auf dem Campingplatz', 'Herr Berger zeltet zum ersten Mal, und ihm fehlt so einiges.'],
+  142: ['dorf', 'adler opa anton', 'Die Seilbahn macht auf', 'Zur ersten Fahrt der neuen Seilbahn kommt das halbe Dorf.'],
+  143: ['wohnung', 'opa huber berger', 'Frühstück in der Pension Möwe', 'Opa Sepp und Herr Berger frühstücken in Frau Hubers Pension am Meer.'],
+  144: ['redaktion', 'adler anton lena', 'Die Requisitenliste', 'Bald ist Premiere, aber die Bühne ist noch leer.'],
+  146: ['dorf', 'berger opa lena', 'Das Rennen am Kirchberg', 'Lena fährt ihr erstes Seifenkistenrennen.'],
+  147: ['dorf', 'berger huber lena', 'Ein Morgen im Zoo', 'Herr Berger fotografiert im Zoo, und Frau Huber führt herum.'],
+  148: ['wohnung', 'huber adler', 'Neues aus dem Friseursalon', 'Im Friseursalon wird viel erzählt.'],
+  170: ['redaktion', 'berger huber adler', 'Im Synchronstudio', 'Frau Huber spricht eine Rolle in einer Serie, und Frau Adler hört genau zu.'],
 };

@@ -1484,6 +1484,9 @@ const WERKSTATT = {
 /* B2 films on the shared page */
 // grammatik/filme/: [chapter, title of its film]. English only so far; every chapter's film stands at the top of its page.
 for (const [n, title] of [
+  [94, 'Der würde-Bus'],
+  [96, 'Die erste Woche in der Redaktion'],
+  [98, 'Die Generalprobe'],
   [100, 'Die Nacht vor der Eröffnung'],
   [105, 'Auf dem Flohmarkt'],
   [109, 'Wo oder wohin?'],
@@ -1502,7 +1505,21 @@ for (const [n, title] of [
   [130, 'Eine Woche mit der Katze'],
   [131, 'Die Dorfdetektive'],
   [133, 'Opa wird achtzig: lassen'],
-]) WERKSTATT[n] = { ...WERKSTATT[n], film: [`grammatik/filme/index.html?v=1818&film=${n}`, title], inline: true, audio: true, hero: true, langs: ['en'],
+  [134, 'Nach der Party'],
+  [136, 'Der Wind auf dem Markt'],
+  [137, 'Es war einmal'],
+  [138, 'Im Fundbüro'],
+  [139, 'Sprechstunde'],
+  [140, 'Der Hochzeitszug'],
+  [141, 'Der erste Abend auf dem Campingplatz'],
+  [142, 'Die Seilbahn macht auf'],
+  [143, 'Frühstück in der Pension Möwe'],
+  [144, 'Die Requisitenliste'],
+  [146, 'Das Rennen am Kirchberg'],
+  [147, 'Ein Morgen im Zoo'],
+  [148, 'Neues aus dem Friseursalon'],
+  [170, 'Im Synchronstudio'],
+]) WERKSTATT[n] = { ...WERKSTATT[n], film: [`grammatik/filme/index.html?v=1835&film=${n}`, title], inline: true, audio: true, hero: true, langs: ['en'],
   btn: ['film', 'users', title], card: [title, '', [['film', 'Animation starten', 'play']]], ...(WERKSTATT[n] ? { extra: WERKSTATT[n].btn } : {}) };   // extra: the chapter's earlier scene keeps its button
 for (const n of [127]) WERKSTATT[n].fix = true;      // the film's cues bring corrections of the lesson's text (fixLesson)
 /* end of the B2 films */
