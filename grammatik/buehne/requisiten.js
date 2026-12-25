@@ -26,6 +26,7 @@
    as the new word: a verb folding into a noun), and morph on a picture bubble (pic): it flips over to the picture `to`.
    Since k88 (Dativ und Akkusativ): the word looks 'iron' (a light iron block: a pronoun) and 'magnet' (the verb).
    Every act starts clean: no props, no tape, no dimming, no rain, no tint, nobody a ghost, nobody riding or sitting. */
+import { drawAnimated } from './bewegung.js?v=1';
 import { THINGS } from './tiere.js';
 import { BILDER } from './bilder.js';
 import * as baked from './baked.js';
@@ -54,7 +55,7 @@ export function createRequisiten(B) {
   const tmp = document.createElement('canvas'), tmp2 = document.createElement('canvas');
 
   /* ---------- steps ---------- */
-  const FIELDS = ['thing', 'word', 'pic', 'x', 'y', 'd', 'rot', 's', 'alpha', 'glow', 'bob', 'tone', 'flip', 'look', 'on', 'w'];
+  const FIELDS = ['thing', 'word', 'pic', 'x', 'y', 'd', 'rot', 's', 'alpha', 'glow', 'bob', 'tone', 'flip', 'look', 'on', 'w', 'labels'];
   function prop(v) {
     for (const [id, o] of Object.entries(v)) {
       if (o === null) { gone(P.get(id)); P.delete(id); continue; }
@@ -388,7 +389,9 @@ export function createRequisiten(B) {
     const draw = (cc) => {
       cc.save(); cc.translate(f.x + (p.nx || 0), f.y - w.y * s + (p.ny || 0) - set0); cc.rotate(p.rot); cc.scale(w.flip ? -sc : sc, sc);
       if (p.glow > 0 && p.tone !== 'ghost') { cc.shadowColor = `rgba(255,250,215,${Math.min(1, p.glow)})`; cc.shadowBlur = 18 * p.glow; }
-      if (p.word != null) { if (w.flip) cc.scale(-1, 1); drawWord(cc, p, s); } else if (p.pic != null) { if (w.flip) cc.scale(-1, 1); drawPic(cc, p, s); } else drawThing(cc, p.thing, s);
+      if (p.word != null) { if (w.flip) cc.scale(-1, 1); drawWord(cc, p, s); } else if (p.pic != null) { if (w.flip) cc.scale(-1, 1); drawPic(cc, p, s); }
+      else if (p.thing?.startsWith('dk')) drawAnimated(cc, p, s, B.S.t - p.t0, drawThing, REDUCED);
+      else drawThing(cc, p.thing, s);
       cc.restore();
     };
     c.save(); c.globalAlpha = p.alpha * p.vis;

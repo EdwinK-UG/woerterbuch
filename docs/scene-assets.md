@@ -196,3 +196,7 @@ Item types:
 ## Art that belongs to one film (`assets/film/`)
 
 `assets/film/<base>/` holds images made for one film, with `art.json` naming them. The bake tool never touches this folder. `k401` (the mountain hut) has its two places, 16 pictures of meaning, its things and `opening.webp`, the poster of its opening film. Some small objects in the pictures come from [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) (Copyright (c) Microsoft Corporation, MIT License).
+
+## Animated props
+
+`grammatik/buehne/bewegung.js` draws a beacon (`dkBeacon`, brightness in `w`), a time ribbon (`dkRibbon`, modes 1–3 for sequence, parallel and reversed colours), a placement demonstration (`dkCafe`, progress in `w`), a magnifier (`dkDetail`) and a carrier (`dkTrolley`). The ribbon and placement props take two scene-supplied strings in `labels`. Select the variant with `look`. The player uses its own clock and honours reduced motion.
