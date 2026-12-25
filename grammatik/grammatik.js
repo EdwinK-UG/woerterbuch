@@ -1415,6 +1415,10 @@ const WERKSTATT = {
     opening: { poster: 'assets/film/k407/opening.webp', title: 'Nach dem Dorffest', text: 'Frau Adler fragt, wie das Fest war. Achte darauf, wo die kleinen Wörter „auch“ und „sogar“ stehen.', seconds: 28,
       next: 'Der Morgen nach dem Fest', nextText: 'Dieselbe Wiese, jetzt Schritt für Schritt: wohin „auch“ und „sogar“ gehören. Danach übst du selbst.' },
     btn: ['dorffest', 'users', 'Der Morgen nach dem Fest'], card: ['Der Morgen nach dem Fest', 'Auf der Festwiese wird aufgeräumt, und Frau Adler sammelt Stimmen zum Fest. Dabei siehst du, wo kleine Wörter wie „auch“ stehen. Erklärt auf Englisch, mit Ton. Danach übst du selbst.', [['dorffest', 'Animation starten', 'play']]] },
+  408: { wartezimmer: ['grammatik/wartezimmer/index.html?v=11', 'Im Wartezimmer – Bekannt und neu im Satz'], inline: true, audio: true, hero: true, langs: ['en'],
+    opening: { poster: 'assets/film/k408/opening.webp', title: 'Das Rezept', text: 'Frau Huber hat Husten, und Lenas Drucker macht, was er will. Achte darauf, wo „ein Rezept“ und „das Rezept“ stehen.', seconds: 19,
+      next: 'Im Wartezimmer', nextText: 'Dieselbe Praxis, jetzt Schritt für Schritt: Bekanntes steht links, Neues rechts. Danach übst du selbst.' },
+    btn: ['wartezimmer', 'users', 'Im Wartezimmer'], card: ['Im Wartezimmer', 'In Lenas Praxis wird der Satz zum Wartezimmer: Bekanntes sitzt links, Neues rechts an der Tür. Erklärt auf Englisch, mit Ton. Danach übst du selbst.', [['wartezimmer', 'Animation starten', 'play']]] },
   // An entry with only an opening: the film stands alone under the title, and the chapter's own page follows. When its
   // animation is ready, add the scene (hero: true, btn, card ...) here, and next and nextText to the opening.
   415: { opening: { poster: 'assets/film/k415/opening.webp', title: 'Der traurige Zaun', text: 'Lena hat ihren ersten Garten, und ihr Zaun braucht dringend Farbe. Achte darauf, womit die Sätze enden.', seconds: 23 } },
