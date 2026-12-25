@@ -24,7 +24,8 @@ test('the A1 English film edition covers the full app order with distinct revisi
 test('the revision document keeps feedback under its exact animation and quotes viewer submissions', async () => {
   const {feedbackMarkdown} = await import('../js/film-feedback-inbox.mjs');
   const first = {id:1,scene:'k17',version:'en-long',animation:'first-build',created:'2026-12-26',act:2,line:'e05',pictures:'# A heading\nMake the arrow slower.',screenshots:['png','webp']};
-  const second = {id:2,scene:'k17',version:'en-long',animation:'second-build',created:'2026-12-27',practice:'Put the example before the exercise.'};
+  const second = {id:2,scene:'k17',version:'en-long',animation:'second-build',created:'2026-12-27',practice:'Put the example before the exercise.',
+    opened_at:'2026-12-27T18:42:00.101Z',position:{part:'watch',index:2,ms:65035,cue:'e15',take:1,cueMs:450}};
   const text=feedbackMarkdown([first,second],[{...first,chapter:13,title:'Who drew whom?'}]);
   assert.match(text,/## A1 Chapter 13 · Who drew whom\?/);
   assert.match(text,/Animation ID: first-build/);
@@ -33,4 +34,12 @@ test('the revision document keeps feedback under its exact animation and quotes 
   assert.match(text,/Screenshot 1\]\(screenshots\/feedback-1-1\.png\)/);
   assert.match(text,/Screenshot 2\]\(screenshots\/feedback-1-2\.webp\)/);
   assert.match(text,/Animation ID: second-build/);
+  assert.match(text,/Form opened 2026-12-27T18:42:00\.101Z/);
+  const [, jump] = /Jump to Act 2 · 1:05\.035\]\(([^)]+)\)/.exec(text);
+  const [route, query] = new URL(jump).hash.split('?');
+  assert.equal(route, '#/g/17/film');
+  const target = new URLSearchParams(query);
+  assert.equal(target.get('edition'), 'second-build');
+  assert.equal(target.get('lang'), 'en');
+  assert.equal(JSON.parse(target.get('seek')).cueMs,450);
 });

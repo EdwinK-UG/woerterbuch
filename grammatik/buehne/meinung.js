@@ -143,7 +143,22 @@ export function createMeinung(B, { scene, versions, animation = '' }) {
       .forEach(control => { control.disabled = state.sending; });
   }
   let wasPaused = false;
-  const open = () => { wasPaused = B.S.paused; draw(); box.classList.add('on'); B.setPaused(true); box.querySelector('.fb-stars button').focus(); };
+  const open = () => {
+    wasPaused = B.S.paused;
+    const openedAt = new Date().toISOString();
+    B.setPaused(true);
+    // A draft keeps the position it was about when first opened, including across attachment picks.
+    if (!state.context || (!state.sending && !state.attachments.length && !state.prefer &&
+        !Object.values(state.ratings).some(Boolean) && !Object.values(state.text).some(text => text.trim()))) {
+      const position = B.feedbackPosition?.() || null;
+      state.context = {
+        openedAt, position,
+        act: position?.part === 'watch' ? position.index : null,
+        line: position?.cue || '',
+      };
+    }
+    draw(); box.classList.add('on'); box.querySelector('.fb-stars button').focus();
+  };
   const close = () => { box.classList.remove('on'); B.setPaused(wasPaused); btn.focus({ preventScroll: true }); };
   btn.onclick = open;
   box.addEventListener('input', (e) => { if (e.target.dataset.f) state.text[e.target.dataset.f] = e.target.value; });
@@ -188,7 +203,7 @@ export function createMeinung(B, { scene, versions, animation = '' }) {
       state.sending = true;
       paintAttachments();
       try {
-        const feedback = JSON.stringify({ scene, animation, act: B.S.scene < (B.S.scenes?.length || 0) ? B.S.scene + 1 : null, line: B.S.line?.id, version: VERSION, ratings: state.ratings, prefer: state.prefer, ...text, device: device(), watched: seen(), lang: LANG });
+        const feedback = JSON.stringify({ scene, animation, ...state.context, version: VERSION, ratings: state.ratings, prefer: state.prefer, ...text, device: device(), watched: seen(), lang: LANG });
         const request = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: feedback };
         if (state.attachments.length) {
           const multipart = new FormData();

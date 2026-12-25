@@ -10,7 +10,8 @@
    (?local, from the git-ignored .local/scenes/<chapter>/) or, embedded, from the lesson page. */
 
 import { createFiguren, makeRive } from './figuren.js?v=14';
-import { createTon } from './ton.js?v=1';
+import { createTon } from './ton.js?v=2';
+import { feedbackPosition, readFeedbackPosition } from './feedback-position.mjs';
 
 const qs = new URLSearchParams(location.search);
 export const LOCAL = qs.has('local'), EMBED = window.parent !== window, TEST = qs.has('test');
@@ -184,7 +185,7 @@ export function createStage({ set, priv, tag, keys, onCast = () => {}, z0 = 2.75
           const [t, id, who] = cid.split('|'); if (t !== tag || !v || typeof v.say !== 'string') continue;
           if (id === 'data') { try { Object.assign(out, JSON.parse(v.say)); } catch (err) { /* nothing */ } }
           else if (id.startsWith('clip:')) (out.clipUrls ||= {})[id.slice(5)] = v.url;      // a silent film inside a scene (filmclip.js)
-          else out.lines[id] = { who, text: v.say, url: v.seconds > 0.2 ? v.url : null };
+          else out.lines[id] = { who, text: v.say, seconds: v.seconds, url: v.seconds > 0.2 ? v.url : null };
         }
         ok(Object.keys(out.lines).length ? out : null);
       });
@@ -207,7 +208,10 @@ export function createStage({ set, priv, tag, keys, onCast = () => {}, z0 = 2.75
   const wait = (sec, gen = S.gen) => new Promise((ok, no) => S.waits.push({ at: S.t + sec, ok, no, gen }));
   const until = (fn, gen = S.gen) => new Promise((ok, no) => S.waits.push({ fn, ok, no, gen }));
   const tween = (obj, key, to, dur, ease = ss) => new Promise((ok) => S.tweens.push({ obj, key, a: obj[key], b: to, t0: S.t, dur: Math.max(0.001, REDUCED && dur > 0.3 ? 0.001 : dur), ok, ease }));
-  function abortAll() { S.gen++; for (const w of S.waits) w.no(new Abort()); S.waits = []; S.tweens = []; stopAudio(); }
+  function abortAll() {
+    S.gen++; for (const w of S.waits) w.no(new Abort()); S.waits = []; S.tweens = [];
+    segment = null; cue = null; seek = null; resumeJump = false; S.feedbackSeeking = false; stopAudio();
+  }
   const live = (gen) => { if (gen !== S.gen) throw new Abort(); };
 
   /* ---------- people ---------- */
@@ -340,6 +344,48 @@ export function createStage({ set, priv, tag, keys, onCast = () => {}, z0 = 2.75
   const data = (k) => (S.lines && S.lines[k]) || {};
 
   /* ---------- speaking ---------- */
+  let segment = null, cue = null, seek = null, resumeJump = false;
+  const ms = (seconds) => Math.max(0, Math.round(seconds * 1000));
+  function feedbackSegment(part, index) {
+    segment = { part, index, at: S.t, ready: part === 'practice', takes: new Map() };
+    cue = null;
+  }
+  function feedbackReady() {
+    if (segment?.part === 'watch') { segment.at = S.t; segment.ready = true; }
+  }
+  function positionAtFeedback() {
+    if (!segment || S.feedbackSeeking) return null;
+    const elapsed = segment.ready ? (segment.end ?? S.t) - segment.at : 0;
+    const position = { part: segment.part, index: segment.index, ms: ms(elapsed), muted: S.muted };
+    if (cue) {
+      const offset = cue.player && cue.end == null ? cue.player.currentTime
+        : cue.player ? cue.duration + (segment.end ?? S.t) - cue.end : (segment.end ?? S.t) - cue.at;
+      Object.assign(position, { cue: cue.id, take: cue.take, cueMs: ms(offset) });
+    }
+    return feedbackPosition(position);
+  }
+  function markCue(id, player) {
+    if (!segment) return null;
+    const take = (segment.takes.get(id) || 0) + 1;
+    segment.takes.set(id, take);
+    cue = { id, take, at: S.t, player };
+    return cue;
+  }
+  function seekRemaining() {
+    if (!seek || !segment?.ready) return Infinity;
+    if (!seek.cue) return Math.max(0, seek.ms / 1000 - (S.t - segment.at));
+    // The same cue and occurrence survives different loading times on the two devices.
+    if (seek.cue !== cue?.id || seek.take !== cue.take) return Infinity;
+    return Math.max(0, seek.cueMs / 1000 - (S.t - cue.at));
+  }
+  function finishSeek() {
+    if (cue) cue.resume = S.t - cue.at;
+    seek = null;
+    S.feedbackSeeking = false;
+    resumeJump = true;
+    setPaused(true);
+  }
+
   const sayHooks = [];                 // called with the speaker of every line (the bubble closes for someone else)
   function stopAudio() { ton.stop(); for (const a of Object.values(A)) setB(a, 'talking', false); }
   // say('l01'), say('l09', 'm02') (two at once), say('l04', { frame: ['liv', 'opa'] }) or { frame: false } (no close-up)
@@ -351,15 +397,39 @@ export function createStage({ set, priv, tag, keys, onCast = () => {}, z0 = 2.75
     const framed = opt.frame === false ? [] : (opt.frame ? opt.frame.map((k) => A[k]) : talkers).filter(inBase);
     if (S.zoom === false) { /* the camera stays; the spotlight shows who speaks */ } else if (isNarrator(l0.who)) wide(); else if (framed.length && framed.length === (opt.frame || talkers).length) closeUp(framed);
     const clips = lns.map(([id]) => S.audio.get(id)).filter(Boolean);
-    let dur = Math.max(1.2, plain(l0.text).length * 0.068 + 0.5);    // reading time when a line has no recording
-    if (clips.length && !S.muted) {
+    const reading = Math.max(1.2, plain(l0.text).length * 0.068 + 0.5);
+    // During a jump, play back the stage actions without fetching or playing each earlier voice.
+    const replay = Boolean(seek), voiced = clips.length && !S.muted;
+    const recorded = replay && voiced ? lns.map(([, line]) => line.seconds).filter(s => Number.isFinite(s) && s > 0) : [];
+    const length = recorded.length ? Math.max(...recorded) : reading * (opt.slow || 1);
+    let player = null;
+    const startVoice = async (offset = 0) => {
       stopAudio();
-      if ((await ton.play(clips, { live: () => live(gen), resumed: () => until(() => true, gen) })).length) dur = null;
-    }
-    S.line = { id: id0, who: l0.who, text: plain(l0.text), t0: S.t, dur: dur || 1, au: dur ? null : ton.playing[0] };
+      const active = await ton.play(clips, { live: () => live(gen), resumed: () => until(() => true, gen), offset });
+      return active[0] || null;
+    };
+    if (!replay && voiced) player = await startVoice();
+    const current = markCue(id0, player);
+    S.line = { id: id0, who: l0.who, text: plain(l0.text), t0: S.t, dur: recorded[0] || reading, au: player };
     talkers.forEach((a) => setB(a, 'talking', true));
     try {
-      if (dur) await wait(dur * (opt.slow || 1), gen); else await until(ton.over, gen);
+      if (replay) {
+        const begun = S.t;
+        await until(() => !seek || S.t >= begun + length, gen);
+        const offset = current?.resume ?? S.t - begun;
+        if (!seek && offset < length) {
+          if (voiced) {
+            player = await startVoice(offset);
+            S.line.au = player;
+            if (current) current.player = player;
+          }
+          if (!player) await wait(length - offset, gen);
+        }
+      } else if (!player) await wait(length, gen);
+      if (player) {
+        await until(ton.over, gen);
+        if (current) { current.end = S.t; current.duration = Number.isFinite(player.duration) ? player.duration : player.currentTime; }
+      }
       await wait(0.25, gen);
     } finally { talkers.forEach((a) => setB(a, 'talking', false)); ton.done(); }
   }
@@ -385,10 +455,18 @@ export function createStage({ set, priv, tag, keys, onCast = () => {}, z0 = 2.75
   const resetHooks = [];
   // the versions this visitor has watched (or practised) a part of, per scene, in this browser only
   function seen() { try { const k = 'buehne-seen-' + tag.replace(/(-en|-sw|-fr)?(-long)?$/, ''), v = new Set(JSON.parse(localStorage.getItem(k) || '[]')); v.add(VERSION); localStorage.setItem(k, JSON.stringify([...v])); } catch (e) { /* private mode */ } }
-  async function watch(from = 0) {
+  async function watch(from = 0, feedbackTarget = null) {
     abortAll(); for (const h of resetHooks) h('watch'); S.mode = 'watch'; setPaused(false); const gen = S.gen;
+    seek = feedbackTarget; S.feedbackSeeking = !!seek;
     try {
-      for (let i = from; i < S.scenes.length; i++) { S.scene = i; markDot(); for (const h of resetHooks) h('scene'); S.cutAt = S.t; await S.scenes[i].run(); if (gen !== S.gen) return; seen(); await wait(0.5, gen); }
+      for (let i = from; i < S.scenes.length; i++) {
+        S.scene = i; markDot(); for (const h of resetHooks) h('scene'); S.cutAt = S.t;
+        feedbackSegment('watch', i + 1);
+        await S.scenes[i].run(); if (gen !== S.gen) return;
+        seen(); await wait(0.5, gen);
+        if (seek) { finishSeek(); await until(() => true, gen); }
+      }
+      if (segment) segment.end = S.t;
       S.scene = S.scenes.length; markDot(); S.mode = 'idle'; seen(); if (S.onEnd) S.onEnd();
       $('fbBtn')?.classList.add('done');
     } catch (e) { if (!(e instanceof Abort)) console.error(e); }
@@ -403,7 +481,9 @@ export function createStage({ set, priv, tag, keys, onCast = () => {}, z0 = 2.75
   let last = performance.now(), visible = true;
   const onFrame = [];
   function frame(now) {
-    const dt = Math.min(TEST ? 2 : 0.25, (now - last) / 1000) * SPEED; last = now;
+    let dt = Math.min(TEST ? 2 : 0.25, (now - last) / 1000) * SPEED; last = now;
+    const remaining = seekRemaining();
+    if (S.feedbackSeeking && segment?.ready) dt = Math.min(dt * 12, 0.2, remaining);
     if (!S.paused) {
       S.t += dt;
       for (const tw of S.tweens) { const k = Math.min(1, (S.t - tw.t0) / tw.dur); tw.obj[tw.key] = tw.a + (tw.b - tw.a) * tw.ease(k); if (k >= 1) { tw.done = true; tw.ok(); } }
@@ -411,11 +491,28 @@ export function createStage({ set, priv, tag, keys, onCast = () => {}, z0 = 2.75
       stepActors(dt);
       const due = S.waits.filter((w) => w.gen !== S.gen || (w.at != null ? S.t >= w.at : w.fn()));
       S.waits = S.waits.filter((w) => !due.includes(w)); due.forEach((w) => (w.gen !== S.gen ? w.no(new Abort()) : w.ok()));
+      if (S.feedbackSeeking && dt >= remaining) finishSeek();
     }
     if (S.roomy) stepTilt(dt);
     aim(); stepCap();
     if (visible) { drawn = true; set.draw(S.t, S.paused ? 0 : dt); drawActors(); for (const f of onFrame) f(S.t, dt); }
     if (!TEST) requestAnimationFrame(frame);
+  }
+
+  function openFeedbackTarget(practise, animation) {
+    const target = readFeedbackPosition(qs.get('seek'));
+    if (!target) return;
+    if (animation && (S.lines.animationId !== animation || qs.get('revision') !== animation)) {
+      $('load').textContent = LANG === 'de' ? 'Diese Filmversion ist nicht mehr verfügbar.' : 'This film revision is no longer available.';
+      return;
+    }
+    const total = target.part === 'watch' ? S.scenes.length : S.lines.practice?.length;
+    if (!(target.index <= total)) return;
+    if (target.muted !== S.muted) $('sound').click();
+    $('start').style.display = 'none';
+    if (target.part === 'watch') watch(target.index - 1, target);
+    else practise(target.index - 1);
+    if (EMBED) parent.postMessage({ type: 'werkstatt-focus' }, location.origin);
   }
 
   /* ---------- start ---------- */
@@ -444,10 +541,16 @@ export function createStage({ set, priv, tag, keys, onCast = () => {}, z0 = 2.75
     if (ownLang) {
       const sel = document.createElement('select'); sel.id = 'langsel'; sel.setAttribute('aria-label', SUBS[LANG].lang);
       sel.innerHTML = langs.map((l) => `<option value="${l}"${l === LANG ? ' selected' : ''}>${l.toUpperCase()}</option>`).join('');
-      sel.onchange = () => { stopAudio(); const u = new URL(location.href); if (sel.value === 'de') u.searchParams.delete('lang'); else u.searchParams.set('lang', sel.value); location.replace(u); };
+      sel.onchange = () => {
+        stopAudio();
+        const u = new URL(location.href);
+        if (sel.value === 'de') u.searchParams.delete('lang'); else u.searchParams.set('lang', sel.value);
+        u.searchParams.delete('seek'); u.searchParams.delete('revision');
+        location.replace(u);
+      };
       $('meta').append(sel);
     }
-    if (feedback) import('./meinung.js?v=10').then((m) => m.createMeinung(B, {
+    if (feedback) import('./meinung.js?v=11').then((m) => m.createMeinung(B, {
       scene: typeof feedback === 'string' ? feedback : feedback.scene,
       animation: typeof feedback === 'string' ? '' : feedback.animation,
       versions: (langs || [LANG]).map((l) => l + '-long'),
@@ -489,7 +592,13 @@ export function createStage({ set, priv, tag, keys, onCast = () => {}, z0 = 2.75
       if (!isFull()) setMax(true);
     };
     addEventListener('keydown', (e) => { if (e.key === 'Escape' && S.max) setMax(false); });
-    $('play').onclick = () => { if (S.mode === 'idle') watch(Math.max(0, Math.min(S.scene, S.scenes.length - 1))); else setPaused(!S.paused); };
+    $('play').onclick = () => {
+      if (S.mode === 'idle') watch(Math.max(0, Math.min(S.scene, S.scenes.length - 1)));
+      else {
+        if (S.paused && resumeJump && !S.muted) { ton.unlock(); resumeJump = false; }
+        setPaused(!S.paused);
+      }
+    };
     $('prev').onclick = () => watch(Math.max(0, S.scene - 1));
     $('next').onclick = () => watch(Math.min(S.scenes.length - 1, S.scene + 1));
     $('try').onclick = () => ($('panel').classList.contains('pr') ? watch(0) : practise());
@@ -521,7 +630,8 @@ export function createStage({ set, priv, tag, keys, onCast = () => {}, z0 = 2.75
   }
 
   const B = { drawActors, S, A, set, CAST, $, need, place, walkTo, cast, turn, faceTo, sit, trig, face, setB, cam, closeUp, wide, say, caption, text, data,
-    wait, until, tween, abortAll, Abort, live, watch, setPaused, stopAudio, bodyRect, occupied, occupiers, start, fresh, onFrame, seen, tag, resetHooks, sayHooks, progress, isClean, players: ton.players };
+    wait, until, tween, abortAll, Abort, live, watch, setPaused, stopAudio, bodyRect, occupied, occupiers, start, fresh, onFrame, seen, tag, resetHooks, sayHooks, progress, isClean, players: ton.players,
+    feedbackSegment, feedbackReady, feedbackPosition: positionAtFeedback, openFeedbackTarget };
   if (qs.has('debug')) window.__stage = B;            // for checking the figures from the console
   return B;
 }

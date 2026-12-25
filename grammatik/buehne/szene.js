@@ -8,8 +8,8 @@
    `set` and `cast` repeat the file's own `set` and `cast` so the web page can start loading the set and the figures
    before the private file arrives (tests/scene-format.test.cjs checks that they match). `langs`: the versions the scene
    has (default all four; the B2–C1 films have 'de' and 'en'), for the language switch and the feedback form. */
-import { createStage, $, rich, LANG, LANGS, T } from './stage.js?v=17';
-import { createDirector } from './regie.js?v=16';
+import { createStage, $, rich, LANG, LANGS, T } from './stage.js?v=18';
+import { createDirector } from './regie.js?v=17';
 import { createStrip, wheel as makeWheel } from './satzband.js?v=16';
 import { createPractice } from './practice.js?v=16';
 import { createBlase } from './blase.js?v=16';
@@ -17,7 +17,7 @@ import { createTafel } from './tafel.js?v=16';
 import { createLicht } from './licht.js?v=16';
 import { createFx } from './tiere.js?v=8';
 import { sfx, play, unlockSfx } from './sfx.js?v=14';
-import { createKlang } from './klang.js?v=14';
+import { createKlang } from './klang.js?v=15';
 import { createHaende } from './haende.js?v=16';
 import { createFilmclip } from './filmclip.js?v=16';
 import { createDetails } from './details.js?v=16';
@@ -226,7 +226,7 @@ export function playScene({ base, set: setName, sets: more = [], cast, cases = f
     }
   }
 
-  async function practise() {
+  async function practise(from = 0) {
     B.abortAll(); clearAll(); S.mode = 'practice'; B.setPaused(false); setPractice(true); PR.reset(); PR.busy(true); const gen = S.gen;
     try {
       const P = stage(), ppl = (P.cast || []).filter((k) => A[k]);
@@ -234,7 +234,9 @@ export function playScene({ base, set: setName, sets: more = [], cast, cases = f
       await need(...ppl); B.live(gen);
       B.cast(...ppl); await D.now(P.start);
       let part = null; const parts = B.data('parts'), items = B.data('practice') || [];
-      for (const item of items) {
+      for (let i = from; i < items.length; i++) {
+        const item = items[i];
+        B.feedbackSegment('practice', i + 1);
         B.live(gen); PR.prepare(item, items.length); strip.clear(); PR.tell('', ''); flyer = null;
         const ps = (P.parts || {})[item.part] || {};
         if (item.part !== part) {
@@ -275,7 +277,7 @@ export function playScene({ base, set: setName, sets: more = [], cast, cases = f
   }
 
   /* ---------- start ---------- */
-  B.onFrame.push(() => { sfx.muted = S.muted; });         // (a click handler here ran before the button's own and had it the wrong way round)
+  B.onFrame.push(() => { sfx.muted = S.muted || S.feedbackSeeking; });         // no sound while reconstructing an earlier point
   const scenes = (lines) => {
     onSceneLoad?.(lines);
     klang.preload();
@@ -288,6 +290,7 @@ export function playScene({ base, set: setName, sets: more = [], cast, cases = f
     for (const id of ['goWatch', 'goTry']) $(id).addEventListener('click', unlockSfx);      // after the voices (ton.js), which come first
     clearAll(); if (S.lines.filmSet) useSet(S.lines.filmSet);      // the place of the first picture (since k415), when it is not the film's home
     await D.now(S.lines.filmStart || []); if (S.lines.camStart != null) S.cam.x = S.lines.camStart;
+    if (feedback) B.openFeedbackTarget(practise, feedback.animation);
     return true;
   });
   const api = { B, S, A, set, strip, PR, fx, ani, bubble, tafel, props, D, practise, watch: B.watch, ready };

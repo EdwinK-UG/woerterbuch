@@ -1,3 +1,5 @@
+import { feedbackJump, feedbackTime } from '../grammatik/buehne/feedback-position.mjs';
+
 const categories = {
   free: 'General feedback', understand: 'Understanding', pictures: 'Pictures and animation',
   practice: 'Play along', bugs: 'Problems', good: 'What worked', improve: 'Suggested improvements',
@@ -10,13 +12,15 @@ const ratings = {
 const groupKey = row => JSON.stringify([row.scene, row.version, row.animation]);
 const quoted = text => String(text).split('\n').map(line => '> ' + line).join('\n');
 const context = row => [
-  row.act && 'Act '+row.act,
+  !row.position && row.act && 'Act '+row.act,
   row.line && 'Line '+row.line,
   row.device,
 ].filter(Boolean).join(' · ');
 const attachments = row => (row.screenshots || []).map((extension, index) => ({
   position: index + 1, name: `feedback-${row.id}-${index + 1}.${extension}`,
 }));
+const positionLabel = ({ part, index, ms }, T = en => en) =>
+  (part === 'practice' ? T('Play along round', 'Mitspielrunde') : T('Act', 'Akt'))+' '+index+' · '+feedbackTime(ms);
 
 export function feedbackMarkdown(rows, groups) {
   const names = new Map(groups.map(group => [groupKey(group), group]));
@@ -41,6 +45,9 @@ export function feedbackMarkdown(rows, groups) {
     for (const row of entries) {
       text.push('### Feedback '+row.id+' · '+row.created);
       if (context(row)) text.push('', context(row));
+      if (row.opened_at) text.push('', 'Form opened '+row.opened_at);
+      const jump = feedbackJump(row);
+      if (jump) text.push('', `[Jump to ${positionLabel(row.position)}](https://deutschklinik.com/${jump})`);
       const stars = Object.entries(ratings).filter(([k]) => row[k]).map(([k,v]) => v+' '+row[k]+'/5');
       if (stars.length) text.push('', '**Ratings** '+stars.join(' · '));
       if (row.preference) text.push('', '**Preferred version** '+row.preference);
@@ -222,6 +229,24 @@ export function mountFilmFeedback(root, { endpoint, token, T }) {
       const date = new Date(row.created);
       item.append(ui('h4', T('Feedback','Feedback')+' '+row.id+' · '+date.toLocaleString()));
       if (context(row)) item.append(ui('p',context(row),'ks-tip'));
+      if (row.opened_at) {
+        const opened = ui('time', new Date(row.opened_at).toLocaleString());
+        opened.dateTime = row.opened_at;
+        const info = ui('p', T('Form opened ', 'Formular geöffnet '), 'ks-tip');
+        info.append(opened);
+        item.append(info);
+      }
+      const jump = feedbackJump(row);
+      if (jump) {
+        const label = row.position.part === 'practice'
+          ? T('Open Play along round ', 'Mitspielrunde öffnen ')+row.position.index+' · '+feedbackTime(row.position.ms)
+          : T('Jump to ', 'Springe zu ')+positionLabel(row.position, T);
+        const link = ui('a', label, 'btn sm');
+        link.href = jump;
+        link.target = '_blank';
+        link.rel = 'noopener';
+        item.append(link);
+      }
       const stars = Object.entries(ratings).filter(([k]) => row[k]).map(([k,v]) => v+' '+row[k]+'/5');
       if (stars.length) item.append(ui('p',stars.join(' · '),'ks-tip'));
       for (const [name, label] of Object.entries(categories)) {

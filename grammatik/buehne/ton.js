@@ -23,7 +23,7 @@ function silence() {
    (sfx.js) take the voice away; not for pages that use the microphone, which needs the phone's own choice */
 export function createTon({ box, text, paused, setPaused, muted, mute, session = true, limits = LIMITS, make = () => new Audio() }) {
   const players = [make(), make()];
-  let playing = [], urls = [], ready = Promise.resolve(), silent = null, el = null, reload = false, told = false, timer = 0;
+  let playing = [], urls = [], startAt = 0, ready = Promise.resolve(), silent = null, el = null, reload = false, told = false, timer = 0;
   let seen; const watchFrom = () => { seen = { at: performance.now(), t: -1, still: 0, off: 0 }; }; watchFrom();
 
   const kind = (k) => { try { if (session && navigator.audioSession && navigator.audioSession.type !== k) navigator.audioSession.type = k; } catch (e) { /* not on this phone */ } };
@@ -38,7 +38,7 @@ export function createTon({ box, text, paused, setPaused, muted, mute, session =
     const free = players.filter((pl) => !playing.includes(pl)); for (const pl of free) pl.src = silent;
     ready = Promise.race([Promise.all(free.map((pl) => pl.play().catch(() => {}))), sleep(1000)]); rest();
   }
-  const load = () => playing.forEach((pl, i) => { pl.src = urls[i]; pl.currentTime = 0; });
+  const load = () => playing.forEach((pl, i) => { pl.src = urls[i]; pl.currentTime = startAt; });
   // starts one player: '' when it plays, else why not. A start that never answers counts too: with the sound already
   // here the phone holds it back; without it, the download hangs
   function begin(pl) {
@@ -50,8 +50,9 @@ export function createTon({ box, text, paused, setPaused, muted, mute, session =
 
   // plays a line's recordings together; resolves with the players that play ([]: the line is read silently).
   // live() throws once the learner has jumped elsewhere; resumed() waits until the film is no longer paused
-  async function play(list, { live, resumed }) {
+  async function play(list, { live, resumed, offset = 0 }) {
     stop(); await ready; live(); hold();
+    startAt = offset;
     urls = list.slice(0, players.length); const mine = playing = players.slice(0, urls.length); load();
     for (let tries = 0; ; tries++) {
       const res = await Promise.all(mine.map(begin)); live();

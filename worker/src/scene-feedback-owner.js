@@ -1,4 +1,5 @@
 import { A1_FILMS } from '../../grammatik/a1/catalog.js';
+import { readFeedbackPosition } from '../../grammatik/buehne/feedback-position.mjs';
 import { authenticated } from './control.js';
 import { screenshotMime, storedScreenshots } from './feedback-screenshot.js';
 
@@ -18,7 +19,7 @@ async function isFounder(req, env) {
   return r.ok && await r.json() === true;
 }
 
-const fields = `id, created, scene, version, animation, act, line, read_at, lang, device, watched,
+const fields = `id, created, scene, version, animation, act, line, read_at, lang, device, watched, opened_at, position,
   preference, free, understand, pictures, practice, bugs, good, improve,
   screenshot_keys,
   rating_de, rating_en, rating_sw, rating_fr, rating_de_long, rating_en_long, rating_sw_long, rating_fr_long`;
@@ -85,8 +86,8 @@ export async function sceneFeedbackOwner(req, env, h, checks = {}) {
       .bind(scene, version, animation, after, snapshot, pageSize + 1)
     : env.DB.prepare(`SELECT ${fields} FROM scene_feedback WHERE id>?1 AND id<=?2 ORDER BY id LIMIT ?3`).bind(after, snapshot, pageSize + 1);
   const { results } = await statement.all();
-  const rows = results.slice(0, pageSize).map(({ screenshot_keys, ...row }) => ({
-    ...row, screenshots: storedScreenshots(screenshot_keys).map(({ extension }) => extension),
+  const rows = results.slice(0, pageSize).map(({ screenshot_keys, position, ...row }) => ({
+    ...row, position: readFeedbackPosition(position), screenshots: storedScreenshots(screenshot_keys).map(({ extension }) => extension),
   }));
   return reply(200, { rows, snapshot, next: results.length > pageSize ? rows.at(-1).id : null }, h);
 }

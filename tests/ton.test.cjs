@@ -68,6 +68,16 @@ test('the first line waits until the silent start is through', async () => {
   t.ton.players.forEach((p) => p.yes()); await sleep(10); assert.equal(t.ton.players[0].src, 'a.mp3'); t.ton.players[0].ends(); assert.equal(await line, 'heard');
 });
 
+test('a voice resumes at the stored offset and the next cue starts at zero', async () => {
+  const t = setup(); t.start();
+  const playback = { live() {}, resumed: async () => {} };
+  const [clip] = await t.ton.play(['marked-line.mp3'], { ...playback, offset: 1.237 });
+  assert.equal(clip.currentTime, 1.237);
+  const [next] = await t.ton.play(['next-line.mp3'], playback);
+  assert.equal(next.currentTime, 0);
+  t.ton.stop();
+});
+
 test('a refused line stops the film with a button; the tap brings the same line back', async () => {
   let no = true; const t = setup({ phone: (pl, tap) => (pl.src === 'silence' ? '' : no && !tap ? 'NotAllowedError' : '') }); t.start();
   const line = t.say('a.mp3'); await sleep(30);

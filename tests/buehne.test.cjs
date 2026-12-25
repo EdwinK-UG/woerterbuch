@@ -145,7 +145,8 @@ test('film feedback keeps selected screenshots across picker uses and removes th
       URL: { createObjectURL: file => 'blob:'+file.name, revokeObjectURL: url => revoked.push(url) },
       fetch: async (_, request) => { payload = request.body; return { ok: true }; },
     });
-    const B = { S: { paused: true, scene: 0, scenes: [{}], line: { id: 'e05' } }, setPaused() {} };
+    let filmPosition = { part:'watch', index:1, ms:16_507, cue:'e05', take:1, cueMs:689 };
+    const B = { S: { paused: true }, setPaused() {}, feedbackPosition: () => filmPosition };
     createMeinung(B, { scene: 'k17', versions: ['en-long'], animation: 'release-animation' });
     q('#fbBtn').click();
     const input = q('[data-screenshots]');
@@ -157,10 +158,16 @@ test('film feedback keeps selected screenshots across picker uses and removes th
     select('first.png', 'remove.png');
     select('second.png');
     q('[data-remove-attachment="1"]').click();
+    q('[data-x]').click();
+    filmPosition = { part:'watch', index:2, ms:23_480, cue:'e13', take:1, cueMs:1150 };
+    q('#fbBtn').click();
     q('[data-send]').click();
     await new Promise(setImmediate);
     assert.deepEqual(payload.getAll('screenshot').map(file => file.name), ['first.png', 'second.png']);
-    assert.equal(JSON.parse(payload.get('feedback')).animation, 'release-animation');
+    const report = JSON.parse(payload.get('feedback'));
+    assert.equal(report.animation, 'release-animation');
+    assert.equal(report.openedAt, new Date(report.openedAt).toISOString());
+    assert.deepEqual(report.position, { part:'watch', index:1, ms:16_507, cue:'e05', take:1, cueMs:689 });
     assert.deepEqual(revoked, ['blob:remove.png', 'blob:first.png', 'blob:second.png']);
   } finally { w.close(); }
 });
