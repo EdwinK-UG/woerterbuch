@@ -28,7 +28,7 @@ import { createRedaktion } from './sets/redaktion.js?v=8';
 import { createBahnhof } from './sets/bahnhof.js?v=8';
 import { createKulisse } from './sets/kulisse.js?v=8';
 import { bakeable, preloadFilm, ownArt, M as manifest } from './baked.js?v=9';
-import { createRequisiten } from './requisiten.js?v=12';
+import { createRequisiten } from './requisiten.js?v=13';
 
 const SETS = { werkstatt: createWerkstatt, dorf: createVillage, see: createSee, wohnung: createWohnung, redaktion: createRedaktion, /* k87 */ bahnhof: createBahnhof };
 

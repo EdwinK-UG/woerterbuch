@@ -116,7 +116,7 @@ text `#fffcf6`). Films use it on boards and props; the lines keep `{v:…}`.
 
 | Step | Value | Effect |
 |---|---|---|
-| `place` | `{ who: { "x", "d", "left", "show" } }` | At once. `x` in metres, `d` depth (negative is further back), `left` faces left, `show` visible. An omitted field keeps its value. |
+| `place` | `{ who: { "x", "d", "left", "show", "y" } }` | At once. `y` (since k176, metres, 0 when left out) raises the person, on a saddle for example. `x` in metres, `d` depth (negative is further back), `left` faces left, `show` visible. An omitted field keeps its value. |
 | `walk`, `run` | `{ who: x }` | Walk or run there, turning that way. People walk at 1.0 m/s (children 0.95) and run at 2.2. |
 | `turn` | `{ who: left }` | Face left (`true`) or right. |
 | `face` | `{ who: "happy" \| "smile" \| "laugh" \| "surprised" \| "sad" }` | People: the Rive `face` enum. |
@@ -133,7 +133,7 @@ text `#fffcf6`). Films use it on boards and props; the lines keep `{v:…}`.
 
 | Step | Value | Effect |
 |---|---|---|
-| `cam` | `[x, k, seconds]` | Camera to `x` metres over `seconds` (eased). `k` stays 1; a change of `k` is a cut. |
+| `cam` | `[x, k, seconds]` | Camera to `x` metres over `seconds` (eased). A new `cam` takes over from one still under way. `k` stays 1; a change of `k` is a cut. |
 | `wait` | seconds | Pauses the beat. |
 | `set` | `{ part: value }` or `{ part: { "from", "to", "dur", "ease" } }` | The set's named parts (below). With an object the part tweens (eased; `ease: "linear"` for linear). |
 | `sfx` | `"pop" \| "roll" \| "bark" \| "click" \| "tick" \| "slip" \| "right" \| "wrong" \| "plopp" \| "splash" \| "creak"` | A small sound (`grammatik/buehne/sfx.js`; the apps use recorded equivalents). |
@@ -157,7 +157,7 @@ the spotlight, bubbles and boards. Every act starts clean: no props, no tape, no
 | Step | Value | Effect |
 |---|---|---|
 | `prop` | `{ id: { "thing" \| "word" \| "pic", "x", "y", "d", "rot", "s", "alpha", "glow", "bob", "tone", "flip", "look", "on", "show" } \| null }` | Places a prop at once, or changes one (an omitted field keeps its value; a new prop starts at `x 0, y 0, d 0, rot 0, s 1, alpha 1, glow 0, bob 0`). `thing`: a name in `tiere.json → things` (baked stills, `docs/scene-assets.md`); `word`: text with marks, drawn on a wooden plank (`look: "wood"`, the default), a white card (`look: "paper"`) or a grey stone (`look: "stone"`, since k97: reality, carved: `#a9adb2`, a light top band, two cracks, dark text). `pic` (since k97): a picture of meaning (`docs/scene-assets.md`) in a soft round bubble, 1.24 × 0.92 m at `s` 1 (white to `#f4f8fc`, a grey rim, a shine at the top left; the picture 0.96 m wide, clipped to the bubble); `pic: ""` is an empty bubble. `x` metres, `y` metres above the floor at depth `d` (people's depth scale), `rot` radians, `s` scale, `flip` mirrors it. `glow` 0…1: a soft warm-white halo (shadow blur 18·glow px, plus a second pass at half alpha for things). `bob`: floats up and down by that many metres (`y + bob·sin(2.4 t + phase)`). `tone`: `"sepia"` (the past: desaturated, then coloured `#a5743f`), `"gray"` (a memory: desaturated), `"ghost"` (not yet / imagined: tinted to `rgba(255,253,240,.82)` over itself, with a white glow), `"wish"` (since k97: only wished; a thing is tinted `rgba(176,128,255,.5)` over itself, a word or a picture bubble keeps its colours; all get a lilac glow, shadow blur 16 px, `rgba(180,130,255, 0.75 + 0.25·sin 3t)`, a lilac rim on a bubble, and four small twinkling stars around it). `on: who` carries it with a person: `x`, `y` become offsets from their feet, `x` and `flip` mirror when they face left, `d` is their depth + `d` (default 0.02); `on: null` lets go where it is. `show: false` fades it out (`true`, the default, pops it in: 0.28 s, scale 0.6 → 1 with a little overshoot). `null` removes it at once. Draw order: by depth. |
-| `move` | `{ id: { "x", "y", "d", "rot", "s", "alpha", "glow", "dur", "ease", "arc" } }` | The prop moves by itself: each given number eases (smoothstep; `ease: "linear"`) from its value to the target over `dur` s (default 0.8). `arc` adds a hop: `y + arc·sin(π·k)`. Runs on; a new `move` of the same prop replaces the running one. |
+| `move` | `{ id: { "x", "y", "d", "rot", "s", "alpha", "glow", "dur", "ease", "arc", "path" } }` | The prop moves by itself: each given number eases (smoothstep; `ease: "linear"`) from its value to the target over `dur` s (default 0.8). `arc` adds a hop: `y + arc·sin(π·k)`. Runs on; a new `move` of the same prop replaces the running one. `path` (since k176): `[[x, y], …]`, the prop follows these points at an even pace, leans with the slope and faces the way it goes. |
 | `morph` | `{ id: { "to", "fx", "stamp" } }` | A word prop turns into `to`. `fx`: `"shave"` (1.1 s: the first `{e:…}` part of the word curls up and away like a wood shaving, rotating and fading, and the rest closes the gap), `"stamp"` (1.5 s: a red stamp with the text `stamp` slams down, then the word flips over to the new one), `"flip"` (0.6 s: flips over, the new word on its back), `"grow"` (1.2 s: the new word's `{e:…}` parts come in as ghost letters, 15 % → 100 % opacity). Runs on. |
 | `tape` | `{ "from", "to", "d", "marks": [{ "x", "t", "flag" }], "lit", "dur", "look", "now", "arc" }` · `{ "lit": i }` · `{ "marks" }` · `{ "arc": { "from", "to", "t" } \| null }` · `{ "now": x }` · `false` | A yellow measuring tape lying on the floor at depth `d` (default 0.45) from `from` to `to`, unrolling (linear) over `dur` s (default 1.5): a timeline the camera can travel along. Ticks every 0.1 m; each mark is a post 0.42 m high with its label `t` (text of the version). `{ lit: i }` lights mark `i` (yellow, 1.2× label, glow) and dims the others to 55 %; `false` rolls it up (0.5 s) and removes it. `look`: `"tape"` (the default) or (since k439) `"band"`, the glowing time band, with `now` (the bright point, in metres) and `arc` (a look back); a mark's `flag` (band only) makes it a pennant. Without `from`, `{ marks }`, `{ arc }` and `{ now }` change the band that lies there. All of these are described in "Since k439" below. |
 | `dim` | amount or `{ "to", "dur" }` | The picture darkens: a layer `rgba(8,12,28, 0.8·amount)` over the set, people and props (boards and bubbles stay bright). 0 is normal; default `dur` 0.6. A power cut, night. Runs on. |
@@ -286,7 +286,7 @@ middle or top-right spot, the one that covers the fewest figures. It stays throu
 without a board, and closes when a character speaks or the act changes.
 
 Its steps fire **when their word is said**: `at` names a word of the line. Its time is the word's place in the
-line's text (index ÷ length, minus 0.02) × the recording's length. With `turn: n` (films with `details`) a board has two parts: its first `n` entries go when the next one comes. Items:
+line's text (index ÷ length, minus 0.02) × the recording's length. With `turn: n` (films with `details`, and since k176 `roomy` films) a board has two parts: its first `n` entries go when the next one comes. Items:
 
 | Item | Effect |
 |---|---|

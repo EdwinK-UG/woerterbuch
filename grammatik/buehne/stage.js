@@ -208,7 +208,7 @@ export function createStage({ set, priv, tag, keys, onCast = () => {}, z0 = 2.75
   const live = (gen) => { if (gen !== S.gen) throw new Abort(); };
 
   /* ---------- people ---------- */
-  function place(a, x, { d = 0, left = false, show = true } = {}) { a.x = x; a.d = d; a.left = left; a.show = show; a.tx = null; setB(a, 'walking', false); setB(a, 'running', false); setB(a, 'facingLeft', left); }
+  function place(a, x, { d = 0, left = false, show = true, y = 0 } = {}) { a.x = x; a.d = d; a.y = y; a.bob = 0; a.left = left; a.show = show; a.tx = null; setB(a, 'walking', false); setB(a, 'running', false); setB(a, 'facingLeft', left); }
   function walkTo(a, x, { run = false, speed } = {}) {
     a.tx = x; a.run = run; a.speed = speed || (run ? 2.2 : a.C.kid ? 0.95 : 1.0); a.left = x < a.x; setB(a, 'facingLeft', a.left);
     setB(a, run ? 'running' : 'walking', true); setB(a, run ? 'walking' : 'running', false); a.show = true;
@@ -237,7 +237,7 @@ export function createStage({ set, priv, tag, keys, onCast = () => {}, z0 = 2.75
       const f = set.foot(a.x, a.d), h = a.C.m * set.V.cam.z * f.k, w = h * 0.75;
       a.cv.style.width = w + 'px'; a.cv.style.height = h + 'px';
       // Rive stops drawing a canvas outside the window: until its logo screen is over, a figure waits inside the picture
-      const sx = a.clean ? f.x - w / 2 : 0, sy = a.clean ? f.y - h * a.C.g / 2048 : 0;
+      const sx = a.clean ? f.x - w / 2 : 0, sy = a.clean ? f.y - ((a.y || 0) + (a.bob || 0)) * set.V.cam.z * f.k - h * a.C.g / 2048 : 0;      // y: raised, on a saddle (since k176)
       a.cv.style.transform = `translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px)`; a.cv.style.zIndex = 10 + i;
       if (Math.abs(h - a.cssH) > a.cssH * 0.08 + 1) { a.cssH = h; a.r.resizeDrawingSurfaceToCanvas(Math.min(dpr, 2048 / h)); }
     });
@@ -249,7 +249,7 @@ export function createStage({ set, priv, tag, keys, onCast = () => {}, z0 = 2.75
     for (const f of occupiers) out.push(...f());
     return out;
   }
-  function bodyRect(a) { const f = set.foot(a.x, a.d), h = a.C.m * set.V.cam.z * f.k * 0.86, hs = S.roomy && a.sit ? h * 0.78 : h; return { x: f.x - h * 0.2, y: f.y - hs, w: h * 0.4, h: hs }; }
+  function bodyRect(a) { const f = set.foot(a.x, a.d), h = a.C.m * set.V.cam.z * f.k * 0.86, hs = S.roomy && a.sit ? h * 0.78 : h; return { x: f.x - h * 0.2, y: f.y - hs - (a.y || 0) * set.V.cam.z * f.k, w: h * 0.4, h: hs }; }
 
   /* ---------- camera ---------- */
   function fitStage() {
@@ -267,6 +267,9 @@ export function createStage({ set, priv, tag, keys, onCast = () => {}, z0 = 2.75
   function cam(x, k = 1, dur = 1.2, ty = 0) {
     if (S.close) dur = 0.001;                                  // out of a close-up: a cut
     if (S.zoom === false && Math.abs(k - S.cam.k) > 0.01) dur = 0.001;   // no zooming: a new framing is a cut
+    // a new framing takes over from a pan still under way (a cut just asked for still happens first)
+    for (const w of S.tweens) if (w.obj === S.cam) { if (w.dur <= 0.02) S.cam[w.key] = w.b; w.done = true; w.ok(); }
+    S.tweens = S.tweens.filter((w) => !w.done);
     S.base = { x, k, ty }; S.close = false; return Promise.all([tween(S.cam, 'x', x, dur), tween(S.cam, 'k', k, dur), tween(S.cam, 'ty', ty, dur)]); }
   const figH = (a) => a.C.m / 1.18;
   function closeUp(list, dur = 0.7) {           // head to about the waist, faces in the upper third
@@ -503,7 +506,7 @@ export function createStage({ set, priv, tag, keys, onCast = () => {}, z0 = 2.75
     })();
   }
 
-  const B = { S, A, set, CAST, $, need, place, walkTo, cast, turn, faceTo, sit, trig, face, setB, cam, closeUp, wide, say, caption, text, data,
+  const B = { drawActors, S, A, set, CAST, $, need, place, walkTo, cast, turn, faceTo, sit, trig, face, setB, cam, closeUp, wide, say, caption, text, data,
     wait, until, tween, abortAll, Abort, live, watch, setPaused, stopAudio, bodyRect, occupied, occupiers, start, onFrame, seen, tag, resetHooks, sayHooks, progress, isClean, players: ton.players };
   if (qs.has('debug')) window.__stage = B;            // for checking the figures from the console
   return B;

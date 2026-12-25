@@ -75,7 +75,9 @@ export function createRequisiten(B) {
       const p = P.get(id); if (!p) continue;
       const to = {}, from = {};
       for (const f of ['x', 'y', 'd', 'rot', 's', 'alpha', 'glow', 'w']) if (typeof o[f] === 'number') { to[f] = o[f]; from[f] = p[f]; }
-      const mv = { from, to, t0: B.S.t, dur: Math.max(0.001, REDUCED && (o.dur ?? 0.8) > 0.3 ? 0.001 : o.dur ?? 0.8), arc: o.arc || 0, ease: o.ease === 'linear' ? lin : ease, done: false };
+      // path (since k176): along a line of points [[x, y], …] at an even pace, leaning with the slope
+      let way = null; if (Array.isArray(o.path) && o.path.length > 1) { const L = [0]; o.path.forEach((q, i) => i && L.push(L[i - 1] + Math.hypot(q[0] - o.path[i - 1][0], q[1] - o.path[i - 1][1]))); way = { P: o.path, L }; }
+      const mv = { way, from, to, t0: B.S.t, dur: Math.max(0.001, REDUCED && (o.dur ?? 0.8) > 0.3 ? 0.001 : o.dur ?? 0.8), arc: o.arc || 0, ease: o.ease === 'linear' ? lin : ease, done: false };
       p.mv = mv; if (!p.show) { p.show = true; p.pop = B.S.t; }
       all.push(B.until(() => mv.done || p.mv !== mv));
     }
@@ -551,7 +553,6 @@ export function createRequisiten(B) {
       a.cv.style.filter = g > 0.005 ? `saturate(${(1 - g).toFixed(2)}) brightness(${(1 + 0.9 * g).toFixed(2)}) opacity(${(1 - 0.72 * g).toFixed(2)}) drop-shadow(0 0 ${(4 * g).toFixed(1)}px rgba(255,255,240,${(0.95 * g).toFixed(2)}))` : '';
     }
     const c = fit(), cb = B.S.roomy ? fitBack() : c, Z = set.V.cam.z; labels = [];
-    for (const [w, r] of riders) { const a = B.A[w], p = P.get(r.id); if (a && p) { a.x = where(p).x + r.dx; a.tx = null; } }
     // the tint: sepia as a filter on the set, the people and the props; a "what if" as a lilac glow (drawn below)
     const sep = D.tone === 'sepia' && D.tint > 0.005 ? `sepia(${(0.85 * D.tint).toFixed(2)}) saturate(${(1 - 0.15 * D.tint).toFixed(2)})` : '';
     if (sep !== D._f) { D._f = sep; for (const el of [document.getElementById('bg'), document.getElementById('people'), document.getElementById('fg'), cv, cvb]) if (el) el.style.filter = sep; }
@@ -563,10 +564,13 @@ export function createRequisiten(B) {
       } else p.nx = p.ny = 0;
       if (p.mv && !p.mv.done) {
         const mv = p.mv, k = Math.min(1, (B.S.t - mv.t0) / mv.dur), e = mv.ease(k);
+        if (mv.way) { const { P: W, L } = mv.way, n = L.length - 1, q = e * L[n]; let j = 1; while (j < n && L[j] < q) j++; const u = (q - L[j - 1]) / Math.max(1e-6, L[j] - L[j - 1]), [ax, ay] = W[j - 1], [bx, by] = W[j]; p.x = ax + (bx - ax) * u; p.y = ay + (by - ay) * u; const back = bx < ax - 1e-3, lean = Math.max(-0.5, Math.min(0.5, -Math.atan2(by - ay, Math.abs(bx - ax) + 0.02) * 0.5)); p.flip = Math.abs(bx - ax) > 0.02 ? back : p.flip; p.rot += ((k >= 1 ? 0 : p.flip ? -lean : lean) - p.rot) * (k >= 1 ? 1 : 0.18); }
         for (const f of Object.keys(mv.to)) p[f] = mv.from[f] + (mv.to[f] - mv.from[f]) * e;
         if (k >= 1) mv.done = true;
       }
     }
+    for (const [w, r] of riders) { const a = B.A[w], p = P.get(r.id); if (a && p) { const x = where(p).x; a.x = x + r.dx; a.tx = null; a.bob = p.mv && !p.mv.done && a.y ? 0.01 * Math.sin(x * 8 + r.dx) : 0; } }      // a rider bobs a little while the bike rolls
+    if (riders.size && B.drawActors) B.drawActors();      // in the same frame as the bike, never one behind it
     if (B.S.roomy) { B.S.low = null; B.S.high = [];      // for the camera's tilt (stage.js stepTilt): the lowest word, the picture bubbles
       for (const p of P.values()) { if (!p.show || (p.alpha != null && p.alpha < 0.3)) continue; const b = screenBox(p), gy = set.V.gy; if (!b) { const q = where(p), y = q.y - Math.max(0, q.d) * 0.55; if (y < 0) B.S.low = Math.min(B.S.low ?? 9, y - 0.05); continue; }
         if (p.pic != null) B.S.high.push({ x: where(p).x, w: b.w / Z, top: (gy - b.y) / Z }); else B.S.low = Math.min(B.S.low ?? 9, (gy - b.y - b.h) / Z - 0.05); } }

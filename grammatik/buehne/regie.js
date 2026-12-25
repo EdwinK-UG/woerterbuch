@@ -74,7 +74,7 @@ export function createDirector(ctx) {
         for (const [w, p] of Object.entries(v)) {
           const a = who(w); if (!a) continue;
           if (isAnimal(w)) ctx.fx.place(a, p.x ?? a.x, { d: p.d ?? a.d, left: p.left ?? a.left, show: p.show ?? true });
-          else B.place(a, p.x ?? a.x, { d: p.d ?? a.d, left: p.left ?? a.left, show: p.show ?? true });
+          else B.place(a, p.x ?? a.x, { d: p.d ?? a.d, left: p.left ?? a.left, show: p.show ?? true, y: p.y ?? 0 });
         }
         return;
       case 'walk': case 'run':
