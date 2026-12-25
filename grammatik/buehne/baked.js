@@ -23,7 +23,7 @@ export const preload = (files) => files.forEach(image);
 // everything a film names (its pictures, things and places) at once, so that nothing appears as an empty bubble first
 export async function preloadFilm(data, sets = []) {
   const [B, T] = await Promise.all([ready('bilder'), ready('tiere')]), names = new Set(JSON.stringify(data).match(/"[\w.-]+"/g)?.map((x) => x.slice(1, -1)));
-  for (const [m, k] of [[B && B.pictures, 'file'], [T && T.things, 'file']]) for (const [n, e] of Object.entries(m || {})) if (names.has(n) && e[k]) image(e[k]);
+  for (const [m, k] of [[B && B.pictures, 'file'], [T && T.things, 'file']]) for (const [n, e] of Object.entries(m || {})) if (names.has(n) && e[k]) { image(e[k]); if (e.wheels) image(e.wheels.file); }
   for (const n of sets) { const m = await ready('sets/' + n); if (m) preload(setFiles(m)); }
 }
 export const ready = (name) => Promise.all([manifest(name), store.own]).then(() => M(name));
@@ -32,7 +32,7 @@ manifest('bilder'); manifest('tiere');
    assets/film/<base>/ with one manifest, art.json ({ pictures, things, sets }, as in assets/scene/). They join the shared
    ones under their own names. assets/scene/ itself is written by the bake tool, so a film's own files stay out of it. */
 export function ownArt(base) {
-  const dir = `../film/${base}/`, mine = (m) => Object.fromEntries(Object.entries(m || {}).map(([k, e]) => [k, { ...e, file: dir + e.file }]));
+  const dir = `../film/${base}/`, mine = (m) => Object.fromEntries(Object.entries(m || {}).map(([k, e]) => [k, { ...e, file: dir + e.file, ...(e.wheels ? { wheels: { ...e.wheels, file: dir + e.wheels.file } } : {}) }]));
   const got = fetch(new URL(dir + 'art.json', ROOT)).then((r) => (r.ok ? r.json() : null)).catch(() => null);
   store.own = got.then(async (a) => {
     if (!a) return;
@@ -109,11 +109,14 @@ export function pack(c, p, fx, fy, s, t) {
   c.restore(); return true;
 }
 // a thing centred at (x, y), s pixels per metre, rotated and scaled
-export function thing(c, kind, x, y, s, rot = 0, k = 1) {
+export function thing(c, kind, x, y, s, rot = 0, k = 1, t = 0) {
   const T = M('tiere'), e = T && T.things[kind]; if (!e) return false;
   const im = image(e.file); if (!im) return false;
   const sc = (s / T.pxPerMetre) * k;
-  c.save(); c.translate(x, y); c.rotate(rot); c.drawImage(im, -e.centre[0] * sc, -e.centre[1] * sc, e.size[0] * sc, e.size[1] * sc); c.restore(); return true;
+  c.save(); c.translate(x, y); c.rotate(rot);
+  if (e.loop) cell(c, im, e, loopFrame(e, t), -e.centre[0] * sc, -e.centre[1] * sc, e.size[0] * sc, e.size[1] * sc);      // since k415: a thing that moves by itself (running water)
+  else c.drawImage(im, -e.centre[0] * sc, -e.centre[1] * sc, e.size[0] * sc, e.size[1] * sc);
+  c.restore(); return true;
 }
 
 /* ---------- sets ---------- */

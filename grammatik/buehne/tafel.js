@@ -198,7 +198,7 @@ export function createTafel(B, { cases = false, bubble = null } = {}) {
     if (el.classList.contains('on') && (!out || now - outT > 250 || outWH !== `${w}x${h}x${W}x${H}`)) { out = reach(el, fk); outT = now; outWH = `${w}x${h}x${W}x${H}`; }
     const o = out || { l: 0, t: 0, r: 0, b: 0 }; fk = fitScale(w, h, W, H, o, m);
     const ow = (w + o.l + o.r) * fk, oh = (h + o.t + o.b) * fk;
-    const dy = B.S.room4 || 0, cands = [{ x: m, y: m, dy }, { x: (W - ow) / 2, y: m, dy }, { x: W - ow - m, y: m, dy }];
+    const dy = B.S.room4 || 0, cands = [{ x: m, y: m, dy }, { x: (W - ow) / 2, y: m, dy }, { x: W - ow - m, y: m, dy }]; if (B.S.corner && W >= 520) cands.push({ x: W - ow - m, y: 52, dy });      // quite in the corner, under the buttons (since k415)
     if (!spot || t - spotT > 0.5) { spot = bestSpot(cands, { w: ow, h: oh, W, H, m, busy: B.occupied(), prev: spot, faces: B.S.roomy }); spotT = t; }
     const tgt = bestSpot([cands[spot.i]], { w: ow, h: oh, W, H, m, busy: [] });
     if (!pos) pos = { x: tgt.x, y: tgt.y }; else { pos.x += (tgt.x - pos.x) * 0.15; pos.y += (tgt.y - pos.y) * 0.15; }

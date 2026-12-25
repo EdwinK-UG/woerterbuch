@@ -38,6 +38,7 @@
      tint: { tone: 'sepia' | 'wish' | null, to, dur }   the whole picture takes a tone (the past; a "what if")
      sit: { who: true | false }                 a person sits down or stands up
      bubble: 'pop'                              the bubble bursts (a wish meets reality)
+     amb: { name: loudness }                    (since k415) a sound bed of the film's own `sounds` (klang.js), 0 ends it
      sure: [id, …]                              (since k439) a guess (a prop in the tone 'guess') turns into a fact
    An act may name its own `set` (since k439: a film in two places); it then starts with that set's parts as its baked
    manifest starts them. An unknown step is an error (tests/scene-format.test.cjs checks every scene file). */
@@ -46,7 +47,7 @@ import { play } from './sfx.js';
 
 export const STEPS = ['say', 'line', 'bubble', 'place', 'walk', 'run', 'turn', 'face', 'calm', 'trig', 'cam', 'wait', 'set', 'sfx',
   'card', 'wheel', 'lamps', 'lamp', 'ring', 'ringsOff', 'hop', 'mood', 'hold', 'birds', 'pack', 'chase', 'cues',
-  'prop', 'move', 'morph', 'tape', 'dim', 'ghost', 'pop', 'ride', 'rain', 'tint', 'sit', 'sure'];
+  'prop', 'move', 'morph', 'tape', 'dim', 'ghost', 'pop', 'ride', 'rain', 'tint', 'sit', 'sure', 'amb'];
 
 // ctx: { B, set, fx, bubble, ani: { key: animal }, overlays: { card, wheel, lamps, lamp }, chase, props (requisiten.js) }
 export function createDirector(ctx) {
@@ -98,7 +99,8 @@ export function createDirector(ctx) {
         }
         return;
       }
-      case 'sfx': if (play[v]) play[v](); return;
+      case 'sfx': if (ctx.klang) ctx.klang.sfx(v); else if (play[v]) play[v](); return;
+      case 'amb': if (ctx.klang) ctx.klang.amb(v); return;
       case 'card': ctx.overlays.card(v); return;
       case 'wheel': running.push(ctx.overlays.wheel(v)); return;
       case 'lamps': ctx.overlays.lamps(v); return;

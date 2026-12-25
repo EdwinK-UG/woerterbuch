@@ -55,7 +55,7 @@ export function createRequisiten(B) {
   const tmp = document.createElement('canvas'), tmp2 = document.createElement('canvas');
 
   /* ---------- steps ---------- */
-  const FIELDS = ['thing', 'word', 'pic', 'x', 'y', 'd', 'rot', 's', 'alpha', 'glow', 'bob', 'tone', 'flip', 'look', 'on', 'w', 'labels'];
+  const FIELDS = ['thing', 'word', 'pic', 'x', 'y', 'd', 'rot', 's', 'alpha', 'glow', 'bob', 'tone', 'flip', 'look', 'on', 'w', 'labels', 'free'];
   function prop(v) {
     for (const [id, o] of Object.entries(v)) {
       if (o === null) { gone(P.get(id)); P.delete(id); continue; }
@@ -189,7 +189,7 @@ export function createRequisiten(B) {
      is drawn just inside the picture's margins instead of being cut at its edge. Things (THINGS) stay where they are.
      The shift (p.nx, p.ny, in px) eases, so nothing jumps; a prop that leaves the scene leaves the picture. */
   function nudgeTo(p) {
-    const b = screenBox(p); if (!b) return [0, 0];
+    const b = screenBox(p); if (!b || p.free) return [0, 0];       // free (since k415): a word that rides on a thing goes out of the picture with it
     const W = set.V.W, H = set.V.H, m = margin(W), base = B.S.base || { x: 0, k: 1 };
     const inPic = b.x < W && b.x + b.w > 0 && b.y < H && b.y + b.h > 0;
     if (!inPic && Math.abs(where(p).x - base.x) > 3.1 / (base.k || 1)) return [0, 0];
@@ -211,7 +211,7 @@ export function createRequisiten(B) {
   /* ---------- drawing ---------- */
   function fitBack() { const w = Math.round(set.V.W * set.V.dpr), h = Math.round(set.V.H * set.V.dpr); if (cvb.width !== w || cvb.height !== h) { cvb.width = w; cvb.height = h; } const c = cvb.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, w, h); c.setTransform(set.V.dpr, 0, 0, set.V.dpr, 0, 0); return c; }
   function fit() { const w = Math.round(set.V.W * set.V.dpr), h = Math.round(set.V.H * set.V.dpr); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } const c = cv.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, w, h); c.setTransform(set.V.dpr, 0, 0, set.V.dpr, 0, 0); return c; }
-  function drawThing(c, kind, s) { if (!baked.thing(c, kind, 0, 0, s, 0, 1)) { if (!THINGS[kind]) return; c.save(); c.scale(s, s); THINGS[kind](c); c.restore(); } }
+  function drawThing(c, kind, s) { if (!baked.thing(c, kind, 0, 0, s, 0, 1, B.S.t)) { if (!THINGS[kind]) return; c.save(); c.scale(s, s); THINGS[kind](c); c.restore(); } }
   // a tone: sepia (the past), gray (a memory), ghost (not yet, or only imagined): drawn on a scratch canvas, then tinted
   function toned(c, tone, draw) {
     const W = cv.width, H = cv.height;
@@ -382,6 +382,24 @@ export function createRequisiten(B) {
     if (guess) badge(c, rx * 0.78, -ry * 0.78, Math.max(7, 0.13 * s), p);
     c.restore();
   }
+  // since k415: a thing on wheels (its manifest names them) turns them with the way it goes; an engine puffs while it moves
+  const manOf = (p) => { const T = baked.M('tiere'), e = T && T.things[p.thing]; return e ? [e, T.pxPerMetre] : [null, 1]; };
+  function wheels(c, p, s) {
+    const [e, ppm] = manOf(p); if (!e || !e.wheels) return; const k = s / ppm, im = baked.image(e.wheels.file);
+    const at = (e.wheels.at || []).map(([x, y, r]) => ({ x: (x - e.centre[0]) * k, y: (y - e.centre[1]) * k, r: r * k, a: (p.flip ? -1 : 1) * p.x * ppm / (r * p.s) }));
+    if (im) for (const q of at) { c.save(); c.translate(q.x, q.y); c.rotate(q.a); c.drawImage(im, -q.r, -q.r, q.r * 2, q.r * 2); c.restore(); }
+    const R = e.wheels.rod; if (!R) return; const [i, j, pin] = R, A = at[i], Z2 = at[j], ang = A.a, ox = Math.cos(ang) * A.r * pin, oy = Math.sin(ang) * A.r * pin;      // the rod that joins the driving wheels
+    c.save(); c.lineCap = 'round'; c.strokeStyle = '#3b3f46'; c.lineWidth = A.r * 0.3; c.beginPath(); c.moveTo(A.x + ox, A.y + oy); c.lineTo(Z2.x + ox, Z2.y + oy); c.stroke(); c.strokeStyle = '#c9ced6'; c.lineWidth = A.r * 0.18; c.stroke(); c.restore();
+  }
+  function smoke(c, p, w, f, s) {
+    const [e, ppm] = manOf(p); if (!e || !e.smoke || REDUCED) return; const t = B.S.t, L = p.puffs || (p.puffs = []), v = p.lastX == null ? 0 : Math.abs(p.x - p.lastX); p.way = (p.way || 0) + v; p.lastX = p.x;
+    if (p.show && p.vis > 0.5 && ((p.way > 0.16 && v > 0) || (t - (p.lastPuff ?? -9) > 1.5))) { p.lastPuff = t; const quick = p.way > 0.16; p.way = 0; L.push({ t, x: w.x + (w.flip ? -1 : 1) * (e.smoke[0] - e.centre[0]) / ppm * p.s, y: w.y - (e.smoke[1] - e.centre[1]) / ppm * p.s, q: quick ? 1 : 0.45, h: Math.random() }); }
+    for (let i = L.length - 1; i >= 0; i--) {
+      const b = L[i], u = (t - b.t) / (1.5 + b.h * 0.7); if (u >= 1 || u < 0) { L.splice(i, 1); continue; }
+      const F = set.foot(b.x + (0.1 + 0.18 * b.h) * u, w.d), r = (0.035 + 0.13 * u) * b.q * s * p.s, y = F.y - (b.y + (0.5 + 0.2 * b.h) * Math.pow(u, 0.8)) * s, a = 0.62 * b.q * (1 - u) * p.vis * p.alpha, g = c.createRadialGradient(F.x - r * 0.3, y - r * 0.3, 0, F.x, y, r);
+      g.addColorStop(0, `rgba(255,253,248,${a.toFixed(3)})`); g.addColorStop(0.6, `rgba(238,236,232,${(a * 0.7).toFixed(3)})`); g.addColorStop(1, 'rgba(225,225,226,0)'); c.fillStyle = g; c.beginPath(); c.arc(F.x, y, r, 0, TAU); c.fill();
+    }
+  }
   function drawProp(c, p, Z) {
     const w = where(p), f = set.foot(w.x, w.d), s = Z * f.k;
     const pop = p.pop != null ? Math.min(1, (B.S.t - p.pop) / 0.28) : 1, coming = p.show && pop < 1 && !REDUCED, sc = p.s * (coming && !B.S.roomy ? 0.6 + 0.4 * ease(pop) + Math.sin(Math.PI * pop) * 0.08 : 1),
@@ -391,9 +409,10 @@ export function createRequisiten(B) {
       if (p.glow > 0 && p.tone !== 'ghost') { cc.shadowColor = `rgba(255,250,215,${Math.min(1, p.glow)})`; cc.shadowBlur = 18 * p.glow; }
       if (p.word != null) { if (w.flip) cc.scale(-1, 1); drawWord(cc, p, s); } else if (p.pic != null) { if (w.flip) cc.scale(-1, 1); drawPic(cc, p, s); }
       else if (p.thing?.startsWith('dk')) drawAnimated(cc, p, s, B.S.t - p.t0, drawThing, REDUCED);
-      else drawThing(cc, p.thing, s);
+      else { drawThing(cc, p.thing, s); wheels(cc, p, s); }
       cc.restore();
     };
+    if (p.thing) smoke(c, p, w, f, s);
     c.save(); c.globalAlpha = p.alpha * p.vis;
     // a picture bubble or a word keeps its colours when wished (it glows lilac); a thing turns lilac
     if (p.tone === 'wish' && (p.pic != null || p.word != null)) { c.save(); c.shadowColor = `rgba(180,130,255,${(0.75 + 0.25 * Math.sin(B.S.t * 3)).toFixed(2)})`; c.shadowBlur = 16; draw(c); c.restore(); }

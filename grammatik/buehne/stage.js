@@ -138,11 +138,12 @@ export function actButtons(root, scenes, { label, jump, reduced = false }) {
    set: the drawn place ({ V, size, setCam, foot, draw })
    priv: the private folder for ?local (e.g. '../../.local/scenes/k05/'), tag: the cue tag when embedded ('k05')
    keys: the figures this chapter uses, in loading order (the first is waited for before the start buttons)
+   clothes: { figure: file } (since k415) the same figure dressed for this film; its own .riv, with the same artboard and actions
    onCast(keys): put the figures that always live in the set in their places (called at every scene start) */
-export function createStage({ set, priv, tag, keys, onCast = () => {}, z0 = 2.75, minW = 3.6, roomy = false }) {
+export function createStage({ set, priv, tag, keys, onCast = () => {}, z0 = 2.75, minW = 3.6, roomy = false, edge = 0, clothes = {}, corner = false }) {
   const S = { t: 0, paused: false, gen: 0, scene: -1, mode: 'idle', cam: { x: 0, k: 1, ty: 0 }, base: { x: 0, k: 1, ty: 0 }, close: false,
     waits: [], tweens: [], muted: false, lines: null, audio: new Map(), Z0: 100, scenes: [], hooks: [],
-    roomy };       // roomy (the C1 films): boards and bubbles keep off faces, the picture moves down to make room, things are set down
+    roomy, corner };       // corner (since k415): a board may also stand quite in the right corner, under the buttons (tafel.js). roomy (the C1 films): boards and bubbles keep off faces, the picture moves down to make room, things are set down
   document.documentElement.classList.toggle('roomy', roomy);
   const A = {};
 
@@ -152,7 +153,7 @@ export function createStage({ set, priv, tag, keys, onCast = () => {}, z0 = 2.75
   function makeActor(key) {
     const C = CAST[key], cv = document.createElement('canvas'); cv.width = 300; cv.height = 400; $('people').appendChild(cv);
     const a = { key, C, cv, x: -20, d: 0, left: false, show: false, tx: null, speed: 1, run: false, r: null, vm: null, clean: false, checked: 0, sit: false, cssH: 0 };
-    a.ready = figuren.add(key, RIV_DIR + C.id + '.riv', (lib, buffer) => makeRive(lib, { buffer, canvas: cv, artboard: C.id.toUpperCase() + ' 3q' },
+    a.ready = figuren.add(key, clothes[key] || RIV_DIR + C.id + '.riv', (lib, buffer) => makeRive(lib, { buffer, canvas: cv, artboard: C.id.toUpperCase() + ' 3q' },
       (r) => { a.r = r; a.vm = r.viewModelInstance; setB(a, 'sitting', a.sit); setB(a, 'facingLeft', a.left); })).then(() => a);
     A[key] = a; return a;
   }
@@ -254,6 +255,13 @@ export function createStage({ set, priv, tag, keys, onCast = () => {}, z0 = 2.75
   function fitStage() {
     const st = $('stage'), W = Math.max(1, st.clientWidth), H = Math.max(1, st.clientHeight), dpr = Math.min(2, devicePixelRatio || 1);
     set.size(W, H, dpr); S.Z0 = Math.min((H * 0.8) / z0, W / minW);     // a narrow picture still shows minW metres
+    if (roomy && drawn) { aim(); set.draw(S.t, 0); }      // drawn at once: a longer caption never leaves an empty picture for a moment
+  }
+  // edge (since k415): a place that ends `edge` metres left and right of its middle is never shown beyond that
+  let drawn = false;
+  function aim() {
+    const half = set.V.W / (2 * S.Z0 * S.cam.k), lim = edge ? Math.max(0, edge - half) : 1e9;
+    set.setCam(Math.max(-lim, Math.min(lim, S.cam.x)), S.Z0 * S.cam.k, S.cam.ty + S.tilt);
   }
   // the scene's own (wide) framing; ty lifts the view in metres (cross-sections, high shelves)
   function cam(x, k = 1, dur = 1.2, ty = 0) {
@@ -392,9 +400,8 @@ export function createStage({ set, priv, tag, keys, onCast = () => {}, z0 = 2.75
       S.waits = S.waits.filter((w) => !due.includes(w)); due.forEach((w) => (w.gen !== S.gen ? w.no(new Abort()) : w.ok()));
     }
     if (S.roomy) stepTilt(dt);
-    set.setCam(S.cam.x, S.Z0 * S.cam.k, S.cam.ty + S.tilt);
-    stepCap();
-    if (visible) { set.draw(S.t, S.paused ? 0 : dt); drawActors(); for (const f of onFrame) f(S.t, dt); }
+    aim(); stepCap();
+    if (visible) { drawn = true; set.draw(S.t, S.paused ? 0 : dt); drawActors(); for (const f of onFrame) f(S.t, dt); }
     if (!TEST) requestAnimationFrame(frame);
   }
 

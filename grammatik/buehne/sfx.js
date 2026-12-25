@@ -4,10 +4,11 @@ let ctx = null, out = null;
 export const sfx = { muted: false };
 function ac() {
   if (!ctx) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; ctx = new C(); out = ctx.createGain(); out.gain.value = 0.35; out.connect(ctx.destination); }
-  if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+  if (ctx.state !== 'running' && ctx.state !== 'closed') ctx.resume().catch(() => {});
   return ctx;
 }
 export function unlockSfx() { ac(); }
+export const audioContext = ac;      // klang.js: a film's own recordings
 function tone(f0, f1, dur, type = 'sine', vol = 0.5, at = 0) {
   const c = ac(); if (!c || sfx.muted) return; const t = c.currentTime + at, o = c.createOscillator(), g = c.createGain();
   o.type = type; o.frequency.setValueAtTime(f0, t); if (f1) o.frequency.exponentialRampToValueAtTime(f1, t + dur);
