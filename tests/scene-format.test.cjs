@@ -9,11 +9,12 @@ const read = (s) => JSON.parse(fs.readFileSync(path.join(PRIV, s, 'lines.json'),
 const STEPS = new Set(['say', 'line', 'bubble', 'place', 'walk', 'run', 'turn', 'face', 'calm', 'trig', 'cam', 'wait', 'set', 'sfx',
   'card', 'wheel', 'lamps', 'lamp', 'ring', 'ringsOff', 'hop', 'mood', 'hold', 'birds', 'pack', 'chase', 'cues',
   'prop', 'move', 'morph', 'tape', 'dim', 'ghost', 'pop', 'ride', 'rain', 'tint', 'sit', 'sure', 'amb']);
+const A1_TOP = new Set(['world','artText','appChapter','animationId']);
 const TOP = new Set(['format', 'set', 'sets', 'cast', 'animals', 'cases', 'setStart', 'filmStart', 'camStart', 'acts', 'practiceStage', 'practice',
   'lines', 'strips', 'boards', 'cards', 'signs', 'wheels', 'lamps', 'names', 'why', 'parts', 'start', 'chapter', 'level', 'title', 'lang', 'glosses', 'timing', /* k415 */ 'sounds', 'filmSet']);
 const PARTS = { /* k87 */ bahnhof: new Set(['door', 'storm', 'morning', 'taxi', 'train']), werkstatt: new Set(['win', 'sign', 'signPic', 'signGlow', 'sweep']), dorf: new Set(['lambHop']), see: new Set(['sun', 'clock', 'door', 'bridge']), wohnung: new Set(['win', 'wet', 'eve', 'done', 'door']), redaktion: new Set(['clock', 'page', 'press', 'door']) };
 const FACES = new Set(['happy', 'smile', 'laugh', 'surprised', 'sad']), GESTURES = new Set(['wave', 'point', 'cheer', 'think', 'pull', 'clap']);
-const SFX = new Set(['pop', 'roll', 'bark', 'click', 'tick', 'slip', 'right', 'wrong', 'plopp', 'splash', 'creak']), CASES = new Set(['n', 'a', 'd', 'g']);
+const SFX = new Set(['pop', 'roll', 'bark', 'click', 'tick', 'slip', 'right', 'wrong', 'plopp', 'splash', 'creak', 'applause', 'bell', 'bounce', 'buzz', 'clack', 'howl', 'jingle', 'paper', 'patter', 'pencil', 'postdrop', 'rewind', 'roar', 'shutter', 'squeak', 'stamp', 'swoosh']), CASES = new Set(['n', 'a', 'd', 'g']);
 const src = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 const BILDER = new Set([...src('grammatik/buehne/bilder.js').split('export const ICONS')[0].split('export const BILDER')[1].matchAll(/^ {2}([a-zA-Z]+)\(c/gm)].map((m) => m[1]));
 const ICONS = new Set([...src('grammatik/buehne/bilder.js').split('export const ICONS')[1].matchAll(/^ {2}([a-zA-Z]+)\(c/gm)].map((m) => m[1]));
@@ -33,6 +34,8 @@ for (const base of fs.existsSync(FILM_ART) ? fs.readdirSync(FILM_ART) : []) {
   Object.keys(art.pictures || {}).forEach((x) => BILDER.add(x)); Object.keys(art.things || {}).forEach((x) => THINGS.add(x));
   for (const [name, set] of Object.entries(art.sets || {})) PARTS[name] = new Set(Object.keys(set.state || {}));
 }
+
+PARTS.a1 = new Set('button cable chair coin curtain detail developPrint dock finale flash focus highlight letTrain melt mode motion partyOpen phase photo pretend printMask prints pulse question retry reveal role round side token'.split(' '));
 
 const PICS = new Set();                       // the ids of props that are picture bubbles (a morph flips them to another picture)
 // since k439: a film may play in more than one set (an act's `set`); `set` steps name the parts of the act's set
@@ -54,7 +57,7 @@ function checkSteps(steps, d, where, problems, setName = d.set) {
     if (k === 'face') for (const f of Object.values(v)) need(FACES.has(f), 'unknown face ' + f);
     if (k === 'trig') for (const g of Object.values(v)) need(GESTURES.has(g), 'unknown gesture ' + g);
     if (k === 'ring') for (const c of Object.values(v)) need(CASES.has(c), 'unknown case ' + c);
-    if (k === 'cam') need(Array.isArray(v) && v.length === 3 && v.every((x) => typeof x === 'number'), 'cam is [x, k, seconds]');
+    if (k === 'cam') need(Array.isArray(v) && (v.length === 3 || d.set === 'a1' && v.length === 4) && v.every((x) => typeof x === 'number'), 'cam is [x, k, seconds, optional height]');
     if (k === 'set') for (const part of Object.keys(v)) need(PARTS[setName].has(part), `the ${setName} has no part ${part}`);
     if (k === 'set' && v.sign) need(d.signs && d.signs[v.sign] != null, 'no sign ' + v.sign);
     // since k415: a film's own recordings (`sounds`), a step may add how loud ('pfeife:0.5'); amb sets its sound beds
@@ -117,7 +120,7 @@ test('every scene file is format v1, in the closed vocabulary, and names only th
   for (const s of scenes()) {
     const d = read(s), problems = [];
     assert.equal(d.format, 1, s + ': format 1 (run tools/scene-compile.mjs)');
-    for (const k of Object.keys(d)) assert.ok(TOP.has(k), `${s}: unknown top-level key ${k}`);
+    for (const k of Object.keys(d)) assert.ok(TOP.has(k) || d.set === 'a1' && A1_TOP.has(k), `${s}: unknown top-level key ${k}`);
     assert.ok(PARTS[d.set], s + ': unknown set ' + d.set);
     if (d.filmSet) assert.ok((d.sets || []).includes(d.filmSet), `${s}: filmSet ${d.filmSet} is not in sets`);
     for (const f of Object.values(d.sounds || {})) assert.ok(/^snd\/[a-z]+\.mp3$/.test(f) && fs.existsSync(path.join(FILM_ART, s.split('-')[0], f)), `${s}: no sound file ${f}`);

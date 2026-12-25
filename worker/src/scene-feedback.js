@@ -1,3 +1,5 @@
+import { A1_FILMS } from "../../grammatik/a1/catalog.js";
+
 // POST /scene-feedback: what visitors think of an animated grammar scene (no sign-in needed: the scenes are shared
 // publicly for feedback). Body (JSON, at most 32 KB):
 //   { scene: 'k05' | 'k17' | 'k99' | 'k97' | 'k439' | 'k482' | 'k89' | 'k90' | 'k91' | 'k87', version: 'de' | 'en' | 'sw' | 'fr', each also with '-long' (the one being watched),
@@ -24,7 +26,16 @@ export async function sceneFeedback(req, env, h) {
   const raw = await req.text();
   if (raw.length > 32000) return reply(413, { error: "Too long." }, h);
   let b; try { b = JSON.parse(raw); } catch { return reply(400, { error: "Invalid feedback." }, h); }
-  if (!b || typeof b !== "object" || !FEEDBACK_SCENES.includes(b.scene)) return reply(400, { error: "Unknown scene." }, h);
+  if (!b || typeof b !== "object") return reply(400, { error: "Unknown scene." }, h);
+  const animation = b.animation ?? "";
+  if (animation) {
+    const lesson = /^k[1-9]\d{0,2}$/.test(b.scene) ? A1_FILMS[b.scene.slice(1)] : null;
+    if (!lesson || animation !== lesson.animation || b.version !== "en-long")
+      return reply(400, { error: "Unknown animation. Reopen the film and try again." }, h);
+  } else if (!FEEDBACK_SCENES.includes(b.scene)) return reply(400, { error: "Unknown scene." }, h);
+  if (typeof animation !== "string") return reply(400, { error: "Invalid animation." }, h);
+  const act = Number.isInteger(b.act) && b.act >= 1 && b.act <= 40 ? b.act : null;
+  const line = typeof b.line === "string" && /^[a-z]{1,3}\d{2}[a-z]?$/.test(b.line) ? b.line : "";
   const de = rating(b.ratings?.de), en = rating(b.ratings?.en);
   const deL = rating(b.ratings?.["de-long"]), enL = rating(b.ratings?.["en-long"]);
   const sw = rating(b.ratings?.sw), fr = rating(b.ratings?.fr), swL = rating(b.ratings?.["sw-long"]), frL = rating(b.ratings?.["fr-long"]);
@@ -40,8 +51,8 @@ export async function sceneFeedback(req, env, h) {
   const now = new Date(), day = now.toISOString().slice(0, 10);
   const actor = await dayHash(day + "|" + (req.headers.get("CF-Connecting-IP") || "") + "|" + (env.FEEDBACK_SALT || "scene-feedback"));
   const row = await env.DB.prepare(
-    `INSERT INTO scene_feedback(created,day,actor,scene,rating_de,rating_en,prefer,good,improve,device,watched,lang,free,understand,pictures,practice,bugs,version,rating_de_long,rating_en_long,preference,rating_sw,rating_fr,rating_sw_long,rating_fr_long)
-     SELECT ?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,?20,?21,?22,?23,?24,?25 WHERE (SELECT COUNT(*) FROM scene_feedback WHERE day=?2 AND actor=?3)<20 RETURNING id`,
-  ).bind(now.toISOString(), day, actor, b.scene, de, en, ["de", "en", "same"].includes(prefer) ? prefer : null, t.good, t.improve, device, watched, lang, t.free, t.understand, t.pictures, t.practice, t.bugs, version, deL, enL, prefer || "", sw, fr, swL, frL).first();
+    `INSERT INTO scene_feedback(created,day,actor,scene,rating_de,rating_en,prefer,good,improve,device,watched,lang,free,understand,pictures,practice,bugs,version,rating_de_long,rating_en_long,preference,rating_sw,rating_fr,rating_sw_long,rating_fr_long,animation,act,line)
+     SELECT ?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,?20,?21,?22,?23,?24,?25,?26,?27,?28 WHERE (SELECT COUNT(*) FROM scene_feedback WHERE day=?2 AND actor=?3)<20 RETURNING id`,
+  ).bind(now.toISOString(), day, actor, b.scene, de, en, ["de", "en", "same"].includes(prefer) ? prefer : null, t.good, t.improve, device, watched, lang, t.free, t.understand, t.pictures, t.practice, t.bugs, version, deL, enL, prefer || "", sw, fr, swL, frL, animation, act, line).first();
   return row ? reply(202, { received: true }, h) : reply(429, { error: "Thank you – that is enough for today." }, h);
 }

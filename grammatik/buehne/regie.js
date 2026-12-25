@@ -58,6 +58,19 @@ export function createDirector(ctx) {
   const bubbleOf = (o) => ({ who: o.who, kind: o.kind, pic: o.pic, icon: o.icon, strip: o.strip ? st(o.strip) : undefined, clamp: o.clamp, text: o.text });
   const sayArgs = (v) => (typeof v === 'string' ? [v, {}] : [v.id, 'frame' in v ? { frame: v.frame } : {}]);
 
+  function parallel() {
+    const jobs = [];
+    return {
+      push(task) {
+        const job = Promise.resolve(task);
+        // A scene change can cancel this job before its spoken line has finished.
+        job.catch(() => {});
+        jobs.push(job);
+      },
+      all: () => Promise.all(jobs),
+    };
+  }
+
   // one step: returns a promise to wait for (say, line, wait) or pushes what runs on into `running`
   async function step(s, running) {
     const [k, v] = Object.entries(s)[0];
@@ -95,6 +108,13 @@ export function createDirector(ctx) {
           if (val && typeof val === 'object') {
             if (val.from != null) V[part] = val.from;
             running.push(B.tween(V, part, val.to, val.dur || 0.001, val.ease === 'linear' ? (q) => q : undefined));
+          } else if (part === 'developPrint' && val > 0) {
+            V.developPrint = val;
+            const mask = 1 << (val - 1);
+            if (!(V.printMask & mask)) {
+              V.printMask = (V.printMask || 0) | mask;
+              V.prints = (V.prints || 0) + 1;
+            }
           } else V[part] = part === 'sign' ? (val ? (B.data('signs')[val] ?? val) : val) : val;
         }
         return;
@@ -114,7 +134,7 @@ export function createDirector(ctx) {
       case 'pack': if (v) ctx.fx.pack(v.x, v.d); else ctx.fx.pack(null); return;
       case 'chase': running.push(ctx.chase(v)); return;
       case 'cues': running.push((async () => {
-        let t = 0, line = null, from = 0; const inner = [], before = B.S.line;
+        let t = 0, line = null, from = 0; const inner = parallel(), before = B.S.line;
         for (const [at, s2] of v) {
           if (typeof at === 'string') {
             // a word: when the next line to start says it (its share of the line × the recording's progress, as the
@@ -125,7 +145,7 @@ export function createDirector(ctx) {
           } else { if (at > t) await B.wait(at - t); t = Math.max(t, at); }
           const w = step(s2, inner); if (w) inner.push(w);
         }
-        await Promise.all(inner);
+        await inner.all();
       })()); return;
       case 'prop': ctx.props.prop(v); return;
       case 'move': running.push(ctx.props.move(v)); return;
@@ -143,9 +163,9 @@ export function createDirector(ctx) {
     }
   }
   async function beat(steps) {
-    const running = [];
+    const running = parallel();
     for (const s of steps) { const w = step(s, running); if (w && w.then) await w; }
-    await Promise.all(running);
+    await running.all();
   }
   const run = async (steps) => { for (const s of steps || []) await beat([s]); };       // a list of steps, one after another
   const now = (steps) => beat(steps || []);                                               // a list of steps as one beat

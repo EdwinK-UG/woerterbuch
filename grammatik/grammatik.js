@@ -1380,7 +1380,9 @@ async function loadChapter(n) {
 /* "Video ansehen": the lesson as a narrated animation (grammatik/watch.js, loaded on first use) */
 const WATCH_LEVELS = ['A1', 'B2', 'C1'];   // levels that have the video button; widen when more lessons are checked
 // not in the pilot chapters: their animation is the chapter's film (the owner's choice)
-const hasWatch = c => !c.vocab && !isRef(c.n) && WATCH_LEVELS.includes(c.level) && !!c.understand?.length && (c.level === 'A1' || !!c.film) && !(WERKSTATT[c.n] && WERKSTATT[c.n].hero);
+const a1Film = c => c.level === 'A1' && !c.vocab && !isRef(c.n);
+const hasEarlierWatch = c => !c.vocab && !isRef(c.n) && WATCH_LEVELS.includes(c.level) && !!c.understand?.length && (c.level === 'A1' || !!c.film) && !WERKSTATT[c.n]?.hero;
+const hasWatch = c => !a1Film(c) && hasEarlierWatch(c);
 const watchBtn = c => (hasWatch(c) ? `<button class="btn sm" data-watch="${c.n}">${icn('play')} ${c.film ? U('Animation ansehen') : U('Video ansehen')}</button>` : '');
 /* Kapitel 57: the saw workshop, with Liv in 2D (grammatik/liv/werkstatt/) and in 3D (grammatik/werkstatt/). Neither holds
    lesson text: when a workshop is ready it asks this page, which loaded the chapter with the learner's enrolment, for the
@@ -1520,7 +1522,7 @@ function openInline(n, w) {
 }
 // A scene marked hero is the chapter's main picture: it loads at the top of the page, under a slim title, and fills
 // the rest of the screen (no scrolling needed to see it whole on a phone). The rest of the chapter follows below.
-const heroOf = c => !!(WERKSTATT[c.n] && WERKSTATT[c.n].hero && !c.vocab);
+const heroOf = c => a1Film(c) || !!(WERKSTATT[c.n]?.hero && !c.vocab);
 function topBar() {         // measure the complete sticky header, even when its navigation wraps
   const header = document.querySelector('header'); if (!header) return 0;
   const position = getComputedStyle(header).position, r = header.getBoundingClientRect();
@@ -1544,7 +1546,11 @@ function sceneFrameMessages(n, f, onClose) {   // the protocol of a scene frame:
   const onMsg = async e => {
     if (e.source !== f.contentWindow || e.origin !== location.origin) return;
     const d = e.data || {};
-    if (d.type === 'werkstatt-ready') { const audio = await Promise.race([filmAudio(n), new Promise(r => setTimeout(() => r(null), 6000))]); f.contentWindow?.postMessage({ type: 'werkstatt-audio', audio }, location.origin); }
+    if (d.type === 'werkstatt-ready') {
+      const edition = f.dataset.filmEdition || '', source = f.src;
+      const audio = await Promise.race([filmAudio(n, edition), new Promise(r => setTimeout(() => r(null), edition ? 15000 : 6000))]);
+      if (f.isConnected && f.src === source) f.contentWindow?.postMessage({ type: 'werkstatt-audio', audio }, location.origin);
+    }
     else if (d.type === 'werkstatt-max') { f.classList.toggle('werk-max', !!d.on); document.documentElement.style.overflow = d.on ? 'hidden' : ''; }
     else if (d.type === 'werkstatt-height' && d.h > 100 && !f.dataset.hero) f.style.height = Math.min(4000, Math.ceil(d.h)) + 'px';
     else if (d.type === 'werkstatt-focus' && f.dataset.hero) { document.querySelector('[data-opening]')?.pauseOpening?.(); focusHero(f); }   // one film at a time
@@ -1621,13 +1627,18 @@ function mountHero(c) {
   heroCleanup?.(); heroCleanup = null;
   const openingOff = mountOpening(c);
   const host = document.querySelector(`[data-werk-hero="${c.n}"]`); if (!host) { heroCleanup = openingOff; return; }
-  const W = WERKSTATT[c.n], w = W[W.btn[0]];
+  const a1 = a1Film(c), old = WERKSTATT[c.n];
+  const W = a1 ? { a1: [`grammatik/a1/index.html?v=1&chapter=${c.n}`, c.title || 'A1 grammar film'], btn: ['a1'], langs: ['en'] } : old;
+  const w = W[W.btn[0]];
   // the film starts in the learner's chosen language when it has that version (the stage's own switch still changes it)
   const f = document.createElement('iframe'); f.title = w[1]; // a chapter without the page's explanation languages (B2–C1): the film opens in the learner's chosen help language when
   // it has that version, and shows its own DE | EN switch (&pick=1)
   const pick = !!W.langs && !HL()?.eligible(c), want = pick ? helpLang() : uiLang;
   const lang = !W.langs || W.langs.includes(want) ? want : W.langs.includes('de') ? 'de' : W.langs[0];   // k86 has only English so far
-  f.src = w[0] + '&hero=1' + (lang !== 'de' ? '&lang=' + lang : '') + (pick ? '&pick=1' : ''); f.allow = 'autoplay; fullscreen'; f.dataset.hero = '1'; f.className = 'gr-sceneframe';
+  const a1Source = w[0] + '&hero=1&lang=en';
+  f.src = a1 ? a1Source : w[0] + '&hero=1' + (lang !== 'de' ? '&lang=' + lang : '') + (pick ? '&pick=1' : '');
+  if (a1) f.dataset.filmEdition = 'a1';
+  f.allow = 'autoplay; fullscreen'; f.dataset.hero = '1'; f.className = 'gr-sceneframe';
   // Respect the actual visible room, including short screens and the mobile keyboard.
   let resizeFrame = 0;
   const size = () => {
@@ -1638,9 +1649,45 @@ function mountHero(c) {
   const queueSize = () => { cancelAnimationFrame(resizeFrame); resizeFrame = requestAnimationFrame(size); };
   host.append(f); size(); queueSize();
   const off = sceneFrameMessages(c.n, f), observer = new ResizeObserver(queueSize);
+  let closeArchive = () => {};
+  if (a1 && (old?.btn || hasEarlierWatch(c))) {
+    const archive = document.createElement('details');
+    archive.className = 'gr-cream gr-film-archive';
+    const button = document.createElement('summary');
+    button.textContent = uiLang === 'en' ? 'Archived films' : U('Archivierte Filme');
+    archive.append(button);
+    const actions = document.createElement('div');
+    actions.className = 'row';
+    const addArchive = (label, action) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'btn sm'; b.textContent = label; b.onclick = action;
+      actions.append(b);
+    };
+    let older, stopOlder = () => {};
+    const pause = () => f.contentWindow?.postMessage({ type:'werkstatt-pause' }, location.origin);
+    if (old?.hero) {
+      for (const [language, name] of Object.entries({de:'Deutsch',en:'English',sw:'Kiswahili',fr:'Français'})) {
+        addArchive(name, () => {
+          pause(); stopOlder(); older?.remove();
+          older = document.createElement('iframe'); older.title = old[old.btn[0]][1]+' · '+name;
+          older.className = 'gr-sceneframe'; older.allow = 'autoplay; fullscreen';
+          older.src = old[old.btn[0]][0]+'&hero=1&lang='+language;
+          older.style.height = f.style.height;
+          archive.append(older); stopOlder = sceneFrameMessages(c.n,older);
+        });
+      }
+    } else {
+      if (hasEarlierWatch(c)) addArchive(uiLang === 'en' ? 'Watch earlier film' : U('Früheren Film ansehen'), () => { pause(); openWatch(c.n, true); });
+      if (old?.btn) addArchive(old[old.btn[0]][1], () => { pause(); openWerkstatt(c.n, old.btn[0]); });
+    }
+    archive.append(actions);
+    archive.addEventListener('toggle', () => { if (!archive.open) { stopOlder(); older?.remove(); older = null; } });
+    host.append(archive);
+    closeArchive = () => { stopOlder(); older?.remove(); };
+  }
   for (const el of document.querySelectorAll('header, nav.tabs')) observer.observe(el);
   addEventListener('resize', queueSize); window.visualViewport?.addEventListener('resize', queueSize);
-  heroCleanup = () => { openingOff(); off(); observer.disconnect(); cancelAnimationFrame(resizeFrame); removeEventListener('resize', queueSize); window.visualViewport?.removeEventListener('resize', queueSize); };
+  heroCleanup = () => { openingOff(); off(); closeArchive(); observer.disconnect(); cancelAnimationFrame(resizeFrame); removeEventListener('resize', queueSize); window.visualViewport?.removeEventListener('resize', queueSize); };
 
 }
 function openWerkstatt(n, kind) {
@@ -1665,20 +1712,21 @@ let lessonFilm=null;
    reused for 6. Any failure, or a line whose text differs from the film, plays silently with captions. */
 const filmAudioLists=new Map();
 window.addEventListener('acct:in',()=>filmAudioLists.clear());window.addEventListener('acct:out',()=>filmAudioLists.clear());
-function filmAudio(n){
-  const hit=filmAudioLists.get(n);if(hit&&Date.now()-hit.at<6*3600e3)return hit.list;
+function filmAudio(n, edition=''){
+  const key=edition ? n+':'+edition : n;
+  const hit=filmAudioLists.get(key);if(hit&&Date.now()-hit.at<6*3600e3)return hit.list;
   const list=(async()=>{
     const token=acct()||!window.APP_CONFIG?.openAccess?await ACCT.token():null;   // open access: signed-out visitors hear it too
-    const r=await fetch(APP_CONFIG.workerUrl+'/film-audio?chapter='+encodeURIComponent(n),{headers:token?{Authorization:'Bearer '+token}:{},cache:'no-store'});
-    if(!r.ok)return null;   // not recorded yet or not enrolled: silent
+    const r=await fetch(APP_CONFIG.workerUrl+'/film-audio?chapter='+encodeURIComponent(n)+(edition ? '&edition='+encodeURIComponent(edition) : ''),{headers:token?{Authorization:'Bearer '+token}:{},cache:'no-store'});
+    if(!r.ok){if(edition)filmAudioLists.delete(key);return null;}   // not recorded yet or not enrolled: silent
     const d=await r.json();return Object.fromEntries((d.cues||[]).map(c=>[c.id,{url:c.url,seconds:c.seconds,say:c.say}]));
-  })().catch(()=>{filmAudioLists.delete(n);return null;});   // network trouble: try again next time
-  filmAudioLists.set(n,{at:Date.now(),list});return list;
+  })().catch(()=>{filmAudioLists.delete(key);return null;});   // network trouble: try again next time
+  filmAudioLists.set(key,{at:Date.now(),list});return list;
 }
 // a slow answer must not hold up the film: after 4 seconds it starts without the recording
 const filmWithAudio=n=>Promise.all([window.loadFilm(),Promise.race([filmAudio(n),new Promise(r=>setTimeout(()=>r(null),4000))])]).then(([,audio])=>audio);
-async function openWatch(n) {
-  const c = CH[n]; if (!c || !hasWatch(c)) return;
+async function openWatch(n, archived=false) {
+  const c = CH[n]; if (!c || !(archived ? a1Film(c) && hasEarlierWatch(c) : hasWatch(c))) return;
   if(c.film){
     try { const audio=await filmWithAudio(n); if(cur!==c)return; window.GRAM_FILM.open(c.film,{...filmTheme(),...filmVisual(c),audio,onExercises:()=>{window.GRAM_FILM.close();jump('grs-u');}}); }
     catch(e){ if(typeof toast==='function')toast('Die Animation konnte nicht geladen werden.'); }
