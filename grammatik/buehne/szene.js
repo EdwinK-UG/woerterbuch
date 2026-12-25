@@ -9,15 +9,16 @@
    before the private file arrives (tests/scene-format.test.cjs checks that they match). `langs`: the versions the scene
    has (default all four; the B2–C1 films have 'de' and 'en'), for the language switch and the feedback form. */
 import { createStage, $, rich, LANG, LANGS, T } from './stage.js?v=13';
-import { createDirector } from './regie.js?v=9';
-import { createStrip, wheel as makeWheel } from './satzband.js?v=8';
-import { createPractice } from './practice.js?v=8';
-import { createBlase } from './blase.js?v=9';
-import { createTafel } from './tafel.js?v=10';
+import { createDirector } from './regie.js?v=10';
+import { createStrip, wheel as makeWheel } from './satzband.js?v=9';
+import { createPractice } from './practice.js?v=9';
+import { createBlase } from './blase.js?v=10';
+import { createTafel } from './tafel.js?v=11';
 import { createLicht } from './licht.js?v=8';
 import { createFx } from './tiere.js?v=8';
 import { sfx, play, unlockSfx } from './sfx.js?v=9';
 import { createKlang } from './klang.js?v=1';
+import { createDetails } from './details.js?v=1';
 import { createWerkstatt } from './sets/werkstatt.js?v=8';
 import { createVillage } from '../dorf/village.js?v=8';
 import { createSee } from './sets/see.js?v=8';
@@ -61,7 +62,7 @@ function ensure(id, tag, before) {          // the layers every scene may need, 
   return el;
 }
 
-export function playScene({ base, set: setName, sets: more = [], cast, cases = false, feedback, langs = LANGS, hook, minW = 4.3, roomy = false, art = false, z0, edge, clothes = [], corner = false }) {
+export function playScene({ base, set: setName, sets: more = [], cast, cases = false, feedback, langs = LANGS, hook, minW = 4.3, roomy = false, art = false, z0, edge, clothes = [], corner = false, details = false }) {
   if (art) ownArt(base);                                   // this film's own pictures, things and places (assets/film/<base>/)
   ensure('fxb', 'canvas', 'people'); ensure('fx', 'canvas', 'fg');
   for (const id of ['cards', 'wheel', 'lamps', 'merk']) ensure(id, 'div');
@@ -76,9 +77,10 @@ export function playScene({ base, set: setName, sets: more = [], cast, cases = f
   S.zoom = false;                                          // the camera stays steady: no zooming in and out on speakers
   const fx = createFx(B);
   const strip = createStrip($('strip'), { cases });
-  const PR = createPractice(B, strip, { miss });
-  const bubble = createBlase(B, { cases });
+  const PR = createPractice(B, strip, { miss, hintAt: details ? 1 : 2 });
+  const bubble = createBlase(B, { cases, readable: details ? 0.8 : 0 });
   const tafel = createTafel(B, { cases, bubble });          // the narrator's explanations, drawn in the picture
+  if (details) createDetails(B, { tafel });                 // small moving drawings under the picture (the film's visualCues)
   createLicht(B);                                            // a soft spotlight on whoever speaks
   const props = createRequisiten(B);                        // props, the tape, dimming, ghosts (steps prop, move, morph, tape, dim, ghost)
   const ani = {}, klang = createKlang(B, base);            // the film's own sounds

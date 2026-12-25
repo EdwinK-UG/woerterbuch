@@ -52,6 +52,8 @@ are already lists of v1 steps.
 | `lines` | `{ id: { who, text, audio?, gloss?, en? } }`. `who`: a cast key, `elisa`/`narrator` (the narrator, no figure), or `a+b` (two at once) |
 | `strips` | `{ id: [[word, role, key?], …] }`. Roles: `n` subject, `v` conjugated verb (Position 2), `t` the verb part at the end, `x` anything else, `c` a connector at seat 0; cases `n a d g` when `cases` |
 | `timing` | optional (since k88): `{ <line id>: [[text share, time share], …] }`, where a recording pauses between sentences. Captions, boards and cues then keep to the voice sentence by sentence; without it, text and time run evenly |
+| `visualCues` | optional (since the B2 films of 25 December 2026): `{ <line id>: "<drawing>" }`, the small moving drawing shown while that line is said (names: the cases in `grammatik/buehne/detailbilder.js`). Shown only on a page with `details: true`; a player without the drawings skips them |
+| `visualTexts` | with `visualCues`: `{ <drawing>: [word, …] }`, the German words inside each drawing, in the order the drawing uses them. They are part of the private file, never of the public code |
 | `boards` | `{ lineId: { title?, items: [...] } }`: the narrator's board for that line (below) |
 | `cards` | texts: `merkTitle`, `merk`, … |
 | `signs` | texts for the workshop sign, by key |
@@ -264,6 +266,19 @@ at 3.85, 1.25 m and comes out at 5.75, 0.95 m), the shelf 6.9. The screen and th
 a prop at the screen's depth stays on it whatever the camera does (the exact numbers: `SCREEN`, `PRESS`, `DESK` in
 `grammatik/buehne/sets/redaktion.js`, and in its baked manifest).
 
+## Small drawings (`details: true`)
+
+A B2 film may say `details: true` in its page's `playScene` call, with `z0: 4` (the figures stand smaller: 0.55 instead of
+0.8 of the picture's height for 2.75 m). `grammatik/buehne/details.js` then
+
+- shows the line's drawing (`visualCues`) on a card at the bottom of the picture, 360 × 108, in step with the voice;
+- puts the board in the middle at the top, always above the heads: when a new entry does not fit, the oldest ones go;
+- closes the board with the first line that has none;
+- gives a written answer's own hint after the first wrong try (other films: after the second).
+
+In every film a sentence too long for the picture goes on in a second line of its bubble (`satzband.js`); with `details`
+it does so before its words get smaller than 80 %.
+
 ## Boards
 
 When a narrator line with an entry in `boards` starts, its board opens at the top of the picture. In the top-left,
@@ -271,7 +286,7 @@ middle or top-right spot, the one that covers the fewest figures. It stays throu
 without a board, and closes when a character speaks or the act changes.
 
 Its steps fire **when their word is said**: `at` names a word of the line. Its time is the word's place in the
-line's text (index ÷ length, minus 0.02) × the recording's length. Items:
+line's text (index ÷ length, minus 0.02) × the recording's length. With `turn: n` (films with `details`) a board has two parts: its first `n` entries go when the next one comes. Items:
 
 | Item | Effect |
 |---|---|

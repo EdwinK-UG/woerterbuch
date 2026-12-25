@@ -144,7 +144,8 @@ export function createDirector(ctx) {
   }
   async function beat(steps) {
     const running = [];
-    for (const s of steps) { const w = step(s, running); if (w && w.then) await w; }
+    try { for (const s of steps) { const w = step(s, running); if (w && w.then) await w; } }
+    catch (e) { Promise.allSettled(running); throw e; }      // a jump ends the line and what runs beside it: neither is an error of its own
     await Promise.all(running);
   }
   const run = async (steps) => { for (const s of steps || []) await beat([s]); };       // a list of steps, one after another

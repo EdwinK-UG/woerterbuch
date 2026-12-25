@@ -10,7 +10,8 @@ const STEPS = new Set(['say', 'line', 'bubble', 'place', 'walk', 'run', 'turn', 
   'card', 'wheel', 'lamps', 'lamp', 'ring', 'ringsOff', 'hop', 'mood', 'hold', 'birds', 'pack', 'chase', 'cues',
   'prop', 'move', 'morph', 'tape', 'dim', 'ghost', 'pop', 'ride', 'rain', 'tint', 'sit', 'sure', 'amb']);
 const TOP = new Set(['format', 'set', 'sets', 'cast', 'animals', 'cases', 'setStart', 'filmStart', 'camStart', 'acts', 'practiceStage', 'practice',
-  'lines', 'strips', 'boards', 'cards', 'signs', 'wheels', 'lamps', 'names', 'why', 'parts', 'start', 'chapter', 'level', 'title', 'lang', 'glosses', 'timing', /* k415 */ 'sounds', 'filmSet']);
+  'lines', 'strips', 'boards', 'cards', 'signs', 'wheels', 'lamps', 'names', 'why', 'parts', 'start', 'chapter', 'level', 'title', 'lang', 'glosses', 'timing', /* k415 */ 'sounds', 'filmSet', /* the B2 films' small drawings */ 'visualCues', 'visualTexts']);
+const DRAWINGS = new Set([...fs.readFileSync(path.join(ROOT, 'grammatik/buehne/detailbilder.js'), 'utf8').matchAll(/^ {4}case '([a-z]+)':/gm)].map((m) => m[1]));
 const PARTS = { /* k87 */ bahnhof: new Set(['door', 'storm', 'morning', 'taxi', 'train']), werkstatt: new Set(['win', 'sign', 'signPic', 'signGlow', 'sweep']), dorf: new Set(['lambHop']), see: new Set(['sun', 'clock', 'door', 'bridge']), wohnung: new Set(['win', 'wet', 'eve', 'done', 'door']), redaktion: new Set(['clock', 'page', 'press', 'door']) };
 const FACES = new Set(['happy', 'smile', 'laugh', 'surprised', 'sad']), GESTURES = new Set(['wave', 'point', 'cheer', 'think', 'pull', 'clap']);
 const SFX = new Set(['pop', 'roll', 'bark', 'click', 'tick', 'slip', 'right', 'wrong', 'plopp', 'splash', 'creak']), CASES = new Set(['n', 'a', 'd', 'g']);
@@ -147,6 +148,10 @@ test('every scene file is format v1, in the closed vocabulary, and names only th
         if (it.timeline) { const tl = it.timeline; for (const x of [...(tl.marks || []), ...(tl.notes || [])]) { word(x.at, 'timeline'); if (!(x.x >= 0 && x.x <= 1)) problems.push(`${s}: board ${id} timeline x ${x.x}`); } for (const a of tl.arcs || []) word(a.at, 'timeline arc'); }
       }
     }
+    for (const [id, kind] of Object.entries(d.visualCues || {})) {
+      if (!d.lines[id]) problems.push(`${s}: a drawing for the missing line ${id}`);
+      if (!DRAWINGS.has(kind)) problems.push(`${s}: unknown drawing ${kind}`); else if (!Array.isArray((d.visualTexts || {})[kind])) problems.push(`${s}: the drawing ${kind} has no words (visualTexts)`);
+    }
     const P = d.practiceStage || {}, parts = new Set((d.practice || []).map((p) => p.part));
     checkSteps(P.start || [], d, s + ' practice start', problems); checkSteps(P.end || [], d, s + ' practice end', problems);
     for (const [part, ps] of Object.entries(P.parts || {})) { checkSteps(ps.start || [], d, `${s} practice ${part}`, problems); if (ps.intro && !d.lines[ps.intro]) problems.push(`${s}: intro ${ps.intro}`); }
@@ -174,7 +179,7 @@ test('each pilot page names the set and cast of its scene files', (t) => {
   for (const [page, base, whole = base] of [/* k86 */ ['grammatik/satzklammer/main.js', 'k86'], /* k401 */ ['grammatik/huette/main.js', 'k401'], ['grammatik/dorffest/main.js', 'k407'], ['grammatik/wartezimmer/main.js', 'k408'], ['grammatik/gartenbahn/main.js', 'k415'], ['grammatik/leuchtturm/main.js', 'k151'], ['grammatik/cafe/main.js', 'k165'], /* k88 */ ['grammatik/objekte/main.js', 'k88'], /* k87 */ ['grammatik/konnektoren/main.js', 'k87'], ['grammatik/klammer/main.js', 'k05'], ['grammatik/jagd/main.js', 'k17'], ['grammatik/passiv/main.js', 'k99'], ['grammatik/konjunktiv/main.js', 'k97'], ['grammatik/futur2/main.js', 'k439b', 'k439'], ['grammatik/nominalstil/main.js', 'k482'], ['grammatik/angaben/main.js', 'k89'], ['grammatik/begleiter/main.js', 'k90'], ['grammatik/negation/main.js', 'k91']]) {
     const m = /playScene\(\{ base: '(\w+)', set: '(\w+)', cast: \[([^\]]*)\]/.exec(src(page)); assert.ok(m, page);
     const cast = [...m[3].matchAll(/'(\w+)'/g)].map((x) => x[1]);
-    for (const s of scenes().filter((x) => x.startsWith(whole))) {
+    for (const s of scenes().filter((x) => [whole, base].some((b) => x.startsWith(b + '-')))) {
       const d = read(s); assert.equal(m[1], base); assert.equal(m[2], d.set, `${s}: set`); assert.deepEqual(cast, d.cast, `${s}: cast`);
       const more = /sets: \[([^\]]*)\]/.exec(src(page)); assert.deepEqual(more ? [...more[1].matchAll(/'(\w+)'/g)].map((x) => x[1]) : [], d.sets || [], `${s}: sets`);
     }
