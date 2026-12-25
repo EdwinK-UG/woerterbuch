@@ -119,10 +119,11 @@ test('editing an answer clears the previous verdict without changing the questio
     assert.equal(q('#verdict').textContent, '');
   } finally { dom.window.close(); }
 });
-test('feedback resumes a running scene and preserves a deliberately paused one', () => {
+test('feedback resumes a running scene and preserves a deliberately paused one', async () => {
   const dom = new JSDOM('<div id="meta"></div>', { url: 'https://local.test' });
   try {
-    const { createMeinung } = uiModule('grammatik/buehne/meinung.js', ['createMeinung'], dom.window);
+    const limits = await import('../grammatik/buehne/feedback-attachments.mjs');
+    const { createMeinung } = uiModule('grammatik/buehne/meinung.js', ['createMeinung'], dom.window, limits);
     const B = { S: { paused: false }, setPaused(p) { this.S.paused = p; } };
     createMeinung(B, { scene: 'fixture', versions: ['de'] });
     const q = s => dom.window.document.querySelector(s);
@@ -131,6 +132,37 @@ test('feedback resumes a running scene and preserves a deliberately paused one',
     B.S.paused = true; q('#fbBtn').click(); q('.fb').dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     assert.equal(B.S.paused, true); assert.equal(dom.window.document.activeElement, q('#fbBtn'));
   } finally { dom.window.close(); }
+});
+test('film feedback keeps selected screenshots across picker uses and removes them before submission', async () => {
+  const dom = new JSDOM('<div id="meta"></div>', { url: 'https://local.test' });
+  const w = dom.window, q = s => w.document.querySelector(s);
+  const limits = await import('../grammatik/buehne/feedback-attachments.mjs');
+  let payload;
+  const revoked = [];
+  try {
+    const { createMeinung } = uiModule('grammatik/buehne/meinung.js', ['createMeinung'], w, {
+      ...limits, LANG: 'en', VERSION: 'en-long', FormData: w.FormData,
+      URL: { createObjectURL: file => 'blob:'+file.name, revokeObjectURL: url => revoked.push(url) },
+      fetch: async (_, request) => { payload = request.body; return { ok: true }; },
+    });
+    const B = { S: { paused: true, scene: 0, scenes: [{}], line: { id: 'e05' } }, setPaused() {} };
+    createMeinung(B, { scene: 'k17', versions: ['en-long'], animation: 'release-animation' });
+    q('#fbBtn').click();
+    const input = q('[data-screenshots]');
+    assert.equal(input.multiple, true);
+    const select = (...names) => {
+      Object.defineProperty(input, 'files', { configurable: true, value: names.map(name => new w.File(['image'], name, { type: 'image/png' })) });
+      input.dispatchEvent(new w.Event('change', { bubbles: true }));
+    };
+    select('first.png', 'remove.png');
+    select('second.png');
+    q('[data-remove-attachment="1"]').click();
+    q('[data-send]').click();
+    await new Promise(setImmediate);
+    assert.deepEqual(payload.getAll('screenshot').map(file => file.name), ['first.png', 'second.png']);
+    assert.equal(JSON.parse(payload.get('feedback')).animation, 'release-animation');
+    assert.deepEqual(revoked, ['blob:remove.png', 'blob:first.png', 'blob:second.png']);
+  } finally { w.close(); }
 });
 test('reduced motion keeps sentence selection and the clamp usable without animation', async () => {
   const dom = new JSDOM('<div id="strip"></div>', { url: 'https://local.test' });

@@ -447,7 +447,7 @@ export function createStage({ set, priv, tag, keys, onCast = () => {}, z0 = 2.75
       sel.onchange = () => { stopAudio(); const u = new URL(location.href); if (sel.value === 'de') u.searchParams.delete('lang'); else u.searchParams.set('lang', sel.value); location.replace(u); };
       $('meta').append(sel);
     }
-    if (feedback) import('./meinung.js?v=9').then((m) => m.createMeinung(B, {
+    if (feedback) import('./meinung.js?v=10').then((m) => m.createMeinung(B, {
       scene: typeof feedback === 'string' ? feedback : feedback.scene,
       animation: typeof feedback === 'string' ? '' : feedback.animation,
       versions: (langs || [LANG]).map((l) => l + '-long'),

@@ -1,5 +1,6 @@
 import { A1_FILMS } from '../../grammatik/a1/catalog.js';
 import { authenticated } from './control.js';
+import { screenshotMime, storedScreenshots } from './feedback-screenshot.js';
 
 const reply = (status, value, headers) => new Response(JSON.stringify(value), {
   status,
@@ -19,6 +20,7 @@ async function isFounder(req, env) {
 
 const fields = `id, created, scene, version, animation, act, line, read_at, lang, device, watched,
   preference, free, understand, pictures, practice, bugs, good, improve,
+  screenshot_keys,
   rating_de, rating_en, rating_sw, rating_fr, rating_de_long, rating_en_long, rating_sw_long, rating_fr_long`;
 const pageSize = 60;
 const safeScene = (value) => typeof value === 'string' && /^k\d{1,4}$/.test(value);
@@ -44,6 +46,19 @@ export async function sceneFeedbackOwner(req, env, h, checks = {}) {
   }
 
   const query = new URL(req.url).searchParams;
+  if (query.has('screenshot')) {
+    const id = Number(query.get('screenshot')), position = Number(query.get('position'));
+    if (!safeRow(id) || !id || !safeRow(position) || !position) return reply(400, { error: 'Invalid screenshot.' }, h);
+    const row = await env.DB.prepare('SELECT screenshot_keys FROM scene_feedback WHERE id=?1').bind(id).first();
+    const attachment = row && storedScreenshots(row.screenshot_keys)[position - 1];
+    const image = attachment && await env.FILM_AUDIO?.get(attachment.key);
+    if (!image) return reply(404, { error: 'Screenshot not found.' }, h);
+    return new Response(image.body, {
+      headers: { ...h, 'Content-Type': screenshotMime(attachment.extension), 'X-Content-Type-Options': 'nosniff',
+        'Cache-Control': 'private, no-store', 'Content-Disposition': `attachment; filename="feedback-${id}-${position}.${attachment.extension}"` },
+    });
+  }
+
   if (!query.has('rows')) {
     const { results } = await env.DB.prepare(`SELECT scene, version, animation, COUNT(*) AS count,
       SUM(read_at IS NULL) AS unread, MAX(created) AS latest FROM scene_feedback
@@ -70,6 +85,8 @@ export async function sceneFeedbackOwner(req, env, h, checks = {}) {
       .bind(scene, version, animation, after, snapshot, pageSize + 1)
     : env.DB.prepare(`SELECT ${fields} FROM scene_feedback WHERE id>?1 AND id<=?2 ORDER BY id LIMIT ?3`).bind(after, snapshot, pageSize + 1);
   const { results } = await statement.all();
-  const rows = results.slice(0, pageSize);
+  const rows = results.slice(0, pageSize).map(({ screenshot_keys, ...row }) => ({
+    ...row, screenshots: storedScreenshots(screenshot_keys).map(({ extension }) => extension),
+  }));
   return reply(200, { rows, snapshot, next: results.length > pageSize ? rows.at(-1).id : null }, h);
 }

@@ -11,6 +11,7 @@ function database() {
   const db = new DatabaseSync(':memory:');
   for (const name of [
     '0006_scene_feedback.sql','0007_scene_feedback_sections.sql','0008_scene_feedback_sw_fr.sql','0010_scene_feedback_inbox.sql',
+    '0011_scene_feedback_screenshots.sql',
   ]) db.exec(readFileSync(new URL('../migrations/'+name,import.meta.url),'utf8'));
   const bind = (sql, args) => {
     const statement = db.prepare(sql);
@@ -47,11 +48,61 @@ test('new and legacy film feedback keep distinct identities and the owner reads 
   assert.equal(rows.length,1);
   assert.equal(rows[0].line,'e05');
   assert.equal(rows[0].pictures,'Pause on the portrait.');
+  assert.deepEqual(rows[0].screenshots,[]);
   assert.equal(Object.hasOwn(rows[0],'actor'),false);
   await sceneFeedbackOwner(owner('',{scene:film.scene,version:'en-long',animation:film.animation,through:rows[0].id}),env,{},authorized);
   summary=await (await sceneFeedbackOwner(owner(),env,{},authorized)).json();
   assert.equal(summary.groups.find(group=>group.animation===film.animation).unread,0);
   assert.equal(summary.groups.find(group=>group.animation==='').unread,1);
+});
+
+test('multiple screenshots stay with one feedback response and only the owner can retrieve them', async () => {
+  const stored = new Map();
+  const env = { DB: database(), FILM_AUDIO: {
+    async put(key, data) { stored.set(key, { body: data }); },
+    async get(key) { return stored.get(key); },
+    async delete(key) { stored.delete(key); },
+  } };
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGP8z8DAwMDAxMDAwMDAAAANHQEDasKb6QAAAABJRU5ErkJggg==', 'base64');
+  const webp = Buffer.from('UklGRjwAAABXRUJQVlA4IDAAAADQAQCdASoCAAIAAUAmJaACdLoB+AADsAD+8ut//NgVzXPv9//S4P0uD9Lg/9KQAAA=', 'base64');
+  const files = [new Blob([png], { type: 'image/png' }), new Blob([webp], { type: 'image/webp' })];
+  const film = A1_FILMS[17];
+  const submit = (images) => {
+    const body = new FormData();
+    body.append('feedback', JSON.stringify({ scene: film.scene, animation: film.animation, version: 'en-long', line: 'e05' }));
+    images.forEach((file, i) => body.append('screenshot', file, 'original-'+i));
+    return sceneFeedback(new Request('https://worker.example/scene-feedback', { method: 'POST', body }), env, {});
+  };
+  assert.equal((await submit([files[0], new Blob(['<svg/>'], { type: 'image/png' })])).status, 415);
+  assert.equal((await submit(Array(6).fill(files[0]))).status, 400);
+  assert.equal((await submit([new Blob([Buffer.alloc(4 * 1024 * 1024 + 1)])])).status, 413);
+  assert.equal(stored.size, 0);
+  const put = env.FILM_AUDIO.put;
+  env.FILM_AUDIO.put = async (key, data) => {
+    if (key.endsWith('/2.webp')) throw new Error('storage unavailable');
+    await put(key, data);
+  };
+  await assert.rejects(submit(files), /storage unavailable/);
+  assert.equal(stored.size, 0);
+  env.FILM_AUDIO.put = put;
+  assert.equal((await submit(files)).status, 202);
+  const { rows: [row] } = await (await sceneFeedbackOwner(owner('?rows'), env, {}, authorized)).json();
+  assert.equal(row.animation, film.animation);
+  assert.equal(row.line, 'e05');
+  assert.deepEqual(row.screenshots, ['png', 'webp']);
+  assert.equal(Object.hasOwn(row, 'screenshot_keys'), false);
+  assert.equal(stored.size, 2);
+  const url = (position) => owner(`?screenshot=${row.id}&position=${position}`);
+  assert.equal((await sceneFeedbackOwner(url(1), env, {})).status, 401);
+  assert.equal((await sceneFeedbackOwner(url(1), env, {}, { ...authorized, isFounder: async () => false })).status, 403);
+  assert.equal((await sceneFeedbackOwner(url(3), env, {}, authorized)).status, 404);
+  for (const [index, extension, expected] of [[1, 'png', png], [2, 'webp', webp]]) {
+    const image = await sceneFeedbackOwner(url(index), env, {}, authorized);
+    assert.equal(image.status, 200);
+    assert.equal(image.headers.get('Content-Type'), 'image/'+extension);
+    assert.equal(image.headers.get('Cache-Control'), 'private, no-store');
+    assert.deepEqual(Buffer.from(await image.arrayBuffer()), expected);
+  }
 });
 
 test('A1 and earlier film manifests are separate on the existing audio API', async () => {
