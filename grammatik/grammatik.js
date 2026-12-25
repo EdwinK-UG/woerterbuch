@@ -1389,58 +1389,58 @@ const watchBtn = c => (hasWatch(c) ? `<button class="btn sm" data-watch="${c.n}"
 const WERKSTATT = {
   // inline: opens in the page under its card (sized to fit a phone), not over the whole screen. audio: the scene's
   // lines and recordings come through the private film-audio route of the chapter (signed in, enrolled).
-  1: { dorf: ['grammatik/dorf/index.html?v=2', 'Im Dorf – Personalpronomen'], inline: true, audio: true,
+  1: { dorf: ['grammatik/dorf/index.html?v=3', 'Im Dorf – Personalpronomen'], inline: true, audio: true,
     btn: ['dorf', 'users', 'Im Dorf'], card: ['Im Dorf: ich, du, Sie …', 'Liv und ihre Nachbarn stellen sich vor – mit Ton. Danach fragt Liv dich.', [['dorf', 'Animation starten', 'play']]] },
   // the shared animation stage (grammatik/buehne/, docs/buehne.md): lines, boards and recordings come through the
   // chapter's private film-audio route, like Im Dorf
-  5: { klammer: ['grammatik/klammer/index.html?v=10', 'Die Klammer-Werkstatt – Modalverben'], inline: true, audio: true, hero: true,
+  5: { klammer: ['grammatik/klammer/index.html?v=12', 'Die Klammer-Werkstatt – Modalverben'], inline: true, audio: true, hero: true,
     btn: ['klammer', 'hammer', 'Klammer-Werkstatt'], card: ['Die Klammer-Werkstatt', 'Meister Anton zeigt mit Liv und Lena, wie die Satzklammer funktioniert – mit Ton und Bildern. Danach baust du selbst Sätze.', [['klammer', 'Animation starten', 'play']]] },
-  17: { jagd: ['grammatik/jagd/index.html?v=10', 'Wer jagt wen? – Akkusativ'], inline: true, audio: true, hero: true,
+  17: { jagd: ['grammatik/jagd/index.html?v=12', 'Wer jagt wen? – Akkusativ'], inline: true, audio: true, hero: true,
     btn: ['jagd', 'users', 'Wer jagt wen?'], card: ['Wer jagt wen?', 'Max, ein Hund und ein Ball zeigen den Akkusativ – mit Ton. Danach lässt du die Tiere spielen: Sie machen genau, was dein Satz sagt.', [['jagd', 'Animation starten', 'play']]] },
   // the B2–C1 films (scene format v1, docs/scene-format.md), German and English only (langs): the frame opens in the
   // page's language when the film has it, else in German
-  97: { konjunktiv: ['grammatik/konjunktiv/index.html?v=10', 'Wunschblasen am See – Konjunktiv II'], inline: true, audio: true, hero: true, langs: ['de', 'en'],
+  97: { konjunktiv: ['grammatik/konjunktiv/index.html?v=12', 'Wunschblasen am See – Konjunktiv II'], inline: true, audio: true, hero: true, langs: ['de', 'en'],
     btn: ['konjunktiv', 'users', 'Wunschblasen am See'], card: ['Wunschblasen am See', 'Die Fähre ist weg: Lena und Opa Sepp wünschen, bedauern und stellen sich vor – im Konjunktiv II, mit Ton. Danach übst du selbst.', [['konjunktiv', 'Animation starten', 'play']]] },
-  99: { passiv: ['grammatik/passiv/index.html?v=10', 'Die Werkstatt der unsichtbaren Hände – Passiv'], inline: true, audio: true, hero: true, langs: ['de', 'en'],
+  99: { passiv: ['grammatik/passiv/index.html?v=12', 'Die Werkstatt der unsichtbaren Hände – Passiv'], inline: true, audio: true, hero: true, langs: ['de', 'en'],
     btn: ['passiv', 'hammer', 'Werkstatt der unsichtbaren Hände'], card: ['Die Werkstatt der unsichtbaren Hände', 'In Meister Antons Werkstatt arbeiten unsichtbare Hände: So funktioniert das Passiv – mit Ton. Danach übst du selbst.', [['passiv', 'Animation starten', 'play']]] },
-  439: { futur2: ['grammatik/futur2/index.html?v=11', 'Lenas Umzug auf dem Zeitband – Futur II'], inline: true, audio: true, hero: true, langs: ['de', 'en'],
+  439: { futur2: ['grammatik/futur2/index.html?v=12', 'Lenas Umzug auf dem Zeitband – Futur II'], inline: true, audio: true, hero: true, langs: ['de', 'en'],
     opening: { poster: 'assets/film/k439/opening.webp', title: 'Der Umzugstag', text: 'Lena zieht um, und alle sind da. Nur Lena fehlt noch. Achte auf die Sätze mit „wird“ und „werden“.', seconds: 32,
       next: 'Lenas Umzug auf dem Zeitband', nextText: 'Dieselbe Werkstatt, jetzt Schritt für Schritt: vermuten, was passiert ist, und sagen, was bis Freitag fertig sein wird. Danach übst du selbst.' },
     btn: ['futur2', 'users', 'Lenas Umzug'], card: ['Lenas Umzug auf dem Zeitband', 'Lena zieht um: Vermutungen über Vergangenes und was bis Freitag fertig sein wird – im Futur II, mit Ton. Danach übst du selbst.', [['futur2', 'Animation starten', 'play']]] },
   // opening: a short film played before the hero scene, in a section of its own (openingHTML, mountOpening). Its file and
   // its words come with the chapter's private cues ("k<n>-opening|film|-" and "|data|-"), so none of it is in this repository.
-  401: { huette: ['grammatik/huette/index.html?v=10', 'Regentag auf der Berghütte – Wunsch und Bedingung ohne wenn'], inline: true, audio: true, hero: true, langs: ['en'],
+  401: { huette: ['grammatik/huette/index.html?v=12', 'Regentag auf der Berghütte – Wunsch und Bedingung ohne wenn'], inline: true, audio: true, hero: true, langs: ['en'],
     opening: { poster: 'assets/film/k401/opening.webp', title: 'Der Weg zur Hütte', text: 'Opa Sepp und Lena geraten in den Regen. Achte darauf, womit ihre Sätze anfangen.', seconds: 21,
       next: 'Regentag auf der Berghütte', nextText: 'Dieselbe Hütte, jetzt Schritt für Schritt: warum das Verb vorn steht. Danach übst du selbst.' },
     btn: ['huette', 'users', 'Regentag auf der Berghütte'], card: ['Regentag auf der Berghütte', 'Opa Sepp und Lena sitzen im Regen auf der Hütte fest, und ihre Sätze fangen mit dem Verb an. Erklärt auf Englisch, mit Ton. Danach übst du selbst.', [['huette', 'Animation starten', 'play']]] },
-  407: { dorffest: ['grammatik/dorffest/index.html?v=11', 'Der Morgen nach dem Fest – auch und andere Fokuspartikeln'], inline: true, audio: true, hero: true, langs: ['en'],
+  407: { dorffest: ['grammatik/dorffest/index.html?v=12', 'Der Morgen nach dem Fest – auch und andere Fokuspartikeln'], inline: true, audio: true, hero: true, langs: ['en'],
     opening: { poster: 'assets/film/k407/opening.webp', title: 'Nach dem Dorffest', text: 'Frau Adler fragt, wie das Fest war. Achte darauf, wo die kleinen Wörter „auch“ und „sogar“ stehen.', seconds: 28,
       next: 'Der Morgen nach dem Fest', nextText: 'Dieselbe Wiese, jetzt Schritt für Schritt: wohin „auch“ und „sogar“ gehören. Danach übst du selbst.' },
     btn: ['dorffest', 'users', 'Der Morgen nach dem Fest'], card: ['Der Morgen nach dem Fest', 'Auf der Festwiese wird aufgeräumt, und Frau Adler sammelt Stimmen zum Fest. Dabei siehst du, wo kleine Wörter wie „auch“ stehen. Erklärt auf Englisch, mit Ton. Danach übst du selbst.', [['dorffest', 'Animation starten', 'play']]] },
-  408: { wartezimmer: ['grammatik/wartezimmer/index.html?v=11', 'Im Wartezimmer – Bekannt und neu im Satz'], inline: true, audio: true, hero: true, langs: ['en'],
+  408: { wartezimmer: ['grammatik/wartezimmer/index.html?v=12', 'Im Wartezimmer – Bekannt und neu im Satz'], inline: true, audio: true, hero: true, langs: ['en'],
     opening: { poster: 'assets/film/k408/opening.webp', title: 'Das Rezept', text: 'Frau Huber hat Husten, und Lenas Drucker macht, was er will. Achte darauf, wo „ein Rezept“ und „das Rezept“ stehen.', seconds: 19,
       next: 'Im Wartezimmer', nextText: 'Dieselbe Praxis, jetzt Schritt für Schritt: Bekanntes steht links, Neues rechts. Danach übst du selbst.' },
     btn: ['wartezimmer', 'users', 'Im Wartezimmer'], card: ['Im Wartezimmer', 'In Lenas Praxis wird der Satz zum Wartezimmer: Bekanntes sitzt links, Neues rechts an der Tür. Erklärt auf Englisch, mit Ton. Danach übst du selbst.', [['wartezimmer', 'Animation starten', 'play']]] },
   // An entry with only an opening: the film stands alone under the title, and the chapter's own page follows. When its
   // animation is ready, add the scene (hero: true, btn, card ...) here, and next and nextText to the opening.
   415: { opening: { poster: 'assets/film/k415/opening.webp', title: 'Der traurige Zaun', text: 'Lena hat ihren ersten Garten, und ihr Zaun braucht dringend Farbe. Achte darauf, womit die Sätze enden.', seconds: 23 } },
-  482: { nominalstil: ['grammatik/nominalstil/index.html?v=10', 'Die Spalte ist zu schmal – Nominalstil'], inline: true, audio: true, hero: true, langs: ['de', 'en'],
+  482: { nominalstil: ['grammatik/nominalstil/index.html?v=12', 'Die Spalte ist zu schmal – Nominalstil'], inline: true, audio: true, hero: true, langs: ['de', 'en'],
     btn: ['nominalstil', 'users', 'Die Spalte ist zu schmal'], card: ['Die Spalte ist zu schmal', 'In der Redaktion faltet Frau Adlers Rotstift Verben zu Nomen, bis die Meldungen in die Spalte passen – mit Ton. Danach übst du selbst.', [['nominalstil', 'Animation starten', 'play']]] },
-  86: { satzklammer: ['grammatik/satzklammer/index.html?v=10', 'Zwei Klammern, ein Satz – Satzklammer im Hauptsatz'], inline: true, audio: true, hero: true, langs: ['en'],
+  86: { satzklammer: ['grammatik/satzklammer/index.html?v=12', 'Zwei Klammern, ein Satz – Satzklammer im Hauptsatz'], inline: true, audio: true, hero: true, langs: ['en'],
     btn: ['satzklammer', 'users', 'Zwei Klammern, ein Satz'], card: ['Zwei Klammern, ein Satz', 'Frau Huber und Opa Sepp hängen Sätze auf die Wäscheleine: Zwei Klammern zeigen, wo die Teile des Verbs stehen. Erklärt auf Englisch, mit Ton. Danach übst du selbst.', [['satzklammer', 'Animation starten', 'play']]] },
-  87: { konnektoren: ['grammatik/konnektoren/index.html?v=10', 'Sturm am Bahnhof – Konnektoren'], inline: true, audio: true, hero: true, langs: ['de', 'en'],
+  87: { konnektoren: ['grammatik/konnektoren/index.html?v=12', 'Sturm am Bahnhof – Konnektoren'], inline: true, audio: true, hero: true, langs: ['de', 'en'],
     btn: ['konnektoren', 'users', 'Sturm am Bahnhof'], card: ['Sturm am Bahnhof', 'Eine Sturmnacht am Bahnhof: Kleine Züge aus Wörtern zeigen, wohin das Verb nach weil, deshalb und aber fährt. Mit Ton. Danach übst du selbst.', [['konnektoren', 'Animation starten', 'play']]] },
-  151: { leuchtturm: ['grammatik/leuchtturm/index.html?v=11', 'Abend am Leuchtturm – Temporale Nebensätze'], inline: true, audio: true, hero: true, langs: ['en'],
+  151: { leuchtturm: ['grammatik/leuchtturm/index.html?v=12', 'Abend am Leuchtturm – Temporale Nebensätze'], inline: true, audio: true, hero: true, langs: ['en'],
     btn: ['leuchtturm', 'users', 'Abend am Leuchtturm'], card: ['Abend am Leuchtturm', 'Am See zeigt ein Zeitband, wie zwei Ereignisse zusammenhängen. Erklärt auf Englisch, mit Ton. Danach übst du selbst.', [['leuchtturm', 'Animation starten', 'play']]] },
-  165: { cafe: ['grammatik/cafe/index.html?v=11', 'Im Café – Orts- und Richtungsangaben'], inline: true, audio: true, hero: true, langs: ['en'],
+  165: { cafe: ['grammatik/cafe/index.html?v=12', 'Im Café – Orts- und Richtungsangaben'], inline: true, audio: true, hero: true, langs: ['en'],
     btn: ['cafe', 'users', 'Im Café'], card: ['Im Café', 'Beim Einrichten des Cafés zeigt sich der Unterschied zwischen Ort und Richtung. Erklärt auf Englisch, mit Ton. Danach übst du selbst.', [['cafe', 'Animation starten', 'play']]] },
-  88: { objekte: ['grammatik/objekte/index.html?v=11', 'Antons Leihladen – Position von Dativ- und Akkusativobjekt'], inline: true, audio: true, hero: true, langs: ['en'],
+  88: { objekte: ['grammatik/objekte/index.html?v=12', 'Antons Leihladen – Position von Dativ- und Akkusativobjekt'], inline: true, audio: true, hero: true, langs: ['en'],
     btn: ['objekte', 'users', 'Antons Leihladen'], card: ['Antons Leihladen', 'Anton verleiht Werkzeug, und auf seinem Tresen liegen Sätze: Das Verb ist ein Magnet, Pronomen aus Eisen springen zu ihm, Nomen aus Holz kommen später. Erklärt auf Englisch, mit Ton. Danach übst du selbst.', [['objekte', 'Animation starten', 'play']]] },
-  89: { angaben: ['grammatik/angaben/index.html?v=10', 'Der Abend vor der Prüfung – Angaben in der Satzmitte'], inline: true, audio: true, hero: true, langs: ['de', 'en'],
+  89: { angaben: ['grammatik/angaben/index.html?v=12', 'Der Abend vor der Prüfung – Angaben in der Satzmitte'], inline: true, audio: true, hero: true, langs: ['de', 'en'],
     btn: ['angaben', 'users', 'Der Abend vor der Prüfung'], card: ['Der Abend vor der Prüfung', 'Lena lernt für ihre Prüfung, Frau Adler hilft: Ein Regal mit vier Fächern ordnet die Angaben – wann, warum, wie, wo. Mit Ton. Danach übst du selbst.', [['angaben', 'Animation starten', 'play']]] },
-  90: { begleiter: ['grammatik/begleiter/index.html?v=10', 'Das Schachfest – Enge Begleiter des Verbs'], inline: true, audio: true, hero: true, langs: ['de', 'en'],
+  90: { begleiter: ['grammatik/begleiter/index.html?v=12', 'Das Schachfest – Enge Begleiter des Verbs'], inline: true, audio: true, hero: true, langs: ['de', 'en'],
     btn: ['begleiter', 'users', 'Das Schachfest'], card: ['Das Schachfest', 'Beim Schachfest im Dorf hält jedes Verb seinem engsten Begleiter einen Stuhl frei – ganz am Ende des Satzes. Mit Ton. Danach übst du selbst.', [['begleiter', 'Animation starten', 'play']]] },
-  91: { negation: ['grammatik/negation/index.html?v=10', 'Montagmorgen im Büro – Satznegation und Teilnegation'], inline: true, audio: true, hero: true, langs: ['de', 'en'],
+  91: { negation: ['grammatik/negation/index.html?v=12', 'Montagmorgen im Büro – Satznegation und Teilnegation'], inline: true, audio: true, hero: true, langs: ['de', 'en'],
     btn: ['negation', 'users', 'Montagmorgen im Büro'], card: ['Montagmorgen im Büro', 'Am Wochenplan zeigen Frau Huber und Herr Berger, wo nicht steht: vor dem ganzen Rest oder direkt vor einem Teil. Mit Ton. Danach übst du selbst.', [['negation', 'Animation starten', 'play']]] },
   57: { liv: ['grammatik/liv/werkstatt/index.html?v=1', 'Trennbar-Werkstatt mit Liv'], '3d': ['grammatik/werkstatt/index.html?v=3', 'Trennbar-Werkstatt 3D'],
     btn: ['liv', 'hammer', 'Werkstatt mit Liv'], card: ['Die Säge zeigt es', 'Trennbare Verben lassen sich zersägen, untrennbare nicht. Sieh Liv zu oder säge selbst – mit Ton.', [['liv', 'Werkstatt mit Liv', 'hammer'], ['3d', '3D-Werkstatt']]] },
@@ -1450,7 +1450,7 @@ const WERKSTATT = {
 // The grammar speaking trainer (grammatik/sprechen/, docs/speak-trainer.md): Liv talks with the learner about the
 // chapter. Only the founder and people with one of the founder's access codes see it; the Worker decides (/speak/access)
 // and checks every turn again.
-const SPEAK = { 5: 'grammatik/sprechen/index.html?v=2&ch=5' };
+const SPEAK = { 5: 'grammatik/sprechen/index.html?v=3&ch=5' };
 let speakAccess = null;
 const speakReset = () => { speakAccess = null; if (cur) mountSpeak(cur); };
 window.addEventListener('acct:in', speakReset); window.addEventListener('acct:out', speakReset); window.addEventListener('speak:access', speakReset);

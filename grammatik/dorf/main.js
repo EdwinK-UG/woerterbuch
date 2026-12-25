@@ -6,6 +6,7 @@
    characters a scene needs are loaded first, the rest while Elisa speaks. */
 import { createVillage, PLACES, BRIDGE } from './village.js?v=1';
 import { createFiguren, makeRive } from '../buehne/figuren.js?v=10';
+import { createTon } from '../buehne/ton.js?v=1';
 
 const $ = (id) => document.getElementById(id);
 const qs = new URLSearchParams(location.search);
@@ -77,13 +78,10 @@ async function loadLines() {
   return null;
 }
 const audioUrl = (ln) => ln.url || (ln.audio && LOCAL ? PRIV + ln.audio : null);
-// Two shared players (two voices can speak at once): iPhones only let a page play sound from an element that first
-// played inside a tap, so both are started silently in the Start tap and then reused for every line. The clips
-// themselves are fetched quietly in the background, in the order they are needed, so each one is in the cache.
-const PLAYERS = [new Audio(), new Audio()];
-const SILENT = URL.createObjectURL(new Blob([(() => { const n = 800, b = new DataView(new ArrayBuffer(44 + n * 2)), s = (o, x) => [...x].forEach((c, i) => b.setUint8(o + i, c.charCodeAt(0)));
-  s(0, 'RIFF'); b.setUint32(4, 36 + n * 2, true); s(8, 'WAVEfmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true); b.setUint32(24, 16000, true); b.setUint32(28, 32000, true); b.setUint16(32, 2, true); b.setUint16(34, 16, true); s(36, 'data'); b.setUint32(40, n * 2, true); return b.buffer; })()], { type: 'audio/wav' }));
-function unlockAudio() { for (const pl of PLAYERS) { pl.src = SILENT; pl.play().catch(() => {}); } }
+// The voices (ton.js): a line that has a recording is heard, or the film stops and offers to turn the sound on. The clips
+// are fetched quietly in the background, in the order they are needed, so each one is in the cache.
+const ton = createTon({ box: $('stage'), text: { msg: 'Der Ton spielt gerade nicht.', on: 'Ton einschalten', without: 'Ohne Ton weiter' }, paused: () => S.paused, setPaused: (p) => setPaused(p),
+  muted: () => S.muted, mute: () => $('sound').click(), session: false });      // (the practice listens with the microphone)
 function preloadAudio(ids) {
   for (const id of ids) { const ln = S.lines.lines[id]; const u = ln && audioUrl(ln); if (u) S.audio.set(id, u); }
   (async () => { for (const u of new Set(S.audio.values())) { try { await (await fetch(u, { priority: 'low' })).arrayBuffer(); } catch (e) { /* played from the network later */ } } })();
@@ -184,8 +182,7 @@ function table() {
 }
 
 /* ---------- speaking ---------- */
-let playing = [];
-function stopAudio() { for (const au of playing) { au.pause(); } playing = []; for (const a of Object.values(A)) setB(a, 'talking', false); }
+function stopAudio() { ton.stop(); for (const a of Object.values(A)) setB(a, 'talking', false); }
 // one or more lines at the same moment (a chorus); waits until all have been said
 // say('l01'), say('l09', 'm02') (both at once), say('l04', { frame: ['liv', 'opa'] }) or { frame: false } (no close-up)
 async function say(...args) {
@@ -196,19 +193,17 @@ async function say(...args) {
   const framed = opt.frame === false ? [] : (opt.frame ? opt.frame.map((k) => A[k]) : talkers).filter(inBase);
   if (l0.who === 'elisa') wide(); else if (framed.length && framed.length === (opt.frame || talkers).length) closeUp(framed);
   if (l0.who === 'lamb') village.bleat();
-  const clips = lns.map(([id]) => S.audio.get(id)).filter(Boolean).slice(0, PLAYERS.length);
+  const clips = lns.map(([id]) => S.audio.get(id)).filter(Boolean);
   let dur = Math.max(1.2, plain(l0.text).length * 0.068 + 0.5);    // reading time when a line has no recording
   if (clips.length && !S.muted) {
-    stopAudio(); clips.forEach((u, i) => { const pl = PLAYERS[i]; pl.src = u; pl.currentTime = 0; playing.push(pl); });
-    const ok = await Promise.all(playing.map((pl) => pl.play().then(() => true, () => false)));
-    playing = playing.filter((_, i) => ok[i]); if (gen !== S.gen) { stopAudio(); throw new Abort(); }
-    if (playing.length) dur = null;
+    stopAudio();
+    if ((await ton.play(clips, { live: () => { if (gen !== S.gen) throw new Abort(); }, resumed: () => until(() => true, gen) })).length) dur = null;
   }
   talkers.forEach((a) => setB(a, 'talking', true));
   try {
-    if (dur) await wait(dur, gen); else await until(() => playing.every((au) => au.ended || au.error || (au.paused && !S.paused)), gen);
+    if (dur) await wait(dur, gen); else await until(ton.over, gen);
     await wait(0.25, gen);
-  } finally { talkers.forEach((a) => setB(a, 'talking', false)); playing = playing.filter((au) => !au.ended); }
+  } finally { talkers.forEach((a) => setB(a, 'talking', false)); ton.done(); }
 }
 
 /* ---------- the eight scenes ---------- */
@@ -276,7 +271,7 @@ async function watch(from = 0) {
 }
 function setPaused(p) {
   S.paused = p; $('play').textContent = p ? '▶' : '❚❚'; $('play').setAttribute('aria-label', p ? 'Weiter' : 'Pause');
-  for (const au of playing) p ? au.pause() : au.play().catch(() => {});
+  ton.toggle(p);
   for (const a of Object.values(A)) if (a.r) p ? a.r.pause() : a.r.play();
 }
 
@@ -387,8 +382,8 @@ if (EMBED) {                    // in the lesson page: tell it our height (the f
   const x = document.createElement('button'); x.textContent = '✕'; x.title = 'Schließen'; x.setAttribute('aria-label', 'Schließen');
   x.onclick = () => { stopAudio(); parent.postMessage({ type: 'werkstatt-close' }, location.origin); }; $('corner').appendChild(x);
 }
-window.__dorf = { S, A, village, watch, practise, setPaused, cam: S.cam, isClean, players: PLAYERS };   // for checks
-$('sound').onclick = () => { S.muted = !S.muted; $('sound').textContent = S.muted ? '🔇' : '🔊'; $('sound').setAttribute('aria-pressed', String(!S.muted)); $('sound').setAttribute('aria-label', S.muted ? 'Ton aus' : 'Ton an'); if (S.muted) stopAudio(); };
+window.__dorf = { S, A, village, watch, practise, setPaused, cam: S.cam, isClean, players: ton.players };   // for checks
+$('sound').onclick = () => { S.muted = !S.muted; $('sound').textContent = S.muted ? '🔇' : '🔊'; $('sound').setAttribute('aria-pressed', String(!S.muted)); $('sound').setAttribute('aria-label', S.muted ? 'Ton aus' : 'Ton an'); if (S.muted) stopAudio(); else ton.unlock(); };
 $('full').onclick = () => { const el = $('app'); if (document.fullscreenElement) document.exitFullscreen(); else (el.requestFullscreen || el.webkitRequestFullscreen || (() => {})).call(el); };
 $('play').onclick = () => { if (S.mode === 'idle') watch(Math.max(0, Math.min(S.scene, SCENES.length - 1))); else setPaused(!S.paused); };
 $('prev').onclick = () => watch(Math.max(0, S.scene - 1));
@@ -407,6 +402,6 @@ $('stage').addEventListener('click', (e) => {      // tap Liv (or Max) to practi
   place(A.opa, PLACES.bench, { d: -0.32 }); A.opa.sit = true; place(A.huber, PLACES.bakery, { d: -0.5, left: true });
   // the first scene is Elisa over the village (about 10 s): the figures finish loading meanwhile, so start at once
   $('goWatch').disabled = false; $('goTry').disabled = false; $('load').textContent = '';
-  const go = (fn) => { unlockAudio(); $('start').style.display = 'none'; fn(); };
+  const go = (fn) => { ton.unlock(); $('start').style.display = 'none'; fn(); };
   $('goWatch').onclick = () => go(() => watch(0)); $('goTry').onclick = () => go(() => practise());
 })();

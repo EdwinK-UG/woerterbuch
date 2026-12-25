@@ -3,13 +3,14 @@
    - the 2D Rive figures of the cast (loading, the Rive logo check, walking, gestures, faces, talking, mirroring),
    - a set (the drawn place) with the village's interface: size, setCam, foot, draw, V,
    - the camera (wide framing per scene, close-ups on whoever speaks, also vertical),
-   - lines and captions, two audio players with the iPhone unlock, reading time for lines not yet recorded,
+   - lines and captions, the voices (ton.js), reading time for lines not yet recorded,
    - a scene clock with waits and tweens that stop while paused and abort cleanly when the learner jumps,
    - the act buttons, pause, the start box, embedding (height, close, private cues by postMessage), test hooks.
    Like every lesson scene, nothing here holds lesson text: the chapter's lines come from its private lines file
    (?local, from the git-ignored .local/scenes/<chapter>/) or, embedded, from the lesson page. */
 
 import { createFiguren, makeRive } from './figuren.js?v=10';
+import { createTon } from './ton.js?v=1';
 
 const qs = new URLSearchParams(location.search);
 export const LOCAL = qs.has('local'), EMBED = window.parent !== window, TEST = qs.has('test');
@@ -30,25 +31,29 @@ export const UI = {
     signin: 'Melde dich mit deinem Zugang an, dann spielt die Szene mit Ton.', none: 'Nicht verfügbar: diese Szene öffnet sich aus der Lektion.', write: 'Schreib …', loading: 'Lädt …',
     soundOn: 'Ton an', soundOff: 'Ton aus', sound: 'Ton an/aus', full: 'Vollbild', prev: 'Szene zurück', next: 'Nächste Szene', pause: 'Pause', resume: 'Weiter',
     close: 'Schließen', scene: 'Szene', answer: 'Deine Antwort', and: 'und', seat: 'Platz', empty: 'leer', putBack: 'Zurücklegen', end: 'Ende',
-    noFig: 'Die Figuren laden gerade nicht. Prüf deine Internetverbindung.', again: 'Noch einmal versuchen' },
+    noFig: 'Die Figuren laden gerade nicht. Prüf deine Internetverbindung.', again: 'Noch einmal versuchen',
+    noSound: 'Der Ton spielt gerade nicht.', soundGo: 'Ton einschalten', soundNo: 'Ohne Ton weiter' },
   en: { narrator: 'Narrator', you: 'You', watch: '▶ Watch', play: 'Play along', film: 'Watch the film', check: 'Check', right: 'Correct!', notyet: 'Not yet.',
     nofit: "That doesn't fit.", rightis: 'The right answer:', almost: 'Almost.', oops: 'Oops!', wait: '…', done: 'Done! Right the first time: {s} of {n}.', turn: 'Your turn! Tap “Play along”.',
     signin: 'Sign in with your access, then the scene plays with sound.', none: 'Not available: this scene opens from the lesson.', write: 'Write …', loading: 'Loading …',
     soundOn: 'Sound on', soundOff: 'Sound off', sound: 'Sound on/off', full: 'Full screen', prev: 'Previous scene', next: 'Next scene', pause: 'Pause', resume: 'Resume',
     close: 'Close', scene: 'Scene', answer: 'Your answer', and: 'and', seat: 'Place', empty: 'empty', putBack: 'Put back', end: 'End',
-    noFig: 'The characters aren’t loading. Check your internet connection.', again: 'Try again' },
+    noFig: 'The characters aren’t loading. Check your internet connection.', again: 'Try again',
+    noSound: 'The sound isn’t playing right now.', soundGo: 'Turn the sound on', soundNo: 'Go on without sound' },
   sw: { narrator: 'Msimulizi', you: 'Wewe', watch: '▶ Tazama', play: 'Cheza pamoja', film: 'Tazama filamu', check: 'Kagua', right: 'Sahihi!', notyet: 'Bado.',
     nofit: 'Haifai.', rightis: 'Jibu sahihi:', almost: 'Karibu.', oops: 'Lo!', wait: '…', done: 'Umemaliza! Sahihi mara ya kwanza: {s} kati ya {n}.', turn: 'Sasa ni zamu yako! Bonyeza “Cheza pamoja”.',
     signin: 'Ingia kwa akaunti yako, kisha onyesho litacheza na sauti.', none: 'Haipatikani: onyesho hili linafunguliwa kutoka kwenye somo.', write: 'Andika …', loading: 'Inapakia …',
     soundOn: 'Sauti imewashwa', soundOff: 'Sauti imezimwa', sound: 'Washa/zima sauti', full: 'Skrini nzima', prev: 'Onyesho lililopita', next: 'Onyesho linalofuata', pause: 'Sitisha', resume: 'Endelea',
     close: 'Funga', scene: 'Onyesho', answer: 'Jibu lako', and: 'na', seat: 'Nafasi', empty: 'tupu', putBack: 'Rudisha', end: 'Mwisho',
-    noFig: 'Wahusika hawapakii. Angalia muunganisho wako wa intaneti.', again: 'Jaribu tena' },
+    noFig: 'Wahusika hawapakii. Angalia muunganisho wako wa intaneti.', again: 'Jaribu tena',
+    noSound: 'Sauti haisikiki kwa sasa.', soundGo: 'Washa sauti', soundNo: 'Endelea bila sauti' },
   fr: { narrator: 'Narrateur', you: 'Toi', watch: '▶ Regarder', play: 'Jouer', film: 'Voir le film', check: 'Vérifier', right: 'Correct\u202f!', notyet: 'Pas encore.',
     nofit: 'Ça ne va pas.', rightis: 'La bonne réponse\u202f:', almost: 'Presque.', oops: 'Oups\u202f!', wait: '…', done: 'Terminé\u202f! Juste du premier coup\u202f: {s} sur {n}.', turn: 'À toi\u202f! Appuie sur «\u202fJouer\u202f».',
     signin: 'Connecte-toi avec ton accès, et la scène se joue avec le son.', none: 'Non disponible\u202f: cette scène s’ouvre depuis la leçon.', write: 'Écris …', loading: 'Chargement …',
     soundOn: 'Son activé', soundOff: 'Son coupé', sound: 'Activer/couper le son', full: 'Plein écran', prev: 'Scène précédente', next: 'Scène suivante', pause: 'Pause', resume: 'Reprendre',
     close: 'Fermer', scene: 'Scène', answer: 'Ta réponse', and: 'et', seat: 'Place', empty: 'vide', putBack: 'Remettre', end: 'Fin',
-    noFig: 'Les personnages ne se chargent pas. Vérifie ta connexion Internet.', again: 'Réessayer' },
+    noFig: 'Les personnages ne se chargent pas. Vérifie ta connexion Internet.', again: 'Réessayer',
+    noSound: 'Le son ne se lance pas pour l’instant.', soundGo: 'Activer le son', soundNo: 'Continuer sans le son' },
 };
 // the CC button's label (what a tap does) and the language dropdown's label
 const SUBS = {
@@ -184,12 +189,9 @@ export function createStage({ set, priv, tag, keys, onCast = () => {}, z0 = 2.75
     return null;
   }
   const audioUrl = (ln) => ln.url || (ln.audio && LOCAL ? priv + ln.audio : null);
-  // Two shared players (two voices can speak at once): iPhones only let a page play sound from an element that first
-  // played inside a tap, so both are started silently in the Start tap and then reused for every line.
-  const PLAYERS = [new Audio(), new Audio()];
-  const SILENT = URL.createObjectURL(new Blob([(() => { const n = 800, b = new DataView(new ArrayBuffer(44 + n * 2)), s = (o, x) => [...x].forEach((c, i) => b.setUint8(o + i, c.charCodeAt(0)));
-    s(0, 'RIFF'); b.setUint32(4, 36 + n * 2, true); s(8, 'WAVEfmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true); b.setUint32(24, 16000, true); b.setUint32(28, 32000, true); b.setUint16(32, 2, true); b.setUint16(34, 16, true); s(36, 'data'); b.setUint32(40, n * 2, true); return b.buffer; })()], { type: 'audio/wav' }));
-  function unlockAudio() { for (const pl of PLAYERS) { pl.src = SILENT; pl.play().catch(() => {}); } }
+  // the voices (ton.js): a line that has a recording is heard, or the film stops and offers to turn the sound on
+  const ton = createTon({ box: $('stage'), text: { msg: T('noSound'), on: T('soundGo'), without: T('soundNo') }, paused: () => S.paused, setPaused: (p) => setPaused(p),
+    muted: () => S.muted, mute: () => $('sound').click(), session: tag !== 'speak' });
   function preloadAudio(ids) {
     for (const id of ids) { const ln = S.lines.lines[id]; const u = ln && audioUrl(ln); if (u) S.audio.set(id, u); }
     (async () => { for (const u of new Set(S.audio.values())) { try { await (await fetch(u, { priority: 'low' })).arrayBuffer(); } catch (e) { /* later */ } } })();
@@ -318,9 +320,8 @@ export function createStage({ set, priv, tag, keys, onCast = () => {}, z0 = 2.75
   const data = (k) => (S.lines && S.lines[k]) || {};
 
   /* ---------- speaking ---------- */
-  let playing = [];
   const sayHooks = [];                 // called with the speaker of every line (the bubble closes for someone else)
-  function stopAudio() { for (const au of playing) au.pause(); playing = []; for (const a of Object.values(A)) setB(a, 'talking', false); }
+  function stopAudio() { ton.stop(); for (const a of Object.values(A)) setB(a, 'talking', false); }
   // say('l01'), say('l09', 'm02') (two at once), say('l04', { frame: ['liv', 'opa'] }) or { frame: false } (no close-up)
   async function say(...args) {
     const opt = args.length && typeof args[args.length - 1] === 'object' ? args.pop() : {}, ids = args;
@@ -329,20 +330,18 @@ export function createStage({ set, priv, tag, keys, onCast = () => {}, z0 = 2.75
     const talkers = [...new Set(lns.flatMap(([, l]) => l.who.split('+')))].map((k) => A[k]).filter(Boolean);
     const framed = opt.frame === false ? [] : (opt.frame ? opt.frame.map((k) => A[k]) : talkers).filter(inBase);
     if (S.zoom === false) { /* the camera stays; the spotlight shows who speaks */ } else if (isNarrator(l0.who)) wide(); else if (framed.length && framed.length === (opt.frame || talkers).length) closeUp(framed);
-    const clips = lns.map(([id]) => S.audio.get(id)).filter(Boolean).slice(0, PLAYERS.length);
+    const clips = lns.map(([id]) => S.audio.get(id)).filter(Boolean);
     let dur = Math.max(1.2, plain(l0.text).length * 0.068 + 0.5);    // reading time when a line has no recording
     if (clips.length && !S.muted) {
-      stopAudio(); clips.forEach((u, i) => { const pl = PLAYERS[i]; pl.src = u; pl.currentTime = 0; playing.push(pl); });
-      const ok = await Promise.all(playing.map((pl) => pl.play().then(() => true, () => false)));
-      playing = playing.filter((_, i) => ok[i]); if (gen !== S.gen) { stopAudio(); throw new Abort(); }
-      if (playing.length) dur = null;
+      stopAudio();
+      if ((await ton.play(clips, { live: () => live(gen), resumed: () => until(() => true, gen) })).length) dur = null;
     }
-    S.line = { id: id0, who: l0.who, text: plain(l0.text), t0: S.t, dur: dur || 1, au: dur ? null : playing[0] };
+    S.line = { id: id0, who: l0.who, text: plain(l0.text), t0: S.t, dur: dur || 1, au: dur ? null : ton.playing[0] };
     talkers.forEach((a) => setB(a, 'talking', true));
     try {
-      if (dur) await wait(dur * (opt.slow || 1), gen); else await until(() => playing.every((au) => au.ended || au.error || (au.paused && !S.paused)), gen);
+      if (dur) await wait(dur * (opt.slow || 1), gen); else await until(ton.over, gen);
       await wait(0.25, gen);
-    } finally { talkers.forEach((a) => setB(a, 'talking', false)); playing = playing.filter((au) => !au.ended); }
+    } finally { talkers.forEach((a) => setB(a, 'talking', false)); ton.done(); }
   }
 
   // a scene file may say where a recording pauses (timing, since k88): { line id: [[text share, time share], …] }, one pair per
@@ -375,7 +374,7 @@ export function createStage({ set, priv, tag, keys, onCast = () => {}, z0 = 2.75
   }
   function setPaused(p) {
     S.paused = p; $('play').textContent = p ? '▶' : '❚❚'; $('play').setAttribute('aria-label', T(p ? 'resume' : 'pause'));
-    for (const au of playing) p ? au.pause() : au.play().catch(() => {});
+    ton.toggle(p);
     for (const a of Object.values(A)) if (a.r) p ? a.r.pause() : a.r.play();
   }
 
@@ -446,11 +445,11 @@ export function createStage({ set, priv, tag, keys, onCast = () => {}, z0 = 2.75
     // a scene on a chapter page: starting the film or the practice brings the whole frame into view
     if (EMBED && qs.has('hero')) {
       const focus = () => parent.postMessage({ type: 'werkstatt-focus' }, location.origin);
-      document.addEventListener('click', (e) => { if (e.target.closest('#goWatch, #goTry, #try, #play')) focus(); }, true);
+      document.addEventListener('click', (e) => { if (e.target.closest('#goWatch, #goTry, #try, #play, #noton button')) focus(); }, true);
       // Browsers can scroll the parent when a new task focuses its first control, even with preventScroll.
       document.addEventListener('focusin', (e) => { if (e.target.closest('#panel')) focus(); });
     }
-    $('sound').onclick = () => { S.muted = !S.muted; $('sound').innerHTML = soundIcon(); $('sound').setAttribute('aria-pressed', String(!S.muted)); $('sound').setAttribute('aria-label', T(S.muted ? 'soundOff' : 'soundOn')); if (S.muted) stopAudio(); };
+    $('sound').onclick = () => { S.muted = !S.muted; $('sound').innerHTML = soundIcon(); $('sound').setAttribute('aria-pressed', String(!S.muted)); $('sound').setAttribute('aria-label', T(S.muted ? 'soundOff' : 'soundOn')); if (S.muted) stopAudio(); else ton.unlock(); };
     // full screen: the browser's own where it is allowed; else (iPhone, or a frame without permission) "max": the page
     // fills the window and, in a lesson, asks the lesson page to make the frame cover the whole screen
     const isFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
@@ -481,7 +480,7 @@ export function createStage({ set, priv, tag, keys, onCast = () => {}, z0 = 2.75
       if (lines.start) { const h = document.querySelector('#start h2'), p = document.querySelector('#start p'); if (h && lines.start.title) h.textContent = lines.start.title; if (p && lines.start.text) p.textContent = lines.start.text; }
       await figuren.wait([keys[0]]);
       $('goWatch').disabled = false; $('goTry').disabled = false; $('load').textContent = '';
-      const go = (fn) => { unlockAudio(); $('start').style.display = 'none'; fn(); };
+      const go = (fn) => { ton.unlock(); $('start').style.display = 'none'; fn(); };
       $('goWatch').onclick = () => go(() => watch(0)); $('goTry').onclick = () => go(() => practise());
       // capture mode for pictures (tools/shoot.cjs): ?shot=<scene>&at=<line id>&after=<seconds> plays that scene
       // silently and stops the picture that long after the line starts; window.__shot tells the tool it is ready
@@ -495,7 +494,7 @@ export function createStage({ set, priv, tag, keys, onCast = () => {}, z0 = 2.75
   }
 
   const B = { S, A, set, CAST, $, need, place, walkTo, cast, turn, faceTo, sit, trig, face, setB, cam, closeUp, wide, say, caption, text, data,
-    wait, until, tween, abortAll, Abort, live, watch, setPaused, stopAudio, bodyRect, occupied, occupiers, start, onFrame, seen, tag, resetHooks, sayHooks, progress, isClean, players: PLAYERS };
+    wait, until, tween, abortAll, Abort, live, watch, setPaused, stopAudio, bodyRect, occupied, occupiers, start, onFrame, seen, tag, resetHooks, sayHooks, progress, isClean, players: ton.players };
   if (qs.has('debug')) window.__stage = B;            // for checking the figures from the console
   return B;
 }
