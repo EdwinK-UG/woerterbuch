@@ -145,17 +145,19 @@ export function createMeinung(B, { scene, versions, animation = '' }) {
   let wasPaused = false;
   const open = () => {
     wasPaused = B.S.paused;
+    const openedAt = new Date().toISOString();
+    B.setPaused(true);
     // A draft keeps the position it was about when first opened, including across attachment picks.
     if (!state.context || (!state.sending && !state.attachments.length && !state.prefer &&
         !Object.values(state.ratings).some(Boolean) && !Object.values(state.text).some(text => text.trim()))) {
       const position = B.feedbackPosition?.() || null;
       state.context = {
-        openedAt: new Date().toISOString(), position,
+        openedAt, position,
         act: position?.part === 'watch' ? position.index : null,
         line: position?.cue || '',
       };
     }
-    draw(); box.classList.add('on'); B.setPaused(true); box.querySelector('.fb-stars button').focus();
+    draw(); box.classList.add('on'); box.querySelector('.fb-stars button').focus();
   };
   const close = () => { box.classList.remove('on'); B.setPaused(wasPaused); btn.focus({ preventScroll: true }); };
   btn.onclick = open;
