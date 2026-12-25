@@ -77,6 +77,12 @@ export function createFiguren({ box, text, engine = loadEngine, pauses = PAUSES,
     core.ready.then(() => job.run());
     return job.ready;
   }
+  function addSprite(key, load) {
+    const job = createJob(load, draw, opt);
+    figs.set(key, job);
+    job.run();
+    return job.ready;
+  }
   const needed = () => [...new Set([...waiting].flat())].filter((j) => !j.done);
   const again = () => { for (const j of needed()) if (j.stuck) j.run(); };
 
@@ -100,7 +106,7 @@ export function createFiguren({ box, text, engine = loadEngine, pauses = PAUSES,
     draw();
     try { while (jobs.some((j) => !j.done)) { await Promise.race([all, sleep(80)]); check(); } } finally { waiting.delete(jobs); draw(); }
   }
-  return { add, wait };
+  return { add, addSprite, wait };
 }
 
 // Draws one figure from its file: resolves with the Rive instance once it has loaded (onLoad runs first).

@@ -8,19 +8,19 @@
    `set` and `cast` repeat the file's own `set` and `cast` so the web page can start loading the set and the figures
    before the private file arrives (tests/scene-format.test.cjs checks that they match). `langs`: the versions the scene
    has (default all four; the B2–C1 films have 'de' and 'en'), for the language switch and the feedback form. */
-import { createStage, $, rich, LANG, LANGS, T } from './stage.js?v=14';
-import { createDirector } from './regie.js?v=10';
-import { createStrip, wheel as makeWheel } from './satzband.js?v=9';
-import { createPractice } from './practice.js?v=9';
-import { createBlase } from './blase.js?v=10';
-import { createTafel } from './tafel.js?v=11';
-import { createLicht } from './licht.js?v=9';
+import { createStage, $, rich, LANG, LANGS, T } from './stage.js?v=15';
+import { createDirector } from './regie.js?v=15';
+import { createStrip, wheel as makeWheel } from './satzband.js?v=15';
+import { createPractice } from './practice.js?v=15';
+import { createBlase } from './blase.js?v=15';
+import { createTafel } from './tafel.js?v=15';
+import { createLicht } from './licht.js?v=15';
 import { createFx } from './tiere.js?v=8';
-import { sfx, play, unlockSfx } from './sfx.js?v=9';
-import { createKlang } from './klang.js?v=1';
-import { createHaende } from './haende.js?v=1';
-import { createFilmclip } from './filmclip.js?v=1';
-import { createDetails } from './details.js?v=1';
+import { sfx, play, unlockSfx } from './sfx.js?v=14';
+import { createKlang } from './klang.js?v=14';
+import { createHaende } from './haende.js?v=15';
+import { createFilmclip } from './filmclip.js?v=15';
+import { createDetails } from './details.js?v=15';
 import { createWerkstatt } from './sets/werkstatt.js?v=8';
 import { createVillage } from '../dorf/village.js?v=8';
 import { createSee } from './sets/see.js?v=8';
@@ -29,8 +29,8 @@ import { createRedaktion } from './sets/redaktion.js?v=8';
 // k87: station set
 import { createBahnhof } from './sets/bahnhof.js?v=8';
 import { createKulisse } from './sets/kulisse.js?v=8';
-import { bakeable, preloadFilm, ownArt, M as manifest } from './baked.js?v=9';
-import { createRequisiten } from './requisiten.js?v=13';
+import { bakeable, preloadFilm, ownArt, M as manifest } from './baked.js?v=15';
+import { createRequisiten } from './requisiten.js?v=15';
 
 const SETS = { werkstatt: createWerkstatt, dorf: createVillage, see: createSee, wohnung: createWohnung, redaktion: createRedaktion, /* k87 */ bahnhof: createBahnhof };
 
@@ -64,22 +64,24 @@ function ensure(id, tag, before) {          // the layers every scene may need, 
   return el;
 }
 
-export function playScene({ base, set: setName, sets: more = [], cast, cases = false, feedback, langs = LANGS, hook, minW = 4.3, roomy = false, art = false, z0, edge, clothes = [], corner = false, details = false }) {
+export function playScene({ base, set: setName, sets: more = [], cast, cases = false, feedback, langs = LANGS, hook, minW = 4.3, roomy = false, art = false, z0, edge, clothes = [], corner = false, details = false, makeSet, sceneTag, sprites, onSceneLoad, keepTrying = false }) {
   if (art) ownArt(base);                                   // this film's own pictures, things and places (assets/film/<base>/)
   ensure('fxb', 'canvas', 'people'); ensure('fx', 'canvas', 'fg');
   for (const id of ['cards', 'wheel', 'lamps', 'merk']) ensure(id, 'div');
   // the set: its baked images (assets/scene/sets/, as the apps draw them), its own Canvas drawing until they load;
   // `sets`: the other places some acts play in (made now, so their images load while the start box shows)
-  const made = {}, make = (n) => made[n] || (made[n] = bakeable((SETS[n] || createKulisse)($('bg'), $('fg')), n, $('bg'), $('fg')));
+  const made = {}, make = (n) => made[n] || (made[n] = makeSet
+    ? makeSet(n, $('bg'), $('fg'))
+    : bakeable((SETS[n] || createKulisse)($('bg'), $('fg')), n, $('bg'), $('fg')));
   const set = multiSet(make, setName, roomy); for (const n of more) make(n);
-  const TAG = base + (LANG === 'de' ? '' : '-' + LANG) + '-long';
-  const B = createStage({ set, priv: `../../.local/scenes/${TAG}/`, tag: TAG, keys: cast, minW, roomy, z0, edge, corner,
+  const TAG = sceneTag || base + (LANG === 'de' ? '' : '-' + LANG) + '-long';
+  const B = createStage({ set, priv: `../../.local/scenes/${TAG}/`, tag: TAG, keys: cast, minW, roomy, z0, edge, corner, sprites,
     clothes: Object.fromEntries(clothes.map((k) => [k, `../../assets/film/${base}/${k}.riv`])) });      // who wears something of the film's own
   const { A, S, place, trig, face, say, wait, need } = B;
   S.zoom = false;                                          // the camera stays steady: no zooming in and out on speakers
   const fx = createFx(B);
   const strip = createStrip($('strip'), { cases });
-  const PR = createPractice(B, strip, { miss, hintAt: details ? 1 : 2 });
+  const PR = createPractice(B, strip, { miss, hintAt: details ? 1 : 2, keepTrying });
   const bubble = createBlase(B, { cases, readable: details ? 0.8 : 0 });
   const tafel = createTafel(B, { cases, bubble });          // the narrator's explanations, drawn in the picture
   if (details) createDetails(B, { tafel });                 // small moving drawings under the picture (the film's visualCues)
@@ -275,6 +277,7 @@ export function playScene({ base, set: setName, sets: more = [], cast, cases = f
   /* ---------- start ---------- */
   B.onFrame.push(() => { sfx.muted = S.muted; });         // (a click handler here ran before the button's own and had it the wrong way round)
   const scenes = (lines) => {
+    onSceneLoad?.(lines);
     klang.preload();
     if (roomy) preloadFilm({ a: lines.acts, b: lines.boards, c: lines.practice, d: lines.practiceStage, things: lines.things }, lines.sets || []);
     for (const [key, kind] of Object.entries(lines.animals || {})) ani[key] = ani[key] || fx.animal(key, kind);

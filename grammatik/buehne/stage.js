@@ -9,7 +9,7 @@
    Like every lesson scene, nothing here holds lesson text: the chapter's lines come from its private lines file
    (?local, from the git-ignored .local/scenes/<chapter>/) or, embedded, from the lesson page. */
 
-import { createFiguren, makeRive } from './figuren.js?v=10';
+import { createFiguren, makeRive } from './figuren.js?v=14';
 import { createTon } from './ton.js?v=1';
 
 const qs = new URLSearchParams(location.search);
@@ -140,7 +140,7 @@ export function actButtons(root, scenes, { label, jump, reduced = false }) {
    keys: the figures this chapter uses, in loading order (the first is waited for before the start buttons)
    clothes: { figure: file } (since k415) the same figure dressed for this film; its own .riv, with the same artboard and actions
    onCast(keys): put the figures that always live in the set in their places (called at every scene start) */
-export function createStage({ set, priv, tag, keys, onCast = () => {}, z0 = 2.75, minW = 3.6, roomy = false, edge = 0, clothes = {}, corner = false }) {
+export function createStage({ set, priv, tag, keys, onCast = () => {}, z0 = 2.75, minW = 3.6, roomy = false, edge = 0, clothes = {}, corner = false, sprites = {} }) {
   const S = { t: 0, paused: false, gen: 0, scene: -1, mode: 'idle', cam: { x: 0, k: 1, ty: 0 }, base: { x: 0, k: 1, ty: 0 }, close: false,
     waits: [], tweens: [], muted: false, lines: null, audio: new Map(), Z0: 100, scenes: [], hooks: [],
     roomy, corner };       // corner (since k415): a board may also stand quite in the right corner, under the buttons (tafel.js). roomy (the C1 films): boards and bubbles keep off faces, the picture moves down to make room, things are set down
@@ -153,8 +153,10 @@ export function createStage({ set, priv, tag, keys, onCast = () => {}, z0 = 2.75
   function makeActor(key) {
     const C = CAST[key], cv = document.createElement('canvas'); cv.width = 300; cv.height = 400; $('people').appendChild(cv);
     const a = { key, C, cv, x: -20, d: 0, left: false, show: false, tx: null, speed: 1, run: false, r: null, vm: null, clean: false, checked: 0, sit: false, cssH: 0 };
-    a.ready = figuren.add(key, clothes[key] || RIV_DIR + C.id + '.riv', (lib, buffer) => makeRive(lib, { buffer, canvas: cv, artboard: C.id.toUpperCase() + ' 3q' },
-      (r) => { a.r = r; a.vm = r.viewModelInstance; setB(a, 'sitting', a.sit); setB(a, 'facingLeft', a.left); })).then(() => a);
+    a.ready = sprites[key]
+      ? figuren.addSprite(key, () => sprites[key](a, S))
+      : figuren.add(key, clothes[key] || RIV_DIR + C.id + '.riv', (lib, buffer) => makeRive(lib, { buffer, canvas: cv, artboard: C.id.toUpperCase() + ' 3q' },
+        (r) => { a.r = r; a.vm = r.viewModelInstance; setB(a, 'sitting', a.sit); setB(a, 'facingLeft', a.left); })).then(() => a);
     A[key] = a; return a;
   }
   const setB = (a, k, v) => { const p = a && a.vm && a.vm.boolean(k); if (p && p.value !== v) p.value = v; };
@@ -236,6 +238,7 @@ export function createStage({ set, priv, tag, keys, onCast = () => {}, z0 = 2.75
     const dpr = Math.min(2, devicePixelRatio || 1), now = performance.now();
     const list = Object.values(A).sort((p, q) => p.d - q.d);
     list.forEach((a, i) => {
+      a.drawSprite?.();
       if (a.r && !a.clean && now - a.checked > 150) { a.checked = now; a.clean = isClean(a); }
       const vis = a.show && a.r && a.clean; a.cv.classList.toggle('on', vis); if (!a.r) return;
       const f = set.foot(a.x, a.d), h = a.C.m * set.V.cam.z * f.k, w = h * 0.75;
@@ -387,6 +390,7 @@ export function createStage({ set, priv, tag, keys, onCast = () => {}, z0 = 2.75
     try {
       for (let i = from; i < S.scenes.length; i++) { S.scene = i; markDot(); for (const h of resetHooks) h('scene'); S.cutAt = S.t; await S.scenes[i].run(); if (gen !== S.gen) return; seen(); await wait(0.5, gen); }
       S.scene = S.scenes.length; markDot(); S.mode = 'idle'; seen(); if (S.onEnd) S.onEnd();
+      $('fbBtn')?.classList.add('done');
     } catch (e) { if (!(e instanceof Abort)) console.error(e); }
   }
   function setPaused(p) {
@@ -443,7 +447,11 @@ export function createStage({ set, priv, tag, keys, onCast = () => {}, z0 = 2.75
       sel.onchange = () => { stopAudio(); const u = new URL(location.href); if (sel.value === 'de') u.searchParams.delete('lang'); else u.searchParams.set('lang', sel.value); location.replace(u); };
       $('meta').append(sel);
     }
-    if (feedback) import('./meinung.js?v=8').then((m) => m.createMeinung(B, { scene: feedback, versions: (langs || [LANG]).map((l) => l + '-long') }));
+    if (feedback) import('./meinung.js?v=9').then((m) => m.createMeinung(B, {
+      scene: typeof feedback === 'string' ? feedback : feedback.scene,
+      animation: typeof feedback === 'string' ? '' : feedback.animation,
+      versions: (langs || [LANG]).map((l) => l + '-long'),
+    }));
     // scenes: a list, or a function that makes it from the loaded lines (scenes written as data, regie.js)
     S.scenes = typeof scenes === 'function' ? [] : scenes; S.onEnd = end;
     fitStage(); new ResizeObserver(fitStage).observe($('stage'));

@@ -453,3 +453,9 @@ The page names two switches next to the set and the cast (`playScene({ …, room
 - **`things`** (since k176, a key of the scene file): things that show words of the lesson, as images inside the private file, `{ name: { file: 'data:…', size, centre } }`; everything else a film draws lies in its art folder.
 - **`art`**: the film brings pictures, things and places of its own, as images only, in `assets/film/<base>/` with one manifest, `art.json` (`pictures`, `things`, `sets`, in the form of `assets/scene/`). A place without drawing code uses `sets/kulisse.js`.
 - **`minW`**: how many metres a phone shows at least (4.3 without it).
+
+### A1 English films
+
+The A1 chapter order and release identifiers live in `grammatik/a1/catalog.js`. The lesson embeds the shared player in `grammatik/a1/`. The film's scene, boards, subtitle strings and sound use the `a1-kN-en-long` cue tag. They are read from the private `kN/a1-manifest.json` object via `GET /film-audio?chapter=N&edition=a1`. Archived films use their original manifest and are available from **Archived films** on the lesson page.
+
+The learner feedback form attaches the current animation ID, language version and any available act and line. The Worker checks the submitted animation against the release catalog. The owner dashboard groups responses by animation ID and offers Markdown downloads for one film or all films. Earlier feedback stays grouped by lesson and language version.

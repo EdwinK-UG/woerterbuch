@@ -6,7 +6,7 @@
    It sits above the speaker's head, or beside it when there is no room, and follows them as the camera moves.
    The film leaves headroom for it (stage S.room: close-ups frame the face lower). */
 import { $, rich, REDUCED, isNarrator } from './stage.js';
-import { createStrip } from './satzband.js?v=9';
+import { createStrip } from './satzband.js?v=15';
 import { BILDER, ICONS } from './bilder.js';
 import { picture as bakedPic, icon as bakedIcon, hasPicture } from './baked.js';   // the baked images (as the apps draw them); live drawing until loaded
 import { play } from './sfx.js';

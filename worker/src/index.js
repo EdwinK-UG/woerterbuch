@@ -4,6 +4,7 @@ import { sendCourseInvitation, previewCourseInvitation, courseInvitationStatus, 
 import { english } from "./english.js";
 import { filmAudioList, filmAudioClip } from "./film-audio.js";
 import { sceneFeedback } from "./scene-feedback.js";
+import { sceneFeedbackOwner } from "./scene-feedback-owner.js";
 import { speakAccess, speakRedeem, speakCodes, speakRevoke, speakTurn } from "./speak.js";
 import { sendMessage, messageDesigns } from "./messages.js";
 import {
@@ -104,6 +105,10 @@ async function route(req, env, ctx) {
     const routes = { "/speak/access": speakAccess, "/speak/redeem": speakRedeem, "/speak/codes": speakCodes, "/speak/codes/revoke": speakRevoke, "/speak/turn": speakTurn };
     const handler = routes[url.pathname];
     return handler ? handler(req, env, h) : json({ error: "Not found" }, 404, h);
+  }
+  if (url.pathname === "/scene-feedback/owner") {
+    if (!permitted) return json({ error: "Forbidden" }, 403, h);
+    return sceneFeedbackOwner(req, env, h);
   }
   if (url.pathname === "/scene-feedback") {
     if (!permitted) return json({ error: "Forbidden" }, 403, h);

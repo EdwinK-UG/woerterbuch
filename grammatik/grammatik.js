@@ -1399,7 +1399,9 @@ async function loadChapter(n) {
 /* "Video ansehen": the lesson as a narrated animation (grammatik/watch.js, loaded on first use) */
 const WATCH_LEVELS = ['A1', 'B2', 'C1'];   // levels that have the video button; widen when more lessons are checked
 // not in the pilot chapters: their animation is the chapter's film (the owner's choice)
-const hasWatch = c => !c.vocab && !isRef(c.n) && WATCH_LEVELS.includes(c.level) && !!c.understand?.length && (c.level === 'A1' || !!c.film) && !(WERKSTATT[c.n] && WERKSTATT[c.n].hero);
+const a1Film = c => c.level === 'A1' && !c.vocab && !isRef(c.n);
+const hasEarlierWatch = c => !c.vocab && !isRef(c.n) && WATCH_LEVELS.includes(c.level) && !!c.understand?.length && (c.level === 'A1' || !!c.film) && !WERKSTATT[c.n]?.hero;
+const hasWatch = c => !a1Film(c) && hasEarlierWatch(c);
 const watchBtn = c => (hasWatch(c) ? `<button class="btn sm" data-watch="${c.n}">${icn('play')} ${c.film ? U('Animation ansehen') : U('Video ansehen')}</button>` : '');
 /* Kapitel 57: the saw workshop, with Liv in 2D (grammatik/liv/werkstatt/) and in 3D (grammatik/werkstatt/). Neither holds
    lesson text: when a workshop is ready it asks this page, which loaded the chapter with the learner's enrolment, for the
@@ -1412,67 +1414,67 @@ const WERKSTATT = {
     btn: ['dorf', 'users', 'Im Dorf'], card: ['Im Dorf: ich, du, Sie …', 'Liv und ihre Nachbarn stellen sich vor – mit Ton. Danach fragt Liv dich.', [['dorf', 'Animation starten', 'play']]] },
   // the shared animation stage (grammatik/buehne/, docs/buehne.md): lines, boards and recordings come through the
   // chapter's private film-audio route, like Im Dorf
-  5: { klammer: ['grammatik/klammer/index.html?v=14', 'Die Klammer-Werkstatt – Modalverben'], inline: true, audio: true, hero: true,
+  5: { klammer: ['grammatik/klammer/index.html?v=15', 'Die Klammer-Werkstatt – Modalverben'], inline: true, audio: true, hero: true,
     btn: ['klammer', 'hammer', 'Klammer-Werkstatt'], card: ['Die Klammer-Werkstatt', 'Meister Anton zeigt mit Liv und Lena, wie die Satzklammer funktioniert – mit Ton und Bildern. Danach baust du selbst Sätze.', [['klammer', 'Animation starten', 'play']]] },
-  17: { jagd: ['grammatik/jagd/index.html?v=14', 'Wer jagt wen? – Akkusativ'], inline: true, audio: true, hero: true,
+  17: { jagd: ['grammatik/jagd/index.html?v=15', 'Wer jagt wen? – Akkusativ'], inline: true, audio: true, hero: true,
     btn: ['jagd', 'users', 'Wer jagt wen?'], card: ['Wer jagt wen?', 'Max, ein Hund und ein Ball zeigen den Akkusativ – mit Ton. Danach lässt du die Tiere spielen: Sie machen genau, was dein Satz sagt.', [['jagd', 'Animation starten', 'play']]] },
   // the B2–C1 films (scene format v1, docs/scene-format.md), German and English only (langs): the frame opens in the
   // page's language when the film has it, else in German
-  97: { konjunktiv: ['grammatik/konjunktiv/index.html?v=14', 'Wunschblasen am See – Konjunktiv II'], inline: true, audio: true, hero: true, langs: ['de', 'en'],
+  97: { konjunktiv: ['grammatik/konjunktiv/index.html?v=15', 'Wunschblasen am See – Konjunktiv II'], inline: true, audio: true, hero: true, langs: ['de', 'en'],
     btn: ['konjunktiv', 'users', 'Wunschblasen am See'], card: ['Wunschblasen am See', 'Die Fähre ist weg: Lena und Opa Sepp wünschen, bedauern und stellen sich vor – im Konjunktiv II, mit Ton. Danach übst du selbst.', [['konjunktiv', 'Animation starten', 'play']]] },
-  99: { passiv: ['grammatik/passiv/index.html?v=14', 'Die Werkstatt der unsichtbaren Hände – Passiv'], inline: true, audio: true, hero: true, langs: ['de', 'en'],
+  99: { passiv: ['grammatik/passiv/index.html?v=15', 'Die Werkstatt der unsichtbaren Hände – Passiv'], inline: true, audio: true, hero: true, langs: ['de', 'en'],
     btn: ['passiv', 'hammer', 'Werkstatt der unsichtbaren Hände'], card: ['Die Werkstatt der unsichtbaren Hände', 'In Meister Antons Werkstatt arbeiten unsichtbare Hände: So funktioniert das Passiv – mit Ton. Danach übst du selbst.', [['passiv', 'Animation starten', 'play']]] },
-  439: { futur2: ['grammatik/futur2/index.html?v=14', 'Lenas Umzug auf dem Zeitband – Futur II'], inline: true, audio: true, hero: true, langs: ['de', 'en'],
+  439: { futur2: ['grammatik/futur2/index.html?v=15', 'Lenas Umzug auf dem Zeitband – Futur II'], inline: true, audio: true, hero: true, langs: ['de', 'en'],
     opening: { poster: 'assets/film/k439/opening.webp', title: 'Der Umzugstag', text: 'Lena zieht um, und alle sind da. Nur Lena fehlt noch. Achte auf die Sätze mit „wird“ und „werden“.', seconds: 32,
       next: 'Lenas Umzug auf dem Zeitband', nextText: 'Dieselbe Werkstatt, jetzt Schritt für Schritt: vermuten, was passiert ist, und sagen, was bis Freitag fertig sein wird. Danach übst du selbst.' },
     btn: ['futur2', 'users', 'Lenas Umzug'], card: ['Lenas Umzug auf dem Zeitband', 'Lena zieht um: Vermutungen über Vergangenes und was bis Freitag fertig sein wird – im Futur II, mit Ton. Danach übst du selbst.', [['futur2', 'Animation starten', 'play']]] },
   // opening: a short film played before the hero scene, in a section of its own (openingHTML, mountOpening). Its file and
   // its words come with the chapter's private cues ("k<n>-opening|film|-" and "|data|-"), so none of it is in this repository.
-  401: { huette: ['grammatik/huette/index.html?v=14', 'Regentag auf der Berghütte – Wunsch und Bedingung ohne wenn'], inline: true, audio: true, hero: true, langs: ['en'],
+  401: { huette: ['grammatik/huette/index.html?v=15', 'Regentag auf der Berghütte – Wunsch und Bedingung ohne wenn'], inline: true, audio: true, hero: true, langs: ['en'],
     opening: { poster: 'assets/film/k401/opening.webp', title: 'Der Weg zur Hütte', text: 'Opa Sepp und Lena geraten in den Regen. Achte darauf, womit ihre Sätze anfangen.', seconds: 21,
       next: 'Regentag auf der Berghütte', nextText: 'Dieselbe Hütte, jetzt Schritt für Schritt: warum das Verb vorn steht. Danach übst du selbst.' },
     btn: ['huette', 'users', 'Regentag auf der Berghütte'], card: ['Regentag auf der Berghütte', 'Opa Sepp und Lena sitzen im Regen auf der Hütte fest, und ihre Sätze fangen mit dem Verb an. Erklärt auf Englisch, mit Ton. Danach übst du selbst.', [['huette', 'Animation starten', 'play']]] },
-  407: { dorffest: ['grammatik/dorffest/index.html?v=14', 'Der Morgen nach dem Fest – auch und andere Fokuspartikeln'], inline: true, audio: true, hero: true, langs: ['en'],
+  407: { dorffest: ['grammatik/dorffest/index.html?v=15', 'Der Morgen nach dem Fest – auch und andere Fokuspartikeln'], inline: true, audio: true, hero: true, langs: ['en'],
     opening: { poster: 'assets/film/k407/opening.webp', title: 'Nach dem Dorffest', text: 'Frau Adler fragt, wie das Fest war. Achte darauf, wo die kleinen Wörter „auch“ und „sogar“ stehen.', seconds: 28,
       next: 'Der Morgen nach dem Fest', nextText: 'Dieselbe Wiese, jetzt Schritt für Schritt: wohin „auch“ und „sogar“ gehören. Danach übst du selbst.' },
     btn: ['dorffest', 'users', 'Der Morgen nach dem Fest'], card: ['Der Morgen nach dem Fest', 'Auf der Festwiese wird aufgeräumt, und Frau Adler sammelt Stimmen zum Fest. Dabei siehst du, wo kleine Wörter wie „auch“ stehen. Erklärt auf Englisch, mit Ton. Danach übst du selbst.', [['dorffest', 'Animation starten', 'play']]] },
-  408: { wartezimmer: ['grammatik/wartezimmer/index.html?v=14', 'Im Wartezimmer – Bekannt und neu im Satz'], inline: true, audio: true, hero: true, langs: ['en'],
+  408: { wartezimmer: ['grammatik/wartezimmer/index.html?v=15', 'Im Wartezimmer – Bekannt und neu im Satz'], inline: true, audio: true, hero: true, langs: ['en'],
     opening: { poster: 'assets/film/k408/opening.webp', title: 'Das Rezept', text: 'Frau Huber hat Husten, und Lenas Drucker macht, was er will. Achte darauf, wo „ein Rezept“ und „das Rezept“ stehen.', seconds: 19,
       next: 'Im Wartezimmer', nextText: 'Dieselbe Praxis, jetzt Schritt für Schritt: Bekanntes steht links, Neues rechts. Danach übst du selbst.' },
     btn: ['wartezimmer', 'users', 'Im Wartezimmer'], card: ['Im Wartezimmer', 'In Lenas Praxis wird der Satz zum Wartezimmer: Bekanntes sitzt links, Neues rechts an der Tür. Erklärt auf Englisch, mit Ton. Danach übst du selbst.', [['wartezimmer', 'Animation starten', 'play']]] },
-  410: { stadtlauf: ['grammatik/stadtlauf/index.html?v=14', 'Der Tag nach dem Stadtlauf – Konjunktiv II der Vergangenheit im Passiv'], inline: true, audio: true, hero: true, langs: ['en'],
+  410: { stadtlauf: ['grammatik/stadtlauf/index.html?v=15', 'Der Tag nach dem Stadtlauf – Konjunktiv II der Vergangenheit im Passiv'], inline: true, audio: true, hero: true, langs: ['en'],
     opening: { poster: 'assets/film/k410/opening.webp', title: 'Was ist schiefgelaufen?', text: 'Frau Adler will wissen, warum beim Stadtlauf so viel schiefging. Achte darauf, womit die Antworten von Herrn Berger und Anton enden.', seconds: 29,
       next: 'Der Tag nach dem Stadtlauf', nextText: 'Derselbe Marktplatz, jetzt Schritt für Schritt: wann „wäre“ steht und wann „hätte“. Danach übst du selbst.' },
     btn: ['stadtlauf', 'users', 'Der Tag nach dem Stadtlauf'], card: ['Der Tag nach dem Stadtlauf', 'Der Stadtlauf ist vorbei, und auf dem Marktplatz wird besprochen, was hätte anders laufen müssen. Dabei siehst du, wann „wäre“ und wann „hätte“ steht. Erklärt auf Englisch, mit Ton. Danach übst du selbst.', [['stadtlauf', 'Animation starten', 'play']]] },
-  412: { grillfest: ['grammatik/grillfest/index.html?v=14', 'Frau Huber bleibt dabei – selbst wenn und auch wenn'], inline: true, audio: true, hero: true, langs: ['en'],
+  412: { grillfest: ['grammatik/grillfest/index.html?v=15', 'Frau Huber bleibt dabei – selbst wenn und auch wenn'], inline: true, audio: true, hero: true, langs: ['en'],
     opening: { poster: 'assets/film/k412/opening.webp', title: 'Der große Schirm', text: 'Lena kommt zu spät, Herr Berger denkt an Regen, und Frau Huber grillt weiter. Achte auf die Sätze mit „selbst wenn“ und „auch wenn“.', seconds: 35,
       next: 'Frau Huber bleibt dabei', nextText: 'Derselbe Garten, jetzt Schritt für Schritt: Wie du mit „selbst wenn“ und „auch wenn“ widersprichst. Danach übst du selbst.' },
     btn: ['grillfest', 'users', 'Frau Huber bleibt dabei'], card: ['Frau Huber bleibt dabei', 'Beim Grillen hat Herr Berger viele gute Ideen, und Frau Huber bleibt bei ihrer Meinung. Dabei siehst du, wie „selbst wenn“ und „auch wenn“ funktionieren. Erklärt auf Englisch, mit Ton. Danach übst du selbst.', [['grillfest', 'Animation starten', 'play']]] },
   // An entry can also have only an opening: the film then stands alone under the title, and the chapter's own page follows.
-  415: { gartenbahn: ['grammatik/gartenbahn/index.html?v=14', 'Die Gartenbahn – Modalpassiv'], inline: true, audio: true, hero: true, langs: ['en'],
+  415: { gartenbahn: ['grammatik/gartenbahn/index.html?v=15', 'Die Gartenbahn – Modalpassiv'], inline: true, audio: true, hero: true, langs: ['en'],
     opening: { poster: 'assets/film/k415/opening.webp', title: 'Der traurige Zaun', text: 'Lena hat ihren ersten Garten, und ihr Zaun braucht dringend Farbe. Achte darauf, womit die Sätze enden.', seconds: 23,
       next: 'Die Gartenbahn', nextText: 'Derselbe Garten, jetzt Schritt für Schritt: Eine Lok und drei Wagen zeigen, wo die Verben stehen. Danach übst du selbst.' },
     btn: ['gartenbahn', 'users', 'Die Gartenbahn'], card: ['Die Gartenbahn', 'In Lenas Garten fährt eine kleine Bahn: Die Lok und ihre drei Wagen zeigen, wo die Verben im Satz stehen. Erklärt auf Englisch, mit Ton. Danach übst du selbst.', [['gartenbahn', 'Animation starten', 'play']]] },
-  482: { nominalstil: ['grammatik/nominalstil/index.html?v=14', 'Die Spalte ist zu schmal – Nominalstil'], inline: true, audio: true, hero: true, langs: ['de', 'en'],
+  482: { nominalstil: ['grammatik/nominalstil/index.html?v=15', 'Die Spalte ist zu schmal – Nominalstil'], inline: true, audio: true, hero: true, langs: ['de', 'en'],
     btn: ['nominalstil', 'users', 'Die Spalte ist zu schmal'], card: ['Die Spalte ist zu schmal', 'In der Redaktion faltet Frau Adlers Rotstift Verben zu Nomen, bis die Meldungen in die Spalte passen – mit Ton. Danach übst du selbst.', [['nominalstil', 'Animation starten', 'play']]] },
-  86: { satzklammer: ['grammatik/satzklammer/index.html?v=14', 'Zwei Klammern, ein Satz – Satzklammer im Hauptsatz'], inline: true, audio: true, hero: true, langs: ['en'],
+  86: { satzklammer: ['grammatik/satzklammer/index.html?v=15', 'Zwei Klammern, ein Satz – Satzklammer im Hauptsatz'], inline: true, audio: true, hero: true, langs: ['en'],
     btn: ['satzklammer', 'users', 'Zwei Klammern, ein Satz'], card: ['Zwei Klammern, ein Satz', 'Frau Huber und Opa Sepp hängen Sätze auf die Wäscheleine: Zwei Klammern zeigen, wo die Teile des Verbs stehen. Erklärt auf Englisch, mit Ton. Danach übst du selbst.', [['satzklammer', 'Animation starten', 'play']]] },
-  87: { konnektoren: ['grammatik/konnektoren/index.html?v=14', 'Sturm am Bahnhof – Konnektoren'], inline: true, audio: true, hero: true, langs: ['de', 'en'],
+  87: { konnektoren: ['grammatik/konnektoren/index.html?v=15', 'Sturm am Bahnhof – Konnektoren'], inline: true, audio: true, hero: true, langs: ['de', 'en'],
     btn: ['konnektoren', 'users', 'Sturm am Bahnhof'], card: ['Sturm am Bahnhof', 'Eine Sturmnacht am Bahnhof: Kleine Züge aus Wörtern zeigen, wohin das Verb nach weil, deshalb und aber fährt. Mit Ton. Danach übst du selbst.', [['konnektoren', 'Animation starten', 'play']]] },
-  151: { leuchtturm: ['grammatik/leuchtturm/index.html?v=14', 'Abend am Leuchtturm – Temporale Nebensätze'], inline: true, audio: true, hero: true, langs: ['en'],
+  151: { leuchtturm: ['grammatik/leuchtturm/index.html?v=15', 'Abend am Leuchtturm – Temporale Nebensätze'], inline: true, audio: true, hero: true, langs: ['en'],
     btn: ['leuchtturm', 'users', 'Abend am Leuchtturm'], card: ['Abend am Leuchtturm', 'Am See zeigt ein Zeitband, wie zwei Ereignisse zusammenhängen. Erklärt auf Englisch, mit Ton. Danach übst du selbst.', [['leuchtturm', 'Animation starten', 'play']]] },
-  165: { cafe: ['grammatik/cafe/index.html?v=14', 'Im Café – Orts- und Richtungsangaben'], inline: true, audio: true, hero: true, langs: ['en'],
+  165: { cafe: ['grammatik/cafe/index.html?v=15', 'Im Café – Orts- und Richtungsangaben'], inline: true, audio: true, hero: true, langs: ['en'],
     btn: ['cafe', 'users', 'Im Café'], card: ['Im Café', 'Beim Einrichten des Cafés zeigt sich der Unterschied zwischen Ort und Richtung. Erklärt auf Englisch, mit Ton. Danach übst du selbst.', [['cafe', 'Animation starten', 'play']]] },
-  88: { objekte: ['grammatik/objekte/index.html?v=14', 'Antons Leihladen – Position von Dativ- und Akkusativobjekt'], inline: true, audio: true, hero: true, langs: ['en'],
+  88: { objekte: ['grammatik/objekte/index.html?v=15', 'Antons Leihladen – Position von Dativ- und Akkusativobjekt'], inline: true, audio: true, hero: true, langs: ['en'],
     btn: ['objekte', 'users', 'Antons Leihladen'], card: ['Antons Leihladen', 'Anton verleiht Werkzeug, und auf seinem Tresen liegen Sätze: Das Verb ist ein Magnet, Pronomen aus Eisen springen zu ihm, Nomen aus Holz kommen später. Erklärt auf Englisch, mit Ton. Danach übst du selbst.', [['objekte', 'Animation starten', 'play']]] },
-  89: { angaben: ['grammatik/angaben/index.html?v=14', 'Der Abend vor der Prüfung – Angaben in der Satzmitte'], inline: true, audio: true, hero: true, langs: ['de', 'en'],
+  89: { angaben: ['grammatik/angaben/index.html?v=15', 'Der Abend vor der Prüfung – Angaben in der Satzmitte'], inline: true, audio: true, hero: true, langs: ['de', 'en'],
     btn: ['angaben', 'users', 'Der Abend vor der Prüfung'], card: ['Der Abend vor der Prüfung', 'Lena lernt für ihre Prüfung, Frau Adler hilft: Ein Regal mit vier Fächern ordnet die Angaben – wann, warum, wie, wo. Mit Ton. Danach übst du selbst.', [['angaben', 'Animation starten', 'play']]] },
-  90: { begleiter: ['grammatik/begleiter/index.html?v=14', 'Das Schachfest – Enge Begleiter des Verbs'], inline: true, audio: true, hero: true, langs: ['de', 'en'],
+  90: { begleiter: ['grammatik/begleiter/index.html?v=15', 'Das Schachfest – Enge Begleiter des Verbs'], inline: true, audio: true, hero: true, langs: ['de', 'en'],
     btn: ['begleiter', 'users', 'Das Schachfest'], card: ['Das Schachfest', 'Beim Schachfest im Dorf hält jedes Verb seinem engsten Begleiter einen Stuhl frei – ganz am Ende des Satzes. Mit Ton. Danach übst du selbst.', [['begleiter', 'Animation starten', 'play']]] },
-  91: { negation: ['grammatik/negation/index.html?v=14', 'Montagmorgen im Büro – Satznegation und Teilnegation'], inline: true, audio: true, hero: true, langs: ['de', 'en'],
+  91: { negation: ['grammatik/negation/index.html?v=15', 'Montagmorgen im Büro – Satznegation und Teilnegation'], inline: true, audio: true, hero: true, langs: ['de', 'en'],
     btn: ['negation', 'users', 'Montagmorgen im Büro'], card: ['Montagmorgen im Büro', 'Am Wochenplan zeigen Frau Huber und Herr Berger, wo nicht steht: vor dem ganzen Rest oder direkt vor einem Teil. Mit Ton. Danach übst du selbst.', [['negation', 'Animation starten', 'play']]] },
   // fix: corrections of the lesson's text come with the film's private cues (fixLesson)
-  176: { tandem: ['grammatik/tandem/index.html?v=14', 'Mit dem Tandem am Fluss – Wo ein Komma steht und wo nicht'], inline: true, audio: true, hero: true, langs: ['en'], fix: true,
+  176: { tandem: ['grammatik/tandem/index.html?v=15', 'Mit dem Tandem am Fluss – Wo ein Komma steht und wo nicht'], inline: true, audio: true, hero: true, langs: ['en'], fix: true,
     btn: ['tandem', 'users', 'Mit dem Tandem am Fluss'], card: ['Mit dem Tandem am Fluss', 'Frau Huber und Anton machen eine Radtour, und der Satz wird zum Radweg: Schilder zeigen, wo ein Komma steht und wo nicht. Erklärt auf Englisch, mit Ton. Danach übst du selbst.', [['tandem', 'Animation starten', 'play']]] },
   57: { liv: ['grammatik/liv/werkstatt/index.html?v=1', 'Trennbar-Werkstatt mit Liv'], '3d': ['grammatik/werkstatt/index.html?v=3', 'Trennbar-Werkstatt 3D'],
     btn: ['liv', 'hammer', 'Werkstatt mit Liv'], card: ['Die Säge zeigt es', 'Trennbare Verben lassen sich zersägen, untrennbare nicht. Sieh Liv zu oder säge selbst – mit Ton.', [['liv', 'Werkstatt mit Liv', 'hammer'], ['3d', '3D-Werkstatt']]] },
@@ -1542,7 +1544,7 @@ function openInline(n, w) {
 }
 // A scene marked hero is the chapter's main picture: it loads at the top of the page, under a slim title, and fills
 // the rest of the screen (no scrolling needed to see it whole on a phone). The rest of the chapter follows below.
-const heroOf = c => !!(WERKSTATT[c.n] && WERKSTATT[c.n].hero && !c.vocab);
+const heroOf = c => a1Film(c) || !!(WERKSTATT[c.n]?.hero && !c.vocab);
 function topBar() {         // measure the complete sticky header, even when its navigation wraps
   const header = document.querySelector('header'); if (!header) return 0;
   const position = getComputedStyle(header).position, r = header.getBoundingClientRect();
@@ -1566,7 +1568,11 @@ function sceneFrameMessages(n, f, onClose) {   // the protocol of a scene frame:
   const onMsg = async e => {
     if (e.source !== f.contentWindow || e.origin !== location.origin) return;
     const d = e.data || {};
-    if (d.type === 'werkstatt-ready') { const audio = await Promise.race([filmAudio(n), new Promise(r => setTimeout(() => r(null), 6000))]); f.contentWindow?.postMessage({ type: 'werkstatt-audio', audio }, location.origin); }
+    if (d.type === 'werkstatt-ready') {
+      const edition = f.dataset.filmEdition || '', source = f.src;
+      const audio = await Promise.race([filmAudio(n, edition), new Promise(r => setTimeout(() => r(null), edition ? 15000 : 6000))]);
+      if (f.isConnected && f.src === source) f.contentWindow?.postMessage({ type: 'werkstatt-audio', audio }, location.origin);
+    }
     else if (d.type === 'werkstatt-max') { f.classList.toggle('werk-max', !!d.on); document.documentElement.style.overflow = d.on ? 'hidden' : ''; }
     else if (d.type === 'werkstatt-height' && d.h > 100 && !f.dataset.hero) f.style.height = Math.min(4000, Math.ceil(d.h)) + 'px';
     else if (d.type === 'werkstatt-focus' && f.dataset.hero) { document.querySelector('[data-opening]')?.pauseOpening?.(); focusHero(f); }   // one film at a time
@@ -1643,13 +1649,18 @@ function mountHero(c) {
   heroCleanup?.(); heroCleanup = null;
   const openingOff = mountOpening(c);
   const host = document.querySelector(`[data-werk-hero="${c.n}"]`); if (!host) { heroCleanup = openingOff; return; }
-  const W = WERKSTATT[c.n], w = W[W.btn[0]];
+  const a1 = a1Film(c), old = WERKSTATT[c.n];
+  const W = a1 ? { a1: [`grammatik/a1/index.html?v=2&chapter=${c.n}`, c.title || 'A1 grammar film'], btn: ['a1'], langs: ['en'] } : old;
+  const w = W[W.btn[0]];
   // the film starts in the learner's chosen language when it has that version (the stage's own switch still changes it)
   const f = document.createElement('iframe'); f.title = w[1]; // a chapter without the page's explanation languages (B2–C1): the film opens in the learner's chosen help language when
   // it has that version, and shows its own DE | EN switch (&pick=1)
   const pick = !!W.langs && !HL()?.eligible(c), want = pick ? helpLang() : uiLang;
   const lang = !W.langs || W.langs.includes(want) ? want : W.langs.includes('de') ? 'de' : W.langs[0];   // k86 has only English so far
-  f.src = w[0] + '&hero=1' + (lang !== 'de' ? '&lang=' + lang : '') + (pick ? '&pick=1' : ''); f.allow = 'autoplay; fullscreen'; f.dataset.hero = '1'; f.className = 'gr-sceneframe';
+  const a1Source = w[0] + '&hero=1&lang=en';
+  f.src = a1 ? a1Source : w[0] + '&hero=1' + (lang !== 'de' ? '&lang=' + lang : '') + (pick ? '&pick=1' : '');
+  if (a1) f.dataset.filmEdition = 'a1';
+  f.allow = 'autoplay; fullscreen'; f.dataset.hero = '1'; f.className = 'gr-sceneframe';
   // Respect the actual visible room, including short screens and the mobile keyboard.
   let resizeFrame = 0;
   const size = () => {
@@ -1660,9 +1671,45 @@ function mountHero(c) {
   const queueSize = () => { cancelAnimationFrame(resizeFrame); resizeFrame = requestAnimationFrame(size); };
   host.append(f); size(); queueSize();
   const off = sceneFrameMessages(c.n, f), observer = new ResizeObserver(queueSize);
+  let closeArchive = () => {};
+  if (a1 && (old?.btn || hasEarlierWatch(c))) {
+    const archive = document.createElement('details');
+    archive.className = 'gr-cream gr-film-archive';
+    const button = document.createElement('summary');
+    button.textContent = uiLang === 'en' ? 'Archived films' : U('Archivierte Filme');
+    archive.append(button);
+    const actions = document.createElement('div');
+    actions.className = 'row';
+    const addArchive = (label, action) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'btn sm'; b.textContent = label; b.onclick = action;
+      actions.append(b);
+    };
+    let older, stopOlder = () => {};
+    const pause = () => f.contentWindow?.postMessage({ type:'werkstatt-pause' }, location.origin);
+    if (old?.hero) {
+      for (const [language, name] of Object.entries({de:'Deutsch',en:'English',sw:'Kiswahili',fr:'Français'})) {
+        addArchive(name, () => {
+          pause(); stopOlder(); older?.remove();
+          older = document.createElement('iframe'); older.title = old[old.btn[0]][1]+' · '+name;
+          older.className = 'gr-sceneframe'; older.allow = 'autoplay; fullscreen';
+          older.src = old[old.btn[0]][0]+'&hero=1&lang='+language;
+          older.style.height = f.style.height;
+          archive.append(older); stopOlder = sceneFrameMessages(c.n,older);
+        });
+      }
+    } else {
+      if (hasEarlierWatch(c)) addArchive(uiLang === 'en' ? 'Watch earlier film' : U('Früheren Film ansehen'), () => { pause(); openWatch(c.n, true); });
+      if (old?.btn) addArchive(old[old.btn[0]][1], () => { pause(); openWerkstatt(c.n, old.btn[0]); });
+    }
+    archive.append(actions);
+    archive.addEventListener('toggle', () => { if (!archive.open) { stopOlder(); older?.remove(); older = null; } });
+    host.append(archive);
+    closeArchive = () => { stopOlder(); older?.remove(); };
+  }
   for (const el of document.querySelectorAll('header, nav.tabs')) observer.observe(el);
   addEventListener('resize', queueSize); window.visualViewport?.addEventListener('resize', queueSize);
-  heroCleanup = () => { openingOff(); off(); observer.disconnect(); cancelAnimationFrame(resizeFrame); removeEventListener('resize', queueSize); window.visualViewport?.removeEventListener('resize', queueSize); };
+  heroCleanup = () => { openingOff(); off(); closeArchive(); observer.disconnect(); cancelAnimationFrame(resizeFrame); removeEventListener('resize', queueSize); window.visualViewport?.removeEventListener('resize', queueSize); };
 
 }
 function openWerkstatt(n, kind) {
@@ -1687,20 +1734,21 @@ let lessonFilm=null;
    reused for 6. Any failure, or a line whose text differs from the film, plays silently with captions. */
 const filmAudioLists=new Map();
 window.addEventListener('acct:in',()=>filmAudioLists.clear());window.addEventListener('acct:out',()=>filmAudioLists.clear());
-function filmAudio(n){
-  const hit=filmAudioLists.get(n);if(hit&&Date.now()-hit.at<6*3600e3)return hit.list;
+function filmAudio(n, edition=''){
+  const key=edition ? n+':'+edition : n;
+  const hit=filmAudioLists.get(key);if(hit&&Date.now()-hit.at<6*3600e3)return hit.list;
   const list=(async()=>{
     const token=acct()||!window.APP_CONFIG?.openAccess?await ACCT.token():null;   // open access: signed-out visitors hear it too
-    const r=await fetch(APP_CONFIG.workerUrl+'/film-audio?chapter='+encodeURIComponent(n),{headers:token?{Authorization:'Bearer '+token}:{},cache:'no-store'});
-    if(!r.ok)return null;   // not recorded yet or not enrolled: silent
+    const r=await fetch(APP_CONFIG.workerUrl+'/film-audio?chapter='+encodeURIComponent(n)+(edition ? '&edition='+encodeURIComponent(edition) : ''),{headers:token?{Authorization:'Bearer '+token}:{},cache:'no-store'});
+    if(!r.ok){if(edition)filmAudioLists.delete(key);return null;}   // not recorded yet or not enrolled: silent
     const d=await r.json();return Object.fromEntries((d.cues||[]).map(c=>[c.id,{url:c.url,seconds:c.seconds,say:c.say}]));
-  })().catch(()=>{filmAudioLists.delete(n);return null;});   // network trouble: try again next time
-  filmAudioLists.set(n,{at:Date.now(),list});return list;
+  })().catch(()=>{filmAudioLists.delete(key);return null;});   // network trouble: try again next time
+  filmAudioLists.set(key,{at:Date.now(),list});return list;
 }
 // a slow answer must not hold up the film: after 4 seconds it starts without the recording
 const filmWithAudio=n=>Promise.all([window.loadFilm(),Promise.race([filmAudio(n),new Promise(r=>setTimeout(()=>r(null),4000))])]).then(([,audio])=>audio);
-async function openWatch(n) {
-  const c = CH[n]; if (!c || !hasWatch(c)) return;
+async function openWatch(n, archived=false) {
+  const c = CH[n]; if (!c || !(archived ? a1Film(c) && hasEarlierWatch(c) : hasWatch(c))) return;
   if(c.film){
     try { const audio=await filmWithAudio(n); if(cur!==c)return; window.GRAM_FILM.open(c.film,{...filmTheme(),...filmVisual(c),audio,onExercises:()=>{window.GRAM_FILM.close();jump('grs-u');}}); }
     catch(e){ if(typeof toast==='function')toast('Die Animation konnte nicht geladen werden.'); }
