@@ -1558,7 +1558,7 @@ const openingHTML = c => { const o = openingOf(c); return !o ? '' : `<section cl
 function mountOpening(c) {
   const box = document.querySelector(`[data-opening="${c.n}"]`); if (!box) return () => {};
   const video = box.querySelector('video'), start = box.querySelector('[data-open-play]'), label = start.querySelector('.gr-open-label'), end = box.querySelector('.gr-open-end'), cap = box.querySelector('.gr-open-cap');
-  const idle = label.textContent, tag = `k${c.n}-opening|`; let src = null, loading = null, wanted = false, gone = false, lines = [], shown = -1;
+  const idle = label.textContent, tag = `k${c.n}-opening|`; let src = null, loading = null, wanted = false, gone = false, lines = [], shown = -1, from = 0, later = 0;
   const say = t => { label.textContent = t; };
   const load = () => loading || (loading = (async () => {
     const cues = await filmAudio(c.n), film = cues && cues[tag + 'film|-']; if (!film) throw Error('no opening film');
@@ -1573,27 +1573,38 @@ function mountOpening(c) {
     if (gone) return;
     src = URL.createObjectURL(new Blob(parts, { type: 'video/mp4' })); video.src = src; if (wanted) play();
   })().catch(() => { loading = null; if (!gone && wanted) { wanted = false; start.classList.remove('busy'); say(U('Der Film lädt gerade nicht. Tippe, um es noch einmal zu versuchen.')); } }));
+  // On an iPhone the lesson below had no voice once this film had played: the film kept the phone's sound, even after its
+  // end. So it lets go of its recording at its end and when the lesson starts; the next start takes it up again.
+  const letGo = () => {
+    clearTimeout(later); if (wanted) { wanted = false; start.classList.remove('busy'); say(idle); }
+    if (!video.getAttribute('src')) return;
+    from = video.ended ? 0 : video.currentTime; video.pause(); video.controls = false; video.removeAttribute('src'); video.load();
+    cap.classList.remove('on'); cap.innerHTML = ''; shown = -1; say(idle); start.hidden = !end.hidden;
+  };
   function play() {                     // a browser that wants a fresh tap for sound shows the button again
+    clearTimeout(later); document.querySelector('iframe[data-hero]')?.contentWindow?.postMessage({ type: 'werkstatt-pause' }, location.origin);   // one film at a time
+    if (!video.getAttribute('src')) { const t = from; from = 0; if (t) video.addEventListener('loadedmetadata', () => { video.currentTime = t; }, { once: true }); video.src = src; }
     wanted = false; end.hidden = true; start.classList.remove('busy');
     Promise.resolve(video.play()).then(() => { start.hidden = true; cap.classList.toggle('on', lines.length > 0); }, () => { start.hidden = false; say(idle); });
   }
   const rich2 = t => H(t).replace(/\{v:([^}]*)\}/g, '<b>$1</b>').replace(/\{t:([^}]*)\}/g, '<u>$1</u>');
   const step = () => {
+    if (!video.getAttribute('src')) return;
     const t = video.currentTime, i = lines.findIndex(l => t >= l.at && t < l.to); if (i === shown) return; shown = i; const l = lines[i];
     cap.innerHTML = l ? `${l.name ? `<small>${H(l.name)}</small>` : ''}<span${l.en ? '' : ' lang="en"'}>${rich2(l.text)}</span>${l.en ? `<i lang="en">${H(l.en)}</i>` : ''}` : '';
   };
   start.onclick = () => { if (src) return play(); wanted = true; start.classList.add('busy'); say(U('Lädt …')); video.load(); load(); };
   // the browser's own controls would cover the subtitles: they come with the first tap on the picture (which also pauses), and go at the end
-  const touch = e => { if (video.controls || (e.key && e.key !== 'Enter' && e.key !== ' ')) return; e.preventDefault(); video.controls = true; video.pause(); };
+  const touch = e => { if (video.controls || !video.getAttribute('src') || (e.key && e.key !== 'Enter' && e.key !== ' ')) return; e.preventDefault(); video.controls = true; video.pause(); };
   video.addEventListener('click', touch); video.addEventListener('keydown', touch);
-  box.querySelector('[data-open-again]').onclick = () => { video.currentTime = 0; play(); };
+  box.querySelector('[data-open-again]').onclick = () => { if (video.getAttribute('src')) video.currentTime = 0; play(); };
   box.querySelector('[data-open-next]').onclick = () => { const f = document.querySelector('iframe[data-hero]') || document.querySelector('.gr-hero'); if (f) scrollTo({ top: scrollY + f.getBoundingClientRect().top - topBar() - 6, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' }); };
   video.addEventListener('timeupdate', step); video.addEventListener('seeked', step);
   video.addEventListener('play', () => { end.hidden = true; });
-  video.addEventListener('ended', () => { if (document.fullscreenElement === video) document.exitFullscreen(); video.webkitExitFullscreen?.(); video.controls = false; end.hidden = false; });
+  video.addEventListener('ended', () => { if (document.fullscreenElement === video) document.exitFullscreen(); video.webkitExitFullscreen?.(); video.controls = false; end.hidden = false; later = setTimeout(letGo, 600); });
   if (!navigator.connection?.saveData) load();
-  box.pauseOpening = () => { if (!video.paused) video.pause(); };
-  return () => { gone = true; video.pause(); video.removeAttribute('src'); if (src) URL.revokeObjectURL(src); };
+  box.pauseOpening = letGo;
+  return () => { gone = true; clearTimeout(later); video.pause(); video.removeAttribute('src'); if (src) URL.revokeObjectURL(src); };
 }
 let heroCleanup = null;
 function mountHero(c) {

@@ -21,7 +21,8 @@ function silence() {
    paused(), setPaused(p): the film's pause (setPaused must call toggle(p)); muted(), mute(): the mute button
    session: tell the phone that this is a film (iOS 17+), so neither its silent switch nor the scenes' small sounds
    (sfx.js) take the voice away; not for pages that use the microphone, which needs the phone's own choice */
-export function createTon({ box, text, paused, setPaused, muted, mute, session = true, limits = LIMITS, players = [new Audio(), new Audio()] }) {
+export function createTon({ box, text, paused, setPaused, muted, mute, session = true, limits = LIMITS, make = () => new Audio() }) {
+  const players = [make(), make()];
   let playing = [], urls = [], ready = Promise.resolve(), silent = null, el = null, reload = false, told = false, timer = 0;
   let seen; const watchFrom = () => { seen = { at: performance.now(), t: -1, still: 0, off: 0 }; }; watchFrom();
 
@@ -31,7 +32,9 @@ export function createTon({ box, text, paused, setPaused, muted, mute, session =
 
   // in a tap: every player that has no line of its own starts silently
   function unlock() {
-    hold(); silent = silent || silence();
+    hold();
+    // the first tap makes new ones: a player as old as the page may have been cut off with another film on it
+    if (!silent) { silent = silence(); players.forEach((_, i) => { players[i] = make(); }); }
     const free = players.filter((pl) => !playing.includes(pl)); for (const pl of free) pl.src = silent;
     ready = Promise.race([Promise.all(free.map((pl) => pl.play().catch(() => {}))), sleep(1000)]); rest();
   }

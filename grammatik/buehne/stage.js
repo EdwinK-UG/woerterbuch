@@ -445,7 +445,10 @@ export function createStage({ set, priv, tag, keys, onCast = () => {}, z0 = 2.75
     // a scene on a chapter page: starting the film or the practice brings the whole frame into view
     if (EMBED && qs.has('hero')) {
       const focus = () => parent.postMessage({ type: 'werkstatt-focus' }, location.origin);
-      document.addEventListener('click', (e) => { if (e.target.closest('#goWatch, #goTry, #try, #play, #noton button')) focus(); }, true);
+      // the chapter's opening film (grammatik.js) lets go of the phone's sound first, in the same tap: a message would come too late
+      const quiet = () => { try { parent.document.querySelector('[data-opening]')?.pauseOpening?.(); } catch (e) { /* another page */ } };
+      document.addEventListener('click', (e) => { if (e.target.closest('#goWatch, #goTry, #try, #play, #dots button, #prev, #next, #noton button')) quiet(); if (e.target.closest('#goWatch, #goTry, #try, #play, #noton button')) focus(); }, true);
+      addEventListener('message', (e) => { if (e.origin === location.origin && e.data && e.data.type === 'werkstatt-pause' && S.mode === 'watch' && !S.paused) setPaused(true); });
       // Browsers can scroll the parent when a new task focuses its first control, even with preventScroll.
       document.addEventListener('focusin', (e) => { if (e.target.closest('#panel')) focus(); });
     }

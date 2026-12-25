@@ -274,7 +274,7 @@ export function playScene({ base, set: setName, sets: more = [], cast, cases = f
   };
   const ready = B.start({ scenes, practise, langs, feedback, end: () => { B.caption('elisa', T('turn')); $('try').focus(); } }).then(async (ok) => {
     if (!ok) return false;
-    for (const id of ['goWatch', 'goTry']) $(id).addEventListener('click', unlockSfx, { capture: true });
+    for (const id of ['goWatch', 'goTry']) $(id).addEventListener('click', unlockSfx);      // after the voices (ton.js), which come first
     clearAll(); await D.now(S.lines.filmStart || []); if (S.lines.camStart != null) S.cam.x = S.lines.camStart;
     return true;
   });

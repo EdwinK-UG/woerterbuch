@@ -18,6 +18,7 @@ function setup({ phone = () => '', session = { type: 'auto' }, micPage = false }
       const r = phone(this, t.tap, t); t.log.push([this.src, r || 'plays', t.tap]);
       if (t.tap) this.unlocked = true;
       if (!r) { this.paused = this.ended = false; return Promise.resolve(); }
+      if (r === 'later') { this.paused = false; return new Promise((ok) => { this.yes = ok; }); }
       if (r === 'hang') { this.paused = false; return new Promise((_, no) => { this.no = no; }); }
       return Promise.reject(Object.assign(Error(r), { name: r }));
     }
@@ -32,7 +33,8 @@ function setup({ phone = () => '', session = { type: 'auto' }, micPage = false }
   const { createTon } = vm.runInContext(read('grammatik/buehne/ton.js').replace(/export /g, '') + ';({ createTon })', context);
   const setPaused = (p) => { t.S.paused = p; t.ton.toggle(p); };
   t.setPaused = setPaused;
-  t.ton = createTon({ box: { appendChild(el) { t.box = el; } }, text: { msg: 'no sound', on: 'on', without: 'without' }, limits: LIMITS, session: !micPage,
+  t.born = []; const make = () => { t.born.push(t.tap); return new Player(); };
+  t.ton = createTon({ make, box: { appendChild(el) { t.box = el; } }, text: { msg: 'no sound', on: 'on', without: 'without' }, limits: LIMITS, session: !micPage,
     paused: () => t.S.paused, setPaused, muted: () => t.S.muted, mute: () => { t.S.muted = true; t.ton.stop(); } });
   t.press = (f) => { t.tap = true; try { f(); } finally { t.tap = false; } };
   // one line, as the stage's say(): starts the clips, then asks every frame whether the line is over
@@ -54,15 +56,16 @@ const settled = async (p) => { let r = 'open'; p.then((v) => { r = v; }, (e) => 
 test('the start tap wakes both players, and every line is heard without a box', async () => {
   const t = setup({ phone: iphone }); t.start();
   assert.deepEqual(t.log, [['silence', 'plays', true], ['silence', 'plays', true]]);
+  assert.deepEqual(t.born, [false, false, true, true], 'made afresh inside the tap'); t.start(); assert.equal(t.born.length, 4, 'once'); t.log.length = 0;
   for (const u of ['a.mp3', 'b.mp3']) { const line = t.say(u); await sleep(15); assert.equal(t.ton.playing[0].src, u); assert.equal(t.box, null); t.ton.playing[0].ends(); assert.equal(await line, 'heard'); }
   const two = t.say('c.mp3', 'd.mp3'); await sleep(15); assert.equal(t.ton.playing.length, 2, 'two voices at once'); t.ton.playing.forEach((p) => p.ends()); assert.equal(await two, 'heard');
 });
 
 test('the first line waits until the silent start is through', async () => {
-  let ok; const t = setup(); t.ton.players[0].play = function () { t.log.push(this.src); this.paused = false; return this.src === 'silence' ? new Promise((r) => { ok = r; }) : Promise.resolve(); };
+  const t = setup({ phone: (pl) => (pl.src === 'silence' ? 'later' : '') });
   t.start(); const line = t.say('a.mp3'); await sleep(20);
-  assert.deepEqual(t.log.filter((x) => typeof x === 'string'), ['silence'], 'the line has not replaced it');
-  ok(); await sleep(10); assert.equal(t.ton.players[0].src, 'a.mp3'); t.ton.players[0].ends(); assert.equal(await line, 'heard');
+  assert.ok(t.log.every((x) => x[0] === 'silence'), 'the line has not replaced it');
+  t.ton.players.forEach((p) => p.yes()); await sleep(10); assert.equal(t.ton.players[0].src, 'a.mp3'); t.ton.players[0].ends(); assert.equal(await line, 'heard');
 });
 
 test('a refused line stops the film with a button; the tap brings the same line back', async () => {
