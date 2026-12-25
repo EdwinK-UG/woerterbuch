@@ -1481,6 +1481,31 @@ const WERKSTATT = {
   94: { wand: ['grammatik/zauberstab/index.html?v=2', 'Wunschzauber mit Liv'], exercises: true, vrm: true,
     btn: ['wand', 'wand-sparkles', 'Zauberstab'], card: ['Wünsch dir was!', 'Liv hat einen Zauberstab. Jeder Wunsch braucht den Konjunktiv II – schwing den Stab zum richtigen Wort, mit Ton.', [['wand', 'Zauberstab schwingen', 'wand-sparkles']]] },
 };
+/* B2 films on the shared page */
+// grammatik/filme/: [chapter, title of its film]. English only so far; every chapter's film stands at the top of its page.
+for (const [n, title] of [
+  [100, 'Die Nacht vor der Eröffnung'],
+  [105, 'Auf dem Flohmarkt'],
+  [109, 'Wo oder wohin?'],
+  [110, 'Zentrale an Lena'],
+  [111, 'Onkel Ferdis Bootshaus'],
+  [112, 'Opa wird achtzig'],
+  [113, 'Fünfzig Jahre zu spät'],
+  [114, 'Lampenfieber'],
+  [116, 'Eine Fahrt mit der Bimmelbahn'],
+  [120, 'Das Radio schweigt'],
+  [122, 'Radio Dorfwelle'],
+  [123, 'Das Pokalfinale'],
+  [126, 'Wie war das damals?'],
+  [127, 'Ein Ballon auf der Dorfwiese'],
+  [128, 'Madame Adeles Kristallkugel'],
+  [130, 'Eine Woche mit der Katze'],
+  [131, 'Die Dorfdetektive'],
+  [133, 'Opa wird achtzig: lassen'],
+]) WERKSTATT[n] = { ...WERKSTATT[n], film: [`grammatik/filme/index.html?v=1718&film=${n}`, title], inline: true, audio: true, hero: true, langs: ['en'],
+  btn: ['film', 'users', title], card: [title, '', [['film', 'Animation starten', 'play']]], ...(WERKSTATT[n] ? { extra: WERKSTATT[n].btn } : {}) };   // extra: the chapter's earlier scene keeps its button
+for (const n of [127]) WERKSTATT[n].fix = true;      // the film's cues bring corrections of the lesson's text (fixLesson)
+/* end of the B2 films */
 // The grammar speaking trainer (grammatik/sprechen/, docs/speak-trainer.md): Liv talks with the learner about the
 // chapter. Only the founder and people with one of the founder's access codes see it; the Worker decides (/speak/access)
 // and checks every turn again.
@@ -1527,7 +1552,7 @@ function warmLiv() {
   setTimeout(() => (window.requestIdleCallback ? requestIdleCallback(go, { timeout: 4000 }) : go()), 2500);
 }
 const livVersion = () => (/[?&]v=([a-z0-9]{1,20})/.exec(window.DK_LIV_MODEL || '') || [])[1];
-const werkBtn = c => { const w = WERKSTATT[c.n]; if (w && w.vrm && !c.vocab) warmLiv(); return w?.btn && !c.vocab && !w.hero ? `<button class="btn sm" data-werkstatt="${c.n}" data-werk="${w.btn[0]}">${icn(w.btn[1])} ${U(w.btn[2])}</button>` : ''; };
+const werkBtn = c => { const w = WERKSTATT[c.n], b = w && (w.hero ? w.extra : w.btn); if (w && w.vrm && !c.vocab) warmLiv(); return b && !c.vocab ? `<button class="btn sm" data-werkstatt="${c.n}" data-werk="${b[0]}">${icn(b[1])} ${U(b[2])}</button>` : ''; };
 const werkCard = c => { const w = WERKSTATT[c.n]; return w?.card && !c.vocab ? `<div class="gr-cream" style="display:flex;gap:.8rem;align-items:center;flex-wrap:wrap;margin:0 0 1rem"><div style="flex:1;min-width:14rem"><b>${U(w.card[0])}</b><br><span style="color:var(--mut)">${U(w.card[1])}</span></div>${w.card[2].map(([k, t, i]) => `<button class="btn sm" data-werkstatt="${c.n}" data-werk="${k}">${i ? icn(i) + ' ' : ''}${U(t)}</button>`).join('')}</div>${w.inline ? `<div data-werk-host="${c.n}"></div>` : ''}` : ''; };
 function werkTexts(c) {
   const out = [], walk = x => { if (out.length > 4000) return; if (typeof x === 'string') out.push(x); else if (Array.isArray(x)) x.forEach(walk); else if (x && typeof x === 'object') Object.values(x).forEach(walk); };
