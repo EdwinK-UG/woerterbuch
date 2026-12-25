@@ -1484,27 +1484,10 @@ const WERKSTATT = {
 /* B2 films on the shared page */
 // grammatik/filme/: [chapter, title of its film]. English only so far; every chapter's film stands at the top of its page.
 for (const [n, title] of [
-  [100, 'Die Nacht vor der Eröffnung'],
-  [105, 'Auf dem Flohmarkt'],
-  [109, 'Wo oder wohin?'],
-  [110, 'Zentrale an Lena'],
-  [111, 'Onkel Ferdis Bootshaus'],
-  [112, 'Opa wird achtzig'],
-  [113, 'Fünfzig Jahre zu spät'],
-  [114, 'Lampenfieber'],
-  [116, 'Eine Fahrt mit der Bimmelbahn'],
-  [120, 'Das Radio schweigt'],
-  [122, 'Radio Dorfwelle'],
-  [123, 'Das Pokalfinale'],
-  [126, 'Wie war das damals?'],
-  [127, 'Ein Ballon auf der Dorfwiese'],
-  [128, 'Madame Adeles Kristallkugel'],
-  [130, 'Eine Woche mit der Katze'],
-  [131, 'Die Dorfdetektive'],
-  [133, 'Opa wird achtzig: lassen'],
-]) WERKSTATT[n] = { ...WERKSTATT[n], film: [`grammatik/filme/index.html?v=1618&film=${n}`, title], inline: true, audio: true, hero: true, langs: ['en'],
+
+]) WERKSTATT[n] = { ...WERKSTATT[n], film: [`grammatik/filme/index.html?v=1600&film=${n}`, title], inline: true, audio: true, hero: true, langs: ['en'],
   btn: ['film', 'users', title], card: [title, '', [['film', 'Animation starten', 'play']]], ...(WERKSTATT[n] ? { extra: WERKSTATT[n].btn } : {}) };   // extra: the chapter's earlier scene keeps its button
-for (const n of [127]) WERKSTATT[n].fix = true;      // the film's cues bring corrections of the lesson's text (fixLesson)
+for (const n of []) WERKSTATT[n].fix = true;      // the film's cues bring corrections of the lesson's text (fixLesson)
 /* end of the B2 films */
 // The grammar speaking trainer (grammatik/sprechen/, docs/speak-trainer.md): Liv talks with the learner about the
 // chapter. Only the founder and people with one of the founder's access codes see it; the Worker decides (/speak/access)
