@@ -37,7 +37,7 @@ export const FILME = {
   142: ['dorf', 'adler opa anton', 'Die Seilbahn macht auf', 'Zur ersten Fahrt der neuen Seilbahn kommt das halbe Dorf.'],
   143: ['wohnung', 'opa huber berger', 'Frühstück in der Pension Möwe', 'Opa Sepp und Herr Berger frühstücken in Frau Hubers Pension am Meer.'],
   144: ['theater', 'adler anton lena', 'Die Requisitenliste', 'Bald ist Premiere, aber die Bühne ist noch leer.', {"base":"k144b","art":true,"clothes":["adler","anton","lena"],"roomy":true,"minW":4.35,"z0":2.65}],
-  146: ['dorf', 'berger opa lena', 'Das Rennen am Kirchberg', 'Lena fährt ihr erstes Seifenkistenrennen.'],
+  146: ['kirchberg', 'berger opa lena adler', 'Das Rennen am Kirchberg', 'Lena fährt ihr erstes Seifenkistenrennen.', {"base":"k146b","art":true,"clothes":["berger","opa","lena","adler"],"roomy":true,"minW":4.55,"z0":2.55}],
   147: ['dorf', 'berger huber lena', 'Ein Morgen im Zoo', 'Herr Berger fotografiert im Zoo, und Frau Huber führt herum.'],
   148: ['wohnung', 'huber adler', 'Neues aus dem Friseursalon', 'Im Friseursalon wird viel erzählt.'],
   149: ['redaktion', 'berger anton lena', 'Der Kratzer', 'Anton und Lena streiten über einen Kratzer, und Herr Berger vermittelt.'],
