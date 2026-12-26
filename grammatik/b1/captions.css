@@ -1,0 +1,51 @@
+/* The captions occupy the video safe area, including in the player’s full-screen view. */
+#stage > #cap {
+  position: absolute;
+  z-index: 80;
+  inset-inline-start: 50%;
+  inset-block-end: max(11px, 4%);
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(90%, 66ch);
+  box-sizing: border-box;
+  min-height: 0;
+  margin: 0;
+  padding: .25em .56em .31em;
+  border: 0;
+  border-radius: .13em;
+  background: rgb(0 0 0 / 86%);
+  color: #fff;
+  font: 500 clamp(14px, 2vw, 20px)/1.29 system-ui, sans-serif;
+  text-align: center;
+  text-shadow: 0 1px 2px #000;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+#stage > #cap:empty, #stage > #cap[hidden] { display: none; }
+#stage > #cap .who {
+  position: absolute;
+  display: block;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+#stage > #cap .tx { display: block; }
+#stage > #cap .gl {
+  margin-top: .14em;
+  color: #fff;
+  font-size: .90em;
+  font-style: normal;
+}
+#stage > #cap .cs { color: #fff; }
+#stage > #cap .cs.de, #stage > #cap .cs.v, #stage > #cap .cs.t, #stage > #cap .cs.e {
+  color: #ffe49c;
+}
+#app:has(#panel.pr:not(.busy, .finished)) #stage > #cap { visibility: hidden; }
+
+/* Keep the question with the feedback while the learner retries the same round. */
+#panel.pr #practice { flex-direction: column; }
+#panel.pr:not(.busy, .finished) #practice:has(#verdict.no) #prompt { display: block; }

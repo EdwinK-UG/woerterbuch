@@ -1613,3 +1613,5 @@ function makeA2Studio(background,foreground){
   };
   return stage;
 }
+
+export { A2Boat, A2Parcel, A2StickFigure, A2Window };

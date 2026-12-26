@@ -1401,7 +1401,8 @@ const WATCH_LEVELS = ['A1', 'B2', 'C1'];   // levels that have the video button;
 // not in the pilot chapters: their animation is the chapter's film (the owner's choice)
 const a1Film = c => c.level === 'A1' && !c.vocab && !isRef(c.n);
 const a2Film = c => c.level === 'A2' && !c.vocab && A1B1_NO[c.n] >= 31 && A1B1_NO[c.n] <= 50;
-const englishFilm = c => a1Film(c) ? 'a1' : a2Film(c) ? 'a2' : '';
+const b1Film = c => c.level === 'B1' && !c.vocab && A1B1_NO[c.n] >= 51 && A1B1_NO[c.n] <= 85;
+const englishFilm = c => a1Film(c) ? 'a1' : a2Film(c) ? 'a2' : b1Film(c) ? 'b1' : '';
 const hasEarlierWatch = c => !c.vocab && !isRef(c.n) && WATCH_LEVELS.includes(c.level) && !!c.understand?.length && (c.level === 'A1' || !!c.film) && !WERKSTATT[c.n]?.hero;
 const hasWatch = c => !englishFilm(c) && hasEarlierWatch(c);
 const watchBtn = c => (hasWatch(c) ? `<button class="btn sm" data-watch="${c.n}">${icn('play')} ${c.film ? U('Animation ansehen') : U('Video ansehen')}</button>` : '');
@@ -1727,7 +1728,7 @@ function mountHero(c) {
     url.searchParams.set('revision', edition);
     return url.href;
   }
-  const W = filmEdition ? { film: [`grammatik/${filmEdition}/index.html?v=5&chapter=${c.n}`, c.title || 'English grammar film'], btn: ['film'], langs: ['en'] } : old;
+  const W = filmEdition ? { film: [`grammatik/${filmEdition}/index.html?v=6&chapter=${c.n}`, c.title || 'English grammar film'], btn: ['film'], langs: ['en'] } : old;
   const w = W[W.btn[0]];
   // the film starts in the learner's chosen language when it has that version (the stage's own switch still changes it)
   const f = document.createElement('iframe'); f.title = w[1]; // a chapter without the page's explanation languages (B2–C1): the film opens in the learner's chosen help language when

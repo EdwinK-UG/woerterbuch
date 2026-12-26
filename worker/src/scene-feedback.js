@@ -1,5 +1,4 @@
-import { A1_FILMS } from "../../grammatik/a1/catalog.js";
-import { A2_FILMS } from '../../grammatik/a2/catalog.js';
+import { FILMS_BY_LESSON } from './film-editions.js';
 import { feedbackPosition } from "../../grammatik/buehne/feedback-position.mjs";
 import { feedbackBody, screenshotMime } from "./feedback-screenshot.js";
 
@@ -32,7 +31,7 @@ export async function sceneFeedback(req, env, h) {
   if (!b || typeof b !== "object") return reply(400, { error: "Unknown scene." }, h);
   const animation = b.animation ?? "";
   if (animation) {
-    const lesson = /^k[1-9]\d{0,2}$/.test(b.scene) ? (A1_FILMS[b.scene.slice(1)] || A2_FILMS[b.scene.slice(1)]) : null;
+    const lesson = /^k[1-9]\d{0,2}$/.test(b.scene) ? FILMS_BY_LESSON[b.scene.slice(1)] : null;
     if (!lesson || animation !== lesson.animation || b.version !== "en-long")
       return reply(400, { error: "Unknown animation. Reopen the film and try again." }, h);
   } else if (!FEEDBACK_SCENES.includes(b.scene)) return reply(400, { error: "Unknown scene." }, h);
