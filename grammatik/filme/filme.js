@@ -29,7 +29,7 @@ export const FILME = {
   133: ['dorf', 'opa lena max', 'Opa wird achtzig: lassen', 'Opa Sepp wird achtzig, und Lena organisiert ein Gartenfest.'],
   134: ['wohnung', 'huber lena opa', 'Nach der Party', 'Frau Huber räumt mit Lena und Opa Sepp auf.'],
   136: ['dorf', 'adler anton lena', 'Der Wind auf dem Markt', 'Der Wind bringt auf dem Markt die Schilder durcheinander.'],
-  137: ['wohnung', 'opa liv max', 'Es war einmal', 'Opa Sepp erzählt Liv und Max eine Geschichte.'],
+  137: ['kinderabend', 'opa liv max', 'Es war einmal', 'Opa Sepp erzählt Liv und Max eine Geschichte.', {"base":"k137b","art":true,"clothes":["opa","liv","max"],"roomy":true,"minW":4.43,"z0":2.56}],
   138: ['redaktion', 'berger lena adler', 'Im Fundbüro', 'Herr Berger sortiert im Fundbüro, was andere vergessen haben.'],
   139: ['redaktion', 'huber anton lena', 'Sprechstunde', 'Lena hat ihren ersten Tag in Frau Hubers Tierarztpraxis.'],
   140: ['bahnhof', 'berger opa lena', 'Der Hochzeitszug', 'Opa Sepp und Lena fahren mit dem Zug zu einer Hochzeit.'],
