@@ -9,7 +9,12 @@ test('every film on the shared page has a chapter that opens it, under the same 
   const films = await table(), named = Object.fromEntries([...block.matchAll(/^ {2}\[(\d+), '((?:[^'\\]|\\.)*)'\],$/gm)].map((m) => [m[1], m[2].replace(/\\'/g, "'")]));
   assert.deepEqual(named, Object.fromEntries(Object.entries(films).map(([n, f]) => [n, f[2]])));
   const sets = [...src('grammatik/buehne/szene.js').split('const SETS = {')[1].split('};')[0].matchAll(/(\w+):/g)].map((m) => m[1]), cast = [...src('grammatik/buehne/stage.js').split('export const CAST')[1].split('};')[0].matchAll(/^ {2}([a-z]+):/gm)].map((m) => m[1]);
-  for (const [n, [set, who, title, story]] of Object.entries(films)) { assert.ok(sets.includes(set), n + ': set ' + set); for (const w of who.split(' ')) assert.ok(cast.includes(w), n + ': ' + w); assert.ok(title && /[.?!]$/.test(story), n); }
+  for (const [n, [set, who, title, story, more = {}]] of Object.entries(films)) {
+    const dir = path.join(ROOT, 'assets/film', more.base || 'none'), art = more.art ? JSON.parse(fs.readFileSync(path.join(dir, 'art.json'), 'utf8')) : {}, places = [...sets, ...Object.keys(art.sets || {})];
+    if (more.base) assert.match(more.base, new RegExp('^k' + n + '[a-z]$'), n + ': base');
+    for (const s of [set, ...(more.sets || [])]) assert.ok(places.includes(s), n + ': set ' + s);
+    for (const e of [...Object.values(art.pictures || {}), ...Object.values(art.things || {}), ...Object.values(art.sets || {}).flatMap((s) => Object.values(s.items))]) if (e.file) assert.ok(fs.existsSync(path.join(dir, e.file)), n + ': ' + e.file);
+    for (const c of more.clothes || []) assert.ok(fs.existsSync(path.join(dir, c + '.riv')), n + ': ' + c + '.riv'); for (const w of who.split(' ')) assert.ok(cast.includes(w), n + ': ' + w); assert.ok(title && /[.?!]$/.test(story), n); }
 });
 test('a chapter that had a scene before its film keeps the button to it', () => {
   const W = new Function("const WERKSTATT = { 94: { wand: ['w', 'x'], exercises: true, vrm: true, btn: ['wand', 'wand-sparkles', 'Zauberstab'], card: ['a', 'b', []] } };" + block + 'return WERKSTATT;')();
