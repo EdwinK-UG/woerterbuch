@@ -465,3 +465,9 @@ The learner feedback form attaches the current animation ID, language version an
 Chapters 31–50 use the same player through `grammatik/a2/`. The catalog maps app chapter numbers to lesson IDs and film revisions. Chapter 31 uses the laundry set. The remaining chapters use the A2 studio, which draws the scene's location, supports and call windows from the private scene data. Every film has ten Play along rounds.
 
 The Worker serves the `a2-kN-en-long` cues from the private `kN/a2-manifest.json` object at `GET /film-audio?chapter=N&edition=a2`. The manifest carries the script, subtitle strings, board and practice data, and voice timing. The existing lesson audio continues to use `kN/manifest.json`.
+
+### B1 English films
+
+Chapters 51–85 use the same player through `grammatik/b1/`. The catalog maps app chapters to internal lesson IDs. Chapter 51 uses the newspaper press, and the other chapters use their own sets in the shared B1 studio. All 35 films have ten Play along rounds. A film page can place its caption element inside the stage to use the in-video caption layout.
+
+The Worker serves the `b1-kN-en-long` cues from the private `kN/b1-manifest.json` object at `GET /film-audio?chapter=N&edition=b1`. The private manifest contains the scene, subtitle strings, boards, voices, timing and practice.

@@ -22,6 +22,7 @@ function noise(dur, vol = 0.3, freq = 1200, at = 0) {
   s.connect(f); f.connect(g); g.connect(out); s.start(t);
 }
 export const play = {
+  "press-stamp"() { noise(.10,.17,655); tone(163,95,.13,"triangle",.10); },
   "phone-ring"() { tone(645,645,.126,"sine",.20); tone(806,806,.11,"sine",.17,.17); },
   dryer() { noise(.57,.27,290); noise(.23,.14,680,.18); },
   "dryer-short"() { noise(.25,.16,410); },

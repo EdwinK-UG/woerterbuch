@@ -1,4 +1,4 @@
 /* k87 · Sturm am Bahnhof: the station, its word trains and connectors. */
-import { playScene } from '../buehne/szene.js?v=19';
+import { playScene } from '../buehne/szene.js?v=20';
 
 playScene({ base: 'k87', set: 'bahnhof', cast: ['adler', 'berger'], cases: false, feedback: 'k87', langs: ['de', 'en'], hook: '__konnektoren' });

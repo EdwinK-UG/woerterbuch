@@ -533,7 +533,10 @@ export function createStage({ set, priv, tag, keys, onCast = () => {}, z0 = 2.75
   // lines: given directly (the speaking trainer makes Liv's lines as it goes) instead of loaded from the private file
   function start({ scenes, practise, end, langs, feedback, lines: given }) {
     const copy = document.createElement('div'); copy.className = 'play-copy';
-    $('panel').prepend(copy); copy.append($('cap'), $('practice'));
+    $('panel').prepend(copy);
+    const cap = $('cap');
+    if (cap.parentElement !== $('stage')) copy.append(cap);
+    copy.append($('practice'));
     const round = document.createElement('div'); round.id = 'round'; round.setAttribute('role', 'progressbar'); round.setAttribute('aria-label', T('play')); round.setAttribute('aria-valuemin', '0');
     $('panel').prepend(round);
     const soundIcon = () => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4Z"/>' + (S.muted ? '<path d="m16 9 5 6m0-6-5 6"/>' : '<path d="M15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/>') + '</svg>';

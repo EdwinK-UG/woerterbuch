@@ -10,16 +10,19 @@ const STEPS = new Set(['say', 'line', 'bubble', 'place', 'walk', 'run', 'turn', 
   'card', 'wheel', 'lamps', 'lamp', 'ring', 'ringsOff', 'hop', 'mood', 'hold', 'birds', 'pack', 'chase', 'cues',
   'prop', 'move', 'morph', 'tape', 'dim', 'ghost', 'pop', 'ride', 'rain', 'tint', 'sit', 'sure', 'amb', 'hands', 'clip']);
 const EDITION_TOP = new Set(['world', 'artText', 'appChapter', 'animationId']);
-const A2_TOP = new Set(['lesson_id', 'topic', 'look', 'minW', 'direction']);
-const staged = d => ['a1', 'a2studio', 'laundry'].includes(d.set);
+const STAGED_TOP = new Set(['lesson_id', 'topic', 'look', 'minW', 'direction']);
+const CUSTOM_SETS = ['a2studio', 'laundry', 'b1press', 'b1series'];
+const staged = d => d.set === 'a1' || CUSTOM_SETS.includes(d.set);
 const TOP = new Set(['format', 'set', 'sets', 'cast', 'animals', 'cases', 'setStart', 'filmStart', 'camStart', 'acts', 'practiceStage', 'practice',
   'lines', 'strips', 'boards', 'cards', 'signs', 'wheels', 'lamps', 'names', 'why', 'parts', 'start', 'chapter', 'level', 'title', 'lang', 'glosses', 'timing', /* k415 */ 'sounds', 'clips', 'things', 'filmSet', /* the B2 films' small drawings */ 'visualCues', 'visualTexts']);
 const DRAWINGS = new Set([...fs.readFileSync(path.join(ROOT, 'grammatik/buehne/detailbilder.js'), 'utf8').matchAll(/^ {4}case '([a-z]+)':/gm)].map((m) => m[1]));
 const PARTS = { /* k87 */ bahnhof: new Set(['door', 'storm', 'morning', 'taxi', 'train']), werkstatt: new Set(['win', 'sign', 'signPic', 'signGlow', 'sweep']), dorf: new Set(['lambHop']), see: new Set(['sun', 'clock', 'door', 'bridge']), wohnung: new Set(['win', 'wet', 'eve', 'done', 'door']), redaktion: new Set(['clock', 'page', 'press', 'door']) };
 PARTS.laundry = new Set(['call', 'developPrint', 'finale', 'focus', 'holdOpa', 'mode', 'motion', 'phase', 'printMask', 'prints', 'pulse', 'retry', 'reveal', 'round', 'shirt', 'windowOpen']);
 PARTS.a2studio = new Set(['act', 'callStatus', 'calls', 'developPrint', 'finale', 'focus', 'mode', 'motion', 'printMask', 'prints', 'progress', 'pulse', 'retry', 'reveal', 'round', 'shot']);
+PARTS.b1press = new Set(['act', 'developPrint', 'finale', 'focus', 'mode', 'motion', 'printMask', 'prints', 'progress', 'pulse', 'retry', 'reveal', 'round', 'shot']);
+PARTS.b1series = new Set([...PARTS.b1press, 'remote', 'ringing']);
 const FACES = new Set(['happy', 'smile', 'laugh', 'surprised', 'sad']), GESTURES = new Set(['wave', 'point', 'cheer', 'think', 'pull', 'clap']);
-const SFX = new Set(['phone-ring', 'dryer', 'dryer-short', 'blower', 'knock', 'thud', 'purr', 'tin', 'drum', 'rain', 'whistle', 'switch', 'applause', 'bell', 'bounce', 'buzz', 'clack', 'howl', 'jingle', 'paper', 'patter', 'pencil', 'postdrop', 'rewind', 'roar', 'shutter', 'squeak', 'stamp', 'swoosh', 'click', 'roll', 'slip', 'pop', 'right', 'wrong', 'bark', 'tick', 'plopp', 'splash', 'creak']), CASES = new Set(['n', 'a', 'd', 'g']);
+const SFX = new Set(['press-stamp', 'phone-ring', 'dryer', 'dryer-short', 'blower', 'knock', 'thud', 'purr', 'tin', 'drum', 'rain', 'whistle', 'switch', 'applause', 'bell', 'bounce', 'buzz', 'clack', 'howl', 'jingle', 'paper', 'patter', 'pencil', 'postdrop', 'rewind', 'roar', 'shutter', 'squeak', 'stamp', 'swoosh', 'click', 'roll', 'slip', 'pop', 'right', 'wrong', 'bark', 'tick', 'plopp', 'splash', 'creak']), CASES = new Set(['n', 'a', 'd', 'g']);
 const src = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 const BILDER = new Set([...src('grammatik/buehne/bilder.js').split('export const ICONS')[0].split('export const BILDER')[1].matchAll(/^ {2}([a-zA-Z]+)\(c/gm)].map((m) => m[1]));
 const ICONS = new Set([...src('grammatik/buehne/bilder.js').split('export const ICONS')[1].matchAll(/^ {2}([a-zA-Z]+)\(c/gm)].map((m) => m[1]));
@@ -32,7 +35,7 @@ const amount = (v) => typeof v === 'number' || (v && typeof v === 'object' && ty
 const CAST = new Set([...src('grammatik/buehne/stage.js').split('export const CAST')[1].split('};')[0].matchAll(/^ {2}([a-z]+):/gm)].map((m) => m[1]));
 
 // since k401: a film may bring pictures, things and places of its own, as images only (assets/film/<base>/art.json)
-const DRAWN_SETS = Object.keys(PARTS).filter(set => !['a2studio', 'laundry'].includes(set)), FILM_ART = path.join(ROOT, 'assets', 'film');
+const DRAWN_SETS = Object.keys(PARTS).filter(set => !CUSTOM_SETS.includes(set)), FILM_ART = path.join(ROOT, 'assets', 'film');
 for (const base of fs.existsSync(FILM_ART) ? fs.readdirSync(FILM_ART) : []) {
   if (!fs.existsSync(path.join(FILM_ART, base, 'art.json'))) continue;   // only an opening film's poster (k415)
   const art = JSON.parse(fs.readFileSync(path.join(FILM_ART, base, 'art.json'), 'utf8'));
@@ -126,7 +129,7 @@ test('every scene file is format v1, in the closed vocabulary, and names only th
   for (const s of scenes()) {
     const d = read(s), problems = [];
     assert.equal(d.format, 1, s + ': format 1 (run tools/scene-compile.mjs)');
-    for (const k of Object.keys(d)) assert.ok(TOP.has(k) || staged(d) && EDITION_TOP.has(k) || d.level === 'A2' && staged(d) && A2_TOP.has(k), `${s}: unknown top-level key ${k}`);
+    for (const k of Object.keys(d)) assert.ok(TOP.has(k) || staged(d) && EDITION_TOP.has(k) || ['A2', 'B1'].includes(d.level) && staged(d) && STAGED_TOP.has(k), `${s}: unknown top-level key ${k}`);
     assert.ok(PARTS[d.set], s + ': unknown set ' + d.set);
     if (d.filmSet) assert.ok((d.sets || []).includes(d.filmSet), `${s}: filmSet ${d.filmSet} is not in sets`);
     for (const f of Object.values(d.sounds || {})) assert.ok(/^snd\/[a-z]+\.mp3$/.test(f) && fs.existsSync(path.join(FILM_ART, s.split('-')[0], f)), `${s}: no sound file ${f}`);
