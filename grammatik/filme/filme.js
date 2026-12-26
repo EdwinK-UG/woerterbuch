@@ -1,6 +1,7 @@
 /* The B2 films that need nothing but the shared stage, one line each: chapter: [set, cast, title, what it is about].
    Their scenes, boards, words and recordings come with the chapter's private cues (k<n>-en-long); the pictures are the
-   stage's own. A film that gets places or things of its own moves to a page of its own, as grammatik/tandem/ has. */
+   stage's own. A film with places, things or hands of its own names its options in a fifth entry: base is its version (k94b), whose
+   pictures are in assets/film/<base>/ and whose cues are <base>-en-long. */
 export const FILME = {
   94: ['dorf', 'adler opa anton', 'Der würde-Bus', 'Im Dorf wird geträumt, gebeten und geplant.'],
   95: ['wohnung', 'berger huber', 'Was alles hätte sein können', 'Herr Berger und Frau Huber denken an ein Dorffest, bei dem vieles anders gelaufen wäre.'],
@@ -35,7 +36,7 @@ export const FILME = {
   141: ['see', 'berger lena huber', 'Der erste Abend auf dem Campingplatz', 'Herr Berger zeltet zum ersten Mal, und ihm fehlt so einiges.'],
   142: ['dorf', 'adler opa anton', 'Die Seilbahn macht auf', 'Zur ersten Fahrt der neuen Seilbahn kommt das halbe Dorf.'],
   143: ['wohnung', 'opa huber berger', 'Frühstück in der Pension Möwe', 'Opa Sepp und Herr Berger frühstücken in Frau Hubers Pension am Meer.'],
-  144: ['redaktion', 'adler anton lena', 'Die Requisitenliste', 'Bald ist Premiere, aber die Bühne ist noch leer.'],
+  144: ['theater', 'adler anton lena', 'Die Requisitenliste', 'Bald ist Premiere, aber die Bühne ist noch leer.', {"base":"k144b","art":true,"clothes":["adler","anton","lena"],"roomy":true,"minW":4.35,"z0":2.65}],
   146: ['dorf', 'berger opa lena', 'Das Rennen am Kirchberg', 'Lena fährt ihr erstes Seifenkistenrennen.'],
   147: ['dorf', 'berger huber lena', 'Ein Morgen im Zoo', 'Herr Berger fotografiert im Zoo, und Frau Huber führt herum.'],
   148: ['wohnung', 'huber adler', 'Neues aus dem Friseursalon', 'Im Friseursalon wird viel erzählt.'],
