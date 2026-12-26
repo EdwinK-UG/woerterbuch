@@ -1542,7 +1542,7 @@ for (const [n, title] of [
   [167, 'Elternabend in der 7b'],
   [169, 'Die Insel mit dem Leuchtturm'],
   [170, 'Im Synchronstudio'],
-]) WERKSTATT[n] = { ...WERKSTATT[n], film: [`grammatik/filme/index.html?v=1859&film=${n}`, title], inline: true, audio: true, hero: true, langs: ['en'],
+]) WERKSTATT[n] = { ...WERKSTATT[n], film: [`grammatik/filme/index.html?v=1860&film=${n}`, title], inline: true, audio: true, hero: true, langs: ['en'],
   btn: ['film', 'users', title], card: [title, '', [['film', 'Animation starten', 'play']]], ...(WERKSTATT[n] ? { extra: WERKSTATT[n].btn } : {}) };   // extra: the chapter's earlier scene keeps its button
 for (const n of [127, 156, 166, 167]) WERKSTATT[n].fix = true;      // the film's cues bring corrections of the lesson's text (fixLesson)
 /* end of the B2 films */

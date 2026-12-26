@@ -38,7 +38,7 @@ export const FILME = {
   143: ['wohnung', 'opa huber berger', 'Frühstück in der Pension Möwe', 'Opa Sepp und Herr Berger frühstücken in Frau Hubers Pension am Meer.'],
   144: ['theater', 'adler anton lena', 'Die Requisitenliste', 'Bald ist Premiere, aber die Bühne ist noch leer.', {"base":"k144b","art":true,"clothes":["adler","anton","lena"],"roomy":true,"minW":4.35,"z0":2.65}],
   146: ['kirchberg', 'berger opa lena adler', 'Das Rennen am Kirchberg', 'Lena fährt ihr erstes Seifenkistenrennen.', {"base":"k146b","art":true,"clothes":["berger","opa","lena","adler"],"roomy":true,"minW":4.55,"z0":2.55}],
-  147: ['dorf', 'berger huber lena', 'Ein Morgen im Zoo', 'Herr Berger fotografiert im Zoo, und Frau Huber führt herum.'],
+  147: ['tierpark', 'berger huber lena', 'Ein Morgen im Zoo', 'Herr Berger fotografiert im Zoo, und Frau Huber führt herum.', {"base":"k147b","art":true,"clothes":["berger","huber","lena"],"roomy":true,"minW":4.61,"z0":2.55}],
   148: ['wohnung', 'huber adler', 'Neues aus dem Friseursalon', 'Im Friseursalon wird viel erzählt.'],
   149: ['redaktion', 'berger anton lena', 'Der Kratzer', 'Anton und Lena streiten über einen Kratzer, und Herr Berger vermittelt.'],
   152: ['dorf', 'berger adler', 'Gegenwind', 'Frau Adler fährt bei Regen und Gegenwind mit dem Rad zur Schule.'],
