@@ -8,16 +8,16 @@
    `set` and `cast` repeat the file's own `set` and `cast` so the web page can start loading the set and the figures
    before the private file arrives (tests/scene-format.test.cjs checks that they match). `langs`: the versions the scene
    has (default all four; the B2–C1 films have 'de' and 'en'), for the language switch and the feedback form. */
-import { createStage, $, rich, LANG, LANGS, T } from './stage.js?v=18';
-import { createDirector } from './regie.js?v=17';
+import { createStage, $, rich, LANG, LANGS, T } from './stage.js?v=19';
+import { createDirector } from './regie.js?v=18';
 import { createStrip, wheel as makeWheel } from './satzband.js?v=16';
 import { createPractice } from './practice.js?v=16';
 import { createBlase } from './blase.js?v=16';
 import { createTafel } from './tafel.js?v=16';
 import { createLicht } from './licht.js?v=16';
 import { createFx } from './tiere.js?v=8';
-import { sfx, play, unlockSfx } from './sfx.js?v=14';
-import { createKlang } from './klang.js?v=15';
+import { sfx, play, unlockSfx } from './sfx.js?v=15';
+import { createKlang } from './klang.js?v=16';
 import { createHaende } from './haende.js?v=16';
 import { createFilmclip } from './filmclip.js?v=16';
 import { createDetails } from './details.js?v=16';
@@ -45,6 +45,8 @@ function multiSet(make, first, roomy = false) {
     setCam(x, z, ty) { cur.setCam(x, z, ty); },
     draw(t, dt) { return cur.draw(t, dt); },
     foot(x, d) { return cur.foot(x, d); },
+    actorLayout(actor) { return cur.actorLayout?.(actor); },
+    showActor(actor) { return cur.showActor?.(actor); },
     toWorld(sx) { return cur.toWorld(sx); },
     use(name) {
       const s = make(name); if (!all.has(s)) { all.add(s); if (dims) s.size(...dims); }

@@ -1400,8 +1400,10 @@ async function loadChapter(n) {
 const WATCH_LEVELS = ['A1', 'B2', 'C1'];   // levels that have the video button; widen when more lessons are checked
 // not in the pilot chapters: their animation is the chapter's film (the owner's choice)
 const a1Film = c => c.level === 'A1' && !c.vocab && !isRef(c.n);
+const a2Film = c => c.level === 'A2' && !c.vocab && A1B1_NO[c.n] >= 31 && A1B1_NO[c.n] <= 50;
+const englishFilm = c => a1Film(c) ? 'a1' : a2Film(c) ? 'a2' : '';
 const hasEarlierWatch = c => !c.vocab && !isRef(c.n) && WATCH_LEVELS.includes(c.level) && !!c.understand?.length && (c.level === 'A1' || !!c.film) && !WERKSTATT[c.n]?.hero;
-const hasWatch = c => !a1Film(c) && hasEarlierWatch(c);
+const hasWatch = c => !englishFilm(c) && hasEarlierWatch(c);
 const watchBtn = c => (hasWatch(c) ? `<button class="btn sm" data-watch="${c.n}">${icn('play')} ${c.film ? U('Animation ansehen') : U('Video ansehen')}</button>` : '');
 /* Kapitel 57: the saw workshop, with Liv in 2D (grammatik/liv/werkstatt/) and in 3D (grammatik/werkstatt/). Neither holds
    lesson text: when a workshop is ready it asks this page, which loaded the chapter with the learner's enrolment, for the
@@ -1606,7 +1608,7 @@ function openInline(n, w) {
 }
 // A scene marked hero is the chapter's main picture: it loads at the top of the page, under a slim title, and fills
 // the rest of the screen (no scrolling needed to see it whole on a phone). The rest of the chapter follows below.
-const heroOf = c => a1Film(c) || !!(WERKSTATT[c.n]?.hero && !c.vocab);
+const heroOf = c => !!englishFilm(c) || !!(WERKSTATT[c.n]?.hero && !c.vocab);
 function topBar() {         // measure the complete sticky header, even when its navigation wraps
   const header = document.querySelector('header'); if (!header) return 0;
   const position = getComputedStyle(header).position, r = header.getBoundingClientRect();
@@ -1711,21 +1713,21 @@ function mountHero(c) {
   heroCleanup?.(); heroCleanup = null;
   const openingOff = mountOpening(c);
   const host = document.querySelector(`[data-werk-hero="${c.n}"]`); if (!host) { heroCleanup = openingOff; return; }
-  const a1 = a1Film(c), old = WERKSTATT[c.n];
+  const filmEdition = englishFilm(c), old = WERKSTATT[c.n];
   const jumpQuery = /^#\/g\/\d+\/film\?([^/#]+)$/.exec(location.hash)?.[1];
   const destination = jumpQuery ? new URLSearchParams(jumpQuery) : null;
   const edition = destination?.get('edition') || '';
   const requestedLanguage = destination?.get('lang') || '';
-  const archivedJump = Boolean(a1 && edition === 'archive' && old?.hero);
-  const unavailable = destination && (edition === 'archive' ? a1 && !archivedJump :
-    !a1 || !new RegExp('^a1-k'+c.n+'-en-[a-f0-9]{20}$').test(edition));
+  const archivedJump = Boolean(filmEdition && edition === 'archive' && old?.hero);
+  const unavailable = destination && (edition === 'archive' ? filmEdition && !archivedJump :
+    !filmEdition || !new RegExp('^'+filmEdition+'-k'+c.n+'-en-[a-f0-9]{20}$').test(edition));
   function jumpSource(source) {
     const url = new URL(source, location.href);
     url.searchParams.set('seek', destination.get('seek') || '');
     url.searchParams.set('revision', edition);
     return url.href;
   }
-  const W = a1 ? { a1: [`grammatik/a1/index.html?v=4&chapter=${c.n}`, c.title || 'A1 grammar film'], btn: ['a1'], langs: ['en'] } : old;
+  const W = filmEdition ? { film: [`grammatik/${filmEdition}/index.html?v=5&chapter=${c.n}`, c.title || 'English grammar film'], btn: ['film'], langs: ['en'] } : old;
   const w = W[W.btn[0]];
   // the film starts in the learner's chosen language when it has that version (the stage's own switch still changes it)
   const f = document.createElement('iframe'); f.title = w[1]; // a chapter without the page's explanation languages (B2–C1): the film opens in the learner's chosen help language when
@@ -1734,8 +1736,7 @@ function mountHero(c) {
   const defaultLang = !W.langs || W.langs.includes(want) ? want : W.langs.includes('de') ? 'de' : W.langs[0];
   const lang = destination && !unavailable && !archivedJump && ['de','en','sw','fr'].includes(requestedLanguage)
     ? requestedLanguage : defaultLang;
-  const a1Source = w[0] + '&hero=1&lang=en';
-  f.src = a1 ? a1Source : w[0] + '&hero=1' + (lang !== 'de' ? '&lang=' + lang : '') + (pick ? '&pick=1' : '');
+  f.src = filmEdition ? w[0] + '&hero=1&lang=en' : w[0] + '&hero=1' + (lang !== 'de' ? '&lang=' + lang : '') + (pick ? '&pick=1' : '');
   if (destination && !unavailable && !archivedJump) f.src = jumpSource(f.src);
   if (unavailable) {
     const notice = document.createElement('p');
@@ -1744,7 +1745,7 @@ function mountHero(c) {
     notice.textContent = en() ? 'This feedback link points to a film version that is no longer available.' : 'Die Filmversion dieses Feedback-Links ist nicht mehr verfügbar.';
     host.append(notice);
   }
-  if (a1) f.dataset.filmEdition = 'a1';
+  if (filmEdition) f.dataset.filmEdition = filmEdition;
   f.allow = 'autoplay; fullscreen'; f.dataset.hero = '1'; f.className = 'gr-sceneframe';
   // Respect the actual visible room, including short screens and the mobile keyboard.
   let resizeFrame = 0;
@@ -1757,7 +1758,7 @@ function mountHero(c) {
   host.append(f); size(); queueSize();
   const off = sceneFrameMessages(c.n, f), observer = new ResizeObserver(queueSize);
   let closeArchive = () => {};
-  if (a1 && (old?.btn || hasEarlierWatch(c))) {
+  if (filmEdition && (old?.btn || hasEarlierWatch(c))) {
     const archive = document.createElement('details');
     archive.className = 'gr-cream gr-film-archive';
     const button = document.createElement('summary');
@@ -1837,7 +1838,7 @@ function filmAudio(n, edition=''){
 // a slow answer must not hold up the film: after 4 seconds it starts without the recording
 const filmWithAudio=n=>Promise.all([window.loadFilm(),Promise.race([filmAudio(n),new Promise(r=>setTimeout(()=>r(null),4000))])]).then(([,audio])=>audio);
 async function openWatch(n, archived=false) {
-  const c = CH[n]; if (!c || !(archived ? a1Film(c) && hasEarlierWatch(c) : hasWatch(c))) return;
+  const c = CH[n]; if (!c || !(archived ? englishFilm(c) && hasEarlierWatch(c) : hasWatch(c))) return;
   if(c.film){
     try { const audio=await filmWithAudio(n); if(cur!==c)return; window.GRAM_FILM.open(c.film,{...filmTheme(),...filmVisual(c),audio,onExercises:()=>{window.GRAM_FILM.close();jump('grs-u');}}); }
     catch(e){ if(typeof toast==='function')toast('Die Animation konnte nicht geladen werden.'); }

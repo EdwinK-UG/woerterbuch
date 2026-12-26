@@ -459,3 +459,9 @@ The page names two switches next to the set and the cast (`playScene({ …, room
 The A1 chapter order and release identifiers live in `grammatik/a1/catalog.js`. The lesson embeds the shared player in `grammatik/a1/`. The film's scene, boards, subtitle strings and sound use the `a1-kN-en-long` cue tag. They are read from the private `kN/a1-manifest.json` object via `GET /film-audio?chapter=N&edition=a1`. Archived films use their original manifest and are available from **Archived films** on the lesson page.
 
 The learner feedback form attaches the current animation ID, language version and any available act and line. The Worker checks the submitted animation against the release catalog. The owner dashboard groups responses by animation ID and offers Markdown downloads for one film or all films. Earlier feedback stays grouped by lesson and language version.
+
+### A2 English films
+
+Chapters 31–50 use the same player through `grammatik/a2/`. The catalog maps app chapter numbers to lesson IDs and film revisions. Chapter 31 uses the laundry set. The remaining chapters use the A2 studio, which draws the scene's location, supports and call windows from the private scene data. Every film has ten Play along rounds.
+
+The Worker serves the `a2-kN-en-long` cues from the private `kN/a2-manifest.json` object at `GET /film-audio?chapter=N&edition=a2`. The manifest carries the script, subtitle strings, board and practice data, and voice timing. The existing lesson audio continues to use `kN/manifest.json`.

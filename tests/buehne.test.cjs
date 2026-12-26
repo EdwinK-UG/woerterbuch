@@ -35,7 +35,7 @@ test('every scene line names a known speaker and every practice item can be grad
         if (p.slots) { assert.ok(p.slots < p.tiles.length, at + ': spare tiles'); const left = [...tw]; for (const x of sw) { const i = left.indexOf(x); assert.ok(i >= 0, at + ': word ' + x + ' has a tile'); left.splice(i, 1); } }
         else assert.deepEqual(tw, sw, at + ': tiles = sentence');
         if (p.q !== 'yn') assert.equal(plain(p.ok[0]).split(' ').length > 2, true);
-      } else if (p.kind === 'choice') { assert.ok(p.q.includes('___') || d.set === 'a1' && p.q.trim(), at + ': a gap or full-answer prompt'); assert.ok(p.right >= 0 && p.right < p.options.length, at + ': the right option exists'); }
+      } else if (p.kind === 'choice') { assert.ok(p.q.includes('___') || ['a1', 'a2studio', 'laundry'].includes(d.set) && p.q.trim(), at + ': a gap or full-answer prompt'); assert.ok(p.right >= 0 && p.right < p.options.length, at + ': the right option exists'); }
       else if (p.kind === 'regie') { assert.equal(p.want.length, 2, at + ': who chases whom'); assert.ok(p.slots < p.tiles.length, at + ': spare tiles'); assert.ok(p.tiles.every((x) => x.v || (x.who && /^[nad?]$/.test(x.c))), at + ': every tile is the verb or a noun with its case'); assert.ok(p.tiles.some((x) => x.v), at + ': a verb'); }
       else if (p.kind === 'type') { assert.ok(p.ok.length && (!p.ask || d.lines[p.ask]), at + ': answers and its spoken question'); }
       else assert.fail(at + ': unknown kind ' + p.kind);

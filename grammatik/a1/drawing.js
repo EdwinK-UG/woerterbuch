@@ -10,7 +10,7 @@ export function a1Stage(film, background, foreground) {
   return createA1Studio30(background,foreground);
 }
 // Drawing primitives use stage metres. The foot of each prop sits at its local origin.
-function a1Art(c) {
+export function a1Art(c) {
   const cream='#fff3d4', ink='#394451', brass='#d1a35b', chalk='#365345';
   const {sin,cos,PI}=Math;
   function box(x,y,w,h,color,rad=0) {

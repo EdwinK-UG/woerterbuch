@@ -9,7 +9,7 @@
    Like every lesson scene, nothing here holds lesson text: the chapter's lines come from its private lines file
    (?local, from the git-ignored .local/scenes/<chapter>/) or, embedded, from the lesson page. */
 
-import { createFiguren, makeRive } from './figuren.js?v=14';
+import { createFiguren, makeRive } from './figuren.js?v=19';
 import { createTon } from './ton.js?v=2';
 import { feedbackPosition, readFeedbackPosition } from './feedback-position.mjs';
 
@@ -244,11 +244,19 @@ export function createStage({ set, priv, tag, keys, onCast = () => {}, z0 = 2.75
     list.forEach((a, i) => {
       a.drawSprite?.();
       if (a.r && !a.clean && now - a.checked > 150) { a.checked = now; a.clean = isClean(a); }
-      const vis = a.show && a.r && a.clean; a.cv.classList.toggle('on', vis); if (!a.r) return;
-      const f = set.foot(a.x, a.d), h = a.C.m * set.V.cam.z * f.k, w = h * 0.75;
+      const vis = a.show && a.r && a.clean && (set.showActor?.(a) ?? true);
+      a.cv.classList.toggle('on', vis);
+      if (!a.r) return;
+      if (a.key === 'opa' && set.V.holdOpa !== undefined) setB(a, 'holding', Boolean(set.V.holdOpa));
+      const f = set.foot(a.x, a.d), scale = set.V.cam.z * f.k, height = a.C.m * scale;
+      const { x, y, w, h, clip } = set.actorLayout?.(a) ?? {
+        x: f.x - height * .375, y: f.y - ((a.y || 0) + (a.bob || 0)) * scale - height * a.C.g / 2048,
+        w: height * .75, h: height,
+      };
       a.cv.style.width = w + 'px'; a.cv.style.height = h + 'px';
-      // Rive stops drawing a canvas outside the window: until its logo screen is over, a figure waits inside the picture
-      const sx = a.clean ? f.x - w / 2 : 0, sy = a.clean ? f.y - ((a.y || 0) + (a.bob || 0)) * set.V.cam.z * f.k - h * a.C.g / 2048 : 0;      // y: raised, on a saddle (since k176)
+      // Keep the canvas on screen until Rive's start screen clears.
+      const sx = a.clean ? x : 0, sy = a.clean ? y : 0;
+      a.cv.style.clipPath = a.clean && clip ? clip : '';
       a.cv.style.transform = `translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px)`; a.cv.style.zIndex = 10 + i;
       if (Math.abs(h - a.cssH) > a.cssH * 0.08 + 1) { a.cssH = h; a.r.resizeDrawingSurfaceToCanvas(Math.min(dpr, 2048 / h)); }
     });
@@ -256,11 +264,14 @@ export function createStage({ set, priv, tag, keys, onCast = () => {}, z0 = 2.75
   // what is on screen that explanations should not cover: every shown figure (and whatever chapters add, e.g. animals)
   const occupiers = [];
   function occupied() {
-    const out = Object.values(A).filter((a) => a.show && a.clean).map((a) => ({ ...bodyRect(a), who: a.key }));
+    const out = Object.values(A).filter((a) => a.show && a.clean && (set.showActor?.(a) ?? true)).map((a) => ({ ...bodyRect(a), who: a.key }));
     for (const f of occupiers) out.push(...f());
     return out;
   }
-  function bodyRect(a) { const f = set.foot(a.x, a.d), h = a.C.m * set.V.cam.z * f.k * 0.86, hs = S.roomy && a.sit ? h * 0.78 : h; return { x: f.x - h * 0.2, y: f.y - hs - (a.y || 0) * set.V.cam.z * f.k, w: h * 0.4, h: hs }; }
+  function bodyRect(a) {
+    const body = set.actorLayout?.(a)?.body;
+    if (body) return body;
+    const f = set.foot(a.x, a.d), h = a.C.m * set.V.cam.z * f.k * 0.86, hs = S.roomy && a.sit ? h * 0.78 : h; return { x: f.x - h * 0.2, y: f.y - hs - (a.y || 0) * set.V.cam.z * f.k, w: h * 0.4, h: hs }; }
 
   /* ---------- camera ---------- */
   function fitStage() {

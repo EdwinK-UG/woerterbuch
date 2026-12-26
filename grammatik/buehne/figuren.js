@@ -72,6 +72,7 @@ export function createFiguren({ box, text, engine = loadEngine, pauses = PAUSES,
       making = making || make(core.value, buffer).catch((e) => { making = null; throw e; });
       return making;
     }, draw, opt);
+    job.usesRive = true;
     figs.set(key, job);
     if (!started) { started = true; core.run(); }
     core.ready.then(() => job.run());
@@ -100,7 +101,9 @@ export function createFiguren({ box, text, engine = loadEngine, pauses = PAUSES,
   addEventListener('online', again);             // the connection is back: no tap needed
 
   async function wait(keys, check = () => {}) {
-    const jobs = [core, ...keys.map((k) => figs.get(k))].filter(Boolean), all = Promise.all(jobs.map((j) => j.ready));
+    const jobs = keys.map((key) => figs.get(key)).filter(Boolean);
+    if (jobs.some((job) => job.usesRive)) jobs.unshift(core);
+    const all = Promise.all(jobs.map((job) => job.ready));
     waiting.add(jobs);
     for (const j of jobs) if (j.stuck) j.run();  // it failed earlier, unnoticed: try again now that it is needed
     draw();
