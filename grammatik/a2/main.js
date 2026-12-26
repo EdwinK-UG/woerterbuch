@@ -1,6 +1,6 @@
 import { playScene } from '../buehne/szene.js?v=19';
 import { A2_FILMS } from './catalog.js?v=1';
-import { a2Stage, prepareArt } from './drawing.js?v=1';
+import { a2Stage, prepareArt } from './drawing.js?v=2';
 import { makeMiaSprites, makeSprites } from '../a1/mia.js?v=2';
 
 const id = new URLSearchParams(location.search).get('chapter');

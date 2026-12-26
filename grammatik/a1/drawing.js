@@ -218,7 +218,7 @@ function a1Chalet(d,x,y,w,h,color,door=true) {
   for(const X of [x-w*.26,x+w*.273])line('#f2d9ae',.022,[X,y-h*.775],[X,y-h*.528]);
   if(door)box(x-w*.12,y-h*.38,w*.23,h*.38,'#8b6659',.028);
 }
-function a1Shop(d,x,y,w,h,color,name) {
+export function a1Shop(d,x,y,w,h,color,name) {
   const {box,line,label}=d;box(x-w/2,y-h,w,h,color,.033);box(x-w*.53,y-h-.075,w*1.06,.17,'#8a6355',.02);
   box(x-w*.418,y-h*.78,w*.48,h*.54,'#a4bec0',.027);box(x-w*.39,y-h*.75,w*.427,h*.464,'#c0d4ce',.018);
   line('#f0d7b1',.038,[x-w*.19,y-h*.75],[x-w*.19,y-h*.28]);
@@ -226,7 +226,7 @@ function a1Shop(d,x,y,w,h,color,name) {
   box(x+w*.146,y-h*.75,w*.228,h*.73,'#826252',.041);box(x+w*.18,y-h*.68,w*.164,h*.61,'#ad8270',.027);
   box(x-w*.38,y-h*.91,w*.70,.25,'#edd2a2',.025);label(name,x-w*.03,y-h*.91+.122,.138,'#68463e','800','Georgia');
 }
-function a1Outdoor(d,V,time,world){
+export function a1Outdoor(d,V,time,world){
   const {c,box,shape,dot,line,curve}=d;
   const far=V.W/V.cam.z/2+3;
   const top=-V.gy/V.cam.z-.4,bottom=(V.H-V.gy)/V.cam.z+.4;
@@ -278,7 +278,7 @@ function a1Indoor(d,V,time,world){
   }
   for(const x of [-2.75,2.8]){line('#816450',.035,[x,top],[x,-2.47]);dot(x,-2.4,.12,.059,'#d49b68');dot(x,-2.355,.095,.038,'#ffe3a0');}
 }
-function a1Garland(d,x1,x2,y,t){
+export function a1Garland(d,x1,x2,y,t){
   const {curve,shape}=d;curve('#8c7161',.015,[x1,y],[x1+1,y+.47],[x2-1,y+.47],[x2,y]);
   for(let i=1;i<14;i++){const f=i/14,x=x1+(x2-x1)*f, Y=y+1.41*f*(1-f);
     shape(['#bc786d','#dfb875','#8aa294','#6f859b','#b99398'][i%5],[x-.073,Y],[x+.091,Y],[x+Math.sin(t*1.7+i)*.04,Y+.19]);}
@@ -1966,7 +1966,7 @@ function createA1Studio20(background,foreground){
   return stage;
 }
 
-function a1Art30(canvas) {
+export function a1Art30(canvas) {
   const d = a1Art20(canvas);
   const { c, box, dot, line, shape, curve, at, tag, card, label, cream, ink, brass } = d;
   function reel(x, y, radius, t, color='#8b7374') {
