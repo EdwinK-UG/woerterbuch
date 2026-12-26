@@ -51,7 +51,7 @@ export const FILME = {
   159: ['wohnung', 'huber berger', 'Wer ist wer auf dem Maskenball?', 'Hinter den Masken erkennt man niemanden.'],
   160: ['dorf', 'adler opa lena', 'Die erste Stunde in der Hundeschule', 'Lenas neuer Hund hat seine erste Stunde in der Hundeschule.'],
   161: ['redaktion', 'adler berger lena', 'Zu spät auf dem Dach', 'Lena kommt zu spät zum Picknick auf dem Dach.'],
-  162: ['see', 'anton berger', 'Kein Cappuccino im Freibad', 'Anton verkauft im Freibad Eis und Pommes, und Herr Berger ist sein Gast.'],
+  162: ['freibad', 'anton berger', 'Kein Cappuccino im Freibad', 'Anton verkauft im Freibad Eis und Pommes, und Herr Berger ist sein Gast.', {"base":"k162b","art":true,"clothes":["anton","berger"],"sets":["freibadabend"],"roomy":true,"minW":4.18,"z0":2.62}],
   163: ['dorf', 'adler huber', 'Nirgends ein Schlüssel', 'Frau Huber und Frau Adler stehen vor der Ferienwohnung, und der Schlüssel fehlt.'],
   164: ['see', 'opa lena', 'Wer trinkt Lenas Kaffee?', 'Auf dem Hausboot verschwindet Lenas Kaffee.'],
   166: ['dorf', 'opa adler', 'Es summt im Lavendel', 'Opa Sepp zeigt Frau Adler seine Bienen.'],
