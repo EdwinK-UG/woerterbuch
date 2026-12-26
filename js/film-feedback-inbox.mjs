@@ -37,7 +37,7 @@ export function feedbackMarkdown(rows, groups) {
   ];
   for (const [key, entries] of byFilm) {
     const sample = entries[0], namesake = names.get(key);
-    text.push('## '+(namesake?.chapter ? 'A1 Chapter '+namesake.chapter+' · ' : '')+(namesake?.title || sample.scene), '',
+    text.push('## '+(namesake?.chapter ? (namesake.level || 'A1')+' Chapter '+namesake.chapter+' · ' : '')+(namesake?.title || sample.scene), '',
       '- Lesson ID: '+sample.scene,
       '- Language version: '+(sample.version || 'unspecified earlier version'),
       '- Animation ID: '+(sample.animation || 'earlier version without a release ID'),
@@ -191,13 +191,13 @@ export function mountFilmFeedback(root, { endpoint, token, T }) {
     header.textContent = T('Film feedback', 'Filmfeedback') + (unread ? ' · '+unread+' '+T('new', 'neu') : '');
     options.replaceChildren(new Option(T('Choose a film version','Filmversion auswählen'), '', false, !group));
     for (const g of groups) {
-      const label = (g.chapter ? 'A1 '+g.chapter+' · ' : '') + g.title + ' · ' + (g.version || T('Earlier version','Frühere Version'))
+      const label = (g.chapter ? (g.level || 'A1')+' '+g.chapter+' · ' : '') + g.title + ' · ' + (g.version || T('Earlier version','Frühere Version'))
         + ' (' + g.count + (g.unread ? ', '+g.unread+' '+T('new','neu') : '') + ')';
       options.add(new Option(label, groupKey(g), false, groupKey(g) === (group && groupKey(group))));
     }
     notifications.replaceChildren();
     for (const g of groups.filter(group => group.unread > 0)) {
-      const label = (g.chapter ? 'A1 '+g.chapter+' · ' : '')+g.title+' · '+g.unread+' '+T('new','neu');
+      const label = (g.chapter ? (g.level || 'A1')+' '+g.chapter+' · ' : '')+g.title+' · '+g.unread+' '+T('new','neu');
       notifications.append(button(label, () => { options.value = groupKey(g); load(); }));
     }
     notifications.hidden = !notifications.childElementCount;

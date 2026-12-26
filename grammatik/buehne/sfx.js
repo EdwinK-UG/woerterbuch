@@ -22,6 +22,18 @@ function noise(dur, vol = 0.3, freq = 1200, at = 0) {
   s.connect(f); f.connect(g); g.connect(out); s.start(t);
 }
 export const play = {
+  "phone-ring"() { tone(645,645,.126,"sine",.20); tone(806,806,.11,"sine",.17,.17); },
+  dryer() { noise(.57,.27,290); noise(.23,.14,680,.18); },
+  "dryer-short"() { noise(.25,.16,410); },
+  blower() { noise(.51,.17,740); noise(.38,.08,1480,.09); },
+  knock() { noise(.068,.14,620); noise(.064,.13,515,.12); },
+  thud() { noise(.095,.17,390); tone(184,111,.073,"triangle",.12); },
+  purr() { tone(62,58,.21,"triangle",.07); noise(.18,.03,555); },
+  tin() { noise(.103,.13,1760); noise(.087,.10,1300,.082); },
+  drum() { tone(142,77,.135,"triangle",.18); noise(.083,.15,625); },
+  rain() { noise(.46,.075,1530); },
+  whistle() { tone(424,521,.30,"sine",.10); tone(628,534,.22,"sine",.046,.12); },
+  switch() { noise(.064,.092,1090); tone(270,136,.10,"triangle",.08); },
   applause() { for (const offset of [0,.095,.15,.22,.32,.38,.46]) noise(.061,.16,1360+offset*420,offset); },
   bell() { tone(760,754,.27,"sine",.17); tone(1160,1161,.22,"sine",.092); },
   bounce() { tone(390,191,.13,"sine",.27); tone(260,119,.08,"triangle",.12,.22); },

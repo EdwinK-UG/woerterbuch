@@ -1,4 +1,5 @@
 import { A1_FILMS } from '../../grammatik/a1/catalog.js';
+import { A2_FILMS } from '../../grammatik/a2/catalog.js';
 import { readFeedbackPosition } from '../../grammatik/buehne/feedback-position.mjs';
 import { authenticated } from './control.js';
 import { screenshotMime, storedScreenshots } from './feedback-screenshot.js';
@@ -26,7 +27,7 @@ const fields = `id, created, scene, version, animation, act, line, read_at, lang
 const pageSize = 60;
 const safeScene = (value) => typeof value === 'string' && /^k\d{1,4}$/.test(value);
 const safeVersion = (value) => typeof value === 'string' && /^(?:(?:de|en|sw|fr)(?:-long)?)?$/.test(value);
-const safeAnimation = (value) => typeof value === 'string' && /^(?:a1-k\d{1,4}-en-[a-f0-9]{20})?$/.test(value);
+const safeAnimation = (value) => typeof value === 'string' && /^(?:a[12]-k\d{1,4}-en-[a-f0-9]{20})?$/.test(value);
 const safeRow = n => Number.isSafeInteger(n) && n >= 0;
 const whereGroup = 'scene=?1 AND version=?2 AND animation=?3';
 
@@ -65,8 +66,10 @@ export async function sceneFeedbackOwner(req, env, h, checks = {}) {
       SUM(read_at IS NULL) AS unread, MAX(created) AS latest FROM scene_feedback
       GROUP BY scene, version, animation ORDER BY (SUM(read_at IS NULL)>0) DESC, latest DESC`).all();
     const groups = results.map(group => {
-      const film = group.animation && A1_FILMS[Number(group.scene.slice(1))];
-      return { ...group, title: film?.title || group.scene, chapter: film?.chapter || null };
+      const id = Number(group.scene.slice(1));
+      const film = group.animation && (A1_FILMS[id] || A2_FILMS[id]);
+      return { ...group, title: film?.title || group.scene, chapter: film?.chapter || null,
+        level: film ? (A2_FILMS[id] ? 'A2' : 'A1') : null };
     });
     return reply(200, { groups }, h);
   }

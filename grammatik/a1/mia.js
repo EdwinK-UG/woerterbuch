@@ -1,5 +1,10 @@
+const MIA = { folder: 'mia-a1', extension: 'webp', offset: .056 };
 export function makeMiaSprites(actor, stage) {
-  const frameNames = ['idle','blink','talk-a','talk-e','step-a','step-b','point','wave','wave-talk','think','cheer','laugh','sit'];
+  return makeSprites(actor, stage, MIA);
+}
+export function makeSprites(actor, stage, { folder, extension, offset, sit = true }) {
+  const frameNames = ['idle','blink','talk-a','talk-e','step-a','step-b','point','wave','wave-talk','think','cheer','laugh'];
+  if (sit) frameNames.push('sit');
   const frames = Object.fromEntries(frameNames.map(name => [name, new Image()]));
   const settings = new Map();
   let gesture = null;
@@ -12,7 +17,7 @@ export function makeMiaSprites(actor, stage) {
     const isTalking = settings.get('talking')?.value;
     const speakingFrame = Math.floor(time * 9) % 5;
     let key = 'idle';
-    if (settings.get('sitting')?.value) {
+    if (sit && settings.get('sitting')?.value) {
       key = 'sit';
     } else if (settings.get('walking')?.value || settings.get('running')?.value) {
       key = Math.floor(time * 7) % 2 ? 'step-a' : 'step-b';
@@ -34,7 +39,7 @@ export function makeMiaSprites(actor, stage) {
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.clearRect(0, 0, canvas.width, canvas.height);
     if (left) { c.translate(canvas.width, 0); c.scale(-1, 1); }
-    c.drawImage(frames[key], 0, Math.round(canvas.height * .056), canvas.width, canvas.height);
+    c.drawImage(frames[key], 0, Math.round(canvas.height * offset), canvas.width, canvas.height);
     previous = signature;
   }
 
@@ -53,7 +58,7 @@ export function makeMiaSprites(actor, stage) {
   };
   actor.drawSprite = frame;
   return Promise.all(frameNames.map(name => {
-    frames[name].src = new URL(`../../assets/scene/cast/mia-a1/${name}.webp`,import.meta.url).href;
+    frames[name].src = new URL(`../../assets/scene/cast/${folder}/${name}.${extension}`,import.meta.url).href;
     return frames[name].decode();
   })).then(() => {
     actor.clean = true;

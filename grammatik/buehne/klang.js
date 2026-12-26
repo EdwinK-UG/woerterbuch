@@ -6,7 +6,7 @@
    started the film with a tap (in that tap the voices come first, then sfx.js). While the film stands still, for
    whatever reason (pause, mute, the box "Turn the sound on", its end, another tab, the opening film), nothing plays at
    all: the beds fade out within a moment and are stopped, not only turned down, and start again when the film goes on. */
-import { audioContext, sfx, play } from './sfx.js?v=14';
+import { audioContext, sfx, play } from './sfx.js?v=15';
 const ROOT = new URL('../../assets/film/', import.meta.url);
 
 export function createKlang(B, base, { load = (file) => fetch(new URL(base + '/' + file, ROOT)).then((r) => { if (!r.ok) throw Error(file + ' ' + r.status); return r.arrayBuffer(); }) } = {}) {
