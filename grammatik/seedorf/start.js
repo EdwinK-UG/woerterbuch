@@ -28,7 +28,14 @@ async function beginnen() {
   try {
     if (!liste && !(await fragen()) && !(await fragen())) throw Error('no list');
     const { ORTE, WORT, TX } = await json('worte.json'); window.SEEDORF = { ORT, ORTE, WORT, TX, holen, json };
-    await import('./welt.js?8733c4dd'); setTimeout(() => aufraeumen().catch(() => {}), 20000);
-  } catch (e) { console.warn('seedorf', e); los.disabled = false; los.textContent = 'Noch einmal versuchen'; los.onclick = () => (window.SEEDORF ? location.reload() : beginnen()); }
+    await import('./welt.js?07dd2dc1'); setTimeout(() => aufraeumen().catch(() => {}), 20000);
+  } catch (e) {
+    console.warn('seedorf', e);
+    if (!document.createElement('canvas').getContext('webgl2')) {      // no try will help: say so, and lead back to the list
+      const [de, en] = document.querySelectorAll('#start p'); de.textContent = 'Dieser Browser kann das Dorf leider nicht zeichnen. Die Wortliste und die Übungen funktionieren trotzdem.'; en.textContent = 'This browser cannot draw the village (it needs WebGL 2). The word list and the exercises still work.';
+      los.disabled = false; los.textContent = 'Zurück zum Kapitel'; los.onclick = () => document.getElementById('zurueck').click(); return;
+    }
+    los.disabled = false; los.textContent = 'Noch einmal versuchen'; los.onclick = () => (window.SEEDORF ? location.reload() : beginnen());
+  }
 }
 if (!eigen) beginnen();
