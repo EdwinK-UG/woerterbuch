@@ -22,6 +22,8 @@ test('every picture, font and player it names is there', () => {
   const A = path.join(ROOT, 'assets', 'seedorf');
   for (const f of ['lib/rive.js', 'lib/three.min.js', 'schrift/fraunces.woff2', 'schrift/inter.woff2', 'schrift/caveat.woff2', 'karte.webp']) assert.ok(fs.existsSync(path.join(A, f)), f);
   const named = new Set(); for (const f of code) for (const m of read(f).matchAll(/\$\{ORT\}((?:bild|spiel)\/\w+\.\w+)/g)) named.add(m[1]);
+  for (const f of code) for (const m of read(f).matchAll(/ORT \+ '((?:bild|spiel)\/\w+\.\w+)'/g)) named.add(m[1]);
+  for (const f of code) assert.doesNotMatch(read(f), /(?<!ORT \+ )['"](?:bild|spiel|klang|leute|lib|schrift)\/\w+\.(?:webp|png|woff2)/, f + ': a picture without its folder');
   assert.ok(named.size > 1); for (const f of named) assert.ok(fs.existsSync(path.join(A, f)), f);
 });
 test('no sentence, voice or person of the topic lies in the repository', () => {

@@ -2084,7 +2084,7 @@ function vocabClick(t) {
    screen from a card at the top of the topic; the list, the tips and the exercises below stay as they are. Its words,
    voices and people come with the topic's private files (film-audio route, the lesson's own rule), like a scene's lines. */
 const WELTEN = {
-  201: { src: 'grammatik/seedorf/index.html?v=ef563e02', bild: 'assets/seedorf/karte.webp', title: 'Willkommen in Seedorf',
+  201: { src: 'grammatik/seedorf/index.html?v=4029b2b2', bild: 'assets/seedorf/karte.webp', title: 'Willkommen in Seedorf',
     text: ['Gehen Sie durch ein Dorf in Bayern und tippen Sie auf Menschen und Dinge: Alle 50 Wörter passieren vor Ihren Augen, mit Ton. Danach zünden Sie mit zehn Spielen die Laternen für das Dorffest an.',
       'Walk through a village in Bavaria and tap people and things: all 50 words happen in front of you, with sound. Then ten games light the lanterns for the village party.'],
     btn: ['Ins Dorf gehen', 'Enter the village'], note: ['Beim ersten Mal lädt das Dorf viele Bilder. Am besten geht das im WLAN.', 'The first visit loads many pictures, so Wi-Fi is best.'] },
