@@ -56,6 +56,6 @@ export const FILME = {
   164: ['see', 'opa lena', 'Wer trinkt Lenas Kaffee?', 'Auf dem Hausboot verschwindet Lenas Kaffee.'],
   166: ['dorf', 'opa adler', 'Es summt im Lavendel', 'Opa Sepp zeigt Frau Adler seine Bienen.'],
   167: ['redaktion', 'berger huber opa', 'Elternabend in der 7b', 'In der 7b wird über die Klassenfahrt gesprochen.'],
-  169: ['see', 'anton lena', 'Die Insel mit dem Leuchtturm', 'Anton und Lena sind auf einer kleinen Insel.'],
+  169: ['inselnacht', 'anton lena', 'Die Insel mit dem Leuchtturm', 'Anton und Lena sind auf einer kleinen Insel.', {"base":"k169b","art":true,"sets":["insel","waerterzimmer","laternenraum"],"clothes":["anton","lena"],"roomy":true,"minW":4.59,"z0":2.58}],
   170: ['redaktion', 'berger huber adler', 'Im Synchronstudio', 'Frau Huber spricht eine Rolle in einer Serie, und Frau Adler hört genau zu.'],
 };
