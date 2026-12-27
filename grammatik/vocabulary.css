@@ -41,3 +41,4 @@
 @media print{.vw-tray,.vw-game-add,.vw-back,.vw-hero-actions,.vw-rounds{display:none}.vw-word-grid{grid-template-columns:repeat(3,1fr)}.vw-tile{break-inside:avoid}.vw-open{padding-bottom:1rem}}
 
 .vw-question-source summary{font-size:.7rem;color:var(--mut);cursor:pointer;margin-bottom:.5rem}
+.vw-studio .vw-photo-link{text-decoration:none}

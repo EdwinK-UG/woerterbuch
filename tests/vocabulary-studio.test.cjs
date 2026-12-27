@@ -92,3 +92,31 @@ test('illustration classification respects whole-word senses instead of accident
 test('recognition does not use a synonymous flock gloss as an incorrect alternative',()=>{
  const c=fixture(4);c.words[0].en=['flock or crowd'];c.words[1].en=['herd; flock'];c.words[2].en=['river'];c.words[3].en=['mountain'];const {dom,w}=setup(c);try{const q=w.C1_VOCAB.questions(c,[c.words[0].id],1,'meaning')[0];assert.equal(q.t,'mc');assert.ok(!q.o.includes('herd; flock'));assert.ok(q.o.includes('flock or crowd'));}finally{dom.window.close()}
 });
+
+test('interactive photos are discoverable from C1 chapter 3 and from the five matching words', () => {
+  const scenes = JSON.parse(fs.readFileSync('grammatik/interaktive-fotos/scenes.json', 'utf8')).lessons;
+  const expectedIds = ['c1-03-014', 'c1-03-041', 'c1-03-043', 'c1-03-070', 'c1-03-083'];
+  assert.deepEqual(scenes.map(scene => scene.id), expectedIds);
+  const chapter = fixture(6);
+  chapter.n = 263;
+  expectedIds.forEach((id, index) => { chapter.words[index].id = id; });
+  const { dom, host } = setup(chapter);
+  try {
+    assert.equal(host.querySelector('.vw-hero .vw-photo-link').getAttribute('href'), 'grammatik/interaktive-fotos/');
+    for (const id of expectedIds) {
+      host.querySelector(`[data-vopen="${id}"]`).click();
+      assert.equal(host.querySelector('dialog .vw-photo-link').getAttribute('href'), `grammatik/interaktive-fotos/?wort=${id}`);
+      host.querySelector('[data-vclose]').click();
+    }
+    host.querySelector('[data-vopen="fixture-5"]').click();
+    assert.equal(host.querySelector('dialog .vw-photo-link'), null);
+  } finally {
+    dom.window.close();
+  }
+  const otherChapter = setup({ ...chapter, n: 264 });
+  try {
+    assert.equal(otherChapter.host.querySelector('.vw-photo-link'), null);
+  } finally {
+    otherChapter.dom.window.close();
+  }
+});

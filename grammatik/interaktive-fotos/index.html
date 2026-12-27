@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <title>Deutschklinik C1 · Interaktive Fotos</title>
+    <link rel="stylesheet" href="board.css" />
+  </head>
+  <body>
+    <header>
+      <div class="shell">
+        <strong>Deutschklinik</strong><a href="../../#/v/263">Zur Wortwelt 3</a>
+      </div>
+    </header>
+    <main class="shell">
+      <p class="eyebrow">C1 · Kommunikation und Medien</p>
+      <h1>Interaktive Fotos</h1>
+      <p class="intro">
+        Öffne die Tür, setze den Vortrag fort oder filtere eine Trefferliste.
+        Deine Wahl verändert jede Szene.
+      </p>
+      <div class="workspace">
+        <nav aria-label="Fünf Begriffe" id="terms"></nav>
+        <section class="stage" aria-label="Interaktive Aufgabe">
+          <canvas
+            id="art"
+            width="600"
+            height="560"
+            aria-label="Rive-Aufgabe. Die Textversion befindet sich unter dem Bild."
+          ></canvas>
+          <details class="support" id="support">
+            <summary>Textversion und Tastatursteuerung</summary>
+            <div id="accessible"></div>
+          </details>
+        </section>
+      </div>
+      <div id="state-announcement" class="sr" role="status"></div>
+      <details class="credits">
+        <summary>Bildnachweise</summary>
+        <p>
+          Fünf Beispielbilder wurden mit KI für Deutschklinik erstellt.
+          Ergänzende Fotos wurden zugeschnitten und in die Übungen eingebunden.
+        </p>
+        <ul id="credits"></ul>
+      </details>
+      <div class="footer">
+        <a href="../../#/v/263">Zurück zu Kommunikation und Medien</a>
+      </div>
+    </main>
+    <script src="rive.js" defer></script>
+    <script src="board.js" defer></script>
+  </body>
+</html>

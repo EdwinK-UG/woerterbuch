@@ -1,0 +1,526 @@
+{
+  "lessons": [
+    {
+      "key": "belauschen",
+      "id": "c1-03-014",
+      "artboard": "Belauschen",
+      "title": "etw./jmdn. belauschen",
+      "group": "Kommunikation",
+      "meaning": "Ein Gespräch heimlich mit anhören.",
+      "states": {
+        "Flur": {
+          "visual": "door",
+          "prompt": "Du stehst im Flur und hörst Stimmen. Was tust du?",
+          "A": [
+            "Tür öffnen",
+            "Gespräch"
+          ],
+          "B": [
+            "Weitergehen",
+            "Vorbei"
+          ]
+        },
+        "Vorbei": {
+          "visual": "door",
+          "prompt": "Du gehst weiter und hörst nichts von ihrem Gespräch.",
+          "A": [
+            "Zur Tür zurück",
+            "Flur"
+          ]
+        },
+        "Gespräch": {
+          "visual": "talk",
+          "callout": "„Leise, das bleibt unter uns.“",
+          "prompt": "Du hörst am Türspalt zu, ohne dass sie dich bemerken. Wie nennt man das?",
+          "A": [
+            "Mithören",
+            "Treffer"
+          ],
+          "B": [
+            "Mitreden",
+            "Irrtum"
+          ]
+        },
+        "Irrtum": {
+          "visual": "talk",
+          "callout": "„Leise, das bleibt unter uns.“",
+          "prompt": "Du hast nichts gesagt und die beiden wissen nichts von dir.",
+          "A": [
+            "Heimlich mithören",
+            "Treffer"
+          ],
+          "B": [
+            "Zur Tür zurück",
+            "Flur"
+          ]
+        },
+        "Treffer": {
+          "visual": "talk",
+          "callout": "Heimlich zuhören",
+          "prompt": "Genau. Du hast die beiden belauscht.",
+          "success": true,
+          "A": [
+            "Noch einmal",
+            "Flur"
+          ]
+        }
+      },
+      "initialState": "Flur"
+    },
+    {
+      "key": "faden",
+      "id": "c1-03-041",
+      "artboard": "Den Faden verlieren",
+      "title": "den Faden verlieren",
+      "group": "Kommunikation",
+      "meaning": "Beim Sprechen plötzlich nicht mehr wissen, was man sagen wollte.",
+      "states": {
+        "Pause": {
+          "visual": "presenter",
+          "callout": "„Zuerst die Kosten, und dann … äh …“",
+          "prompt": "Die Rednerin stockt. Welche Notiz hilft ihr weiter?",
+          "A": [
+            "04 · Fragen",
+            "ZuSpät"
+          ],
+          "B": [
+            "02 · Zeitplan",
+            "Fortsetzung"
+          ],
+          "C": [
+            "01 · Kosten",
+            "SchonGesagt"
+          ]
+        },
+        "ZuSpät": {
+          "visual": "presenter",
+          "callout": "„Zuerst die Kosten, und dann … äh …“",
+          "prompt": "Die Fragen kommen erst zum Schluss. Wähle die nächste Notiz.",
+          "A": [
+            "04 · Fragen",
+            "ZuSpät"
+          ],
+          "B": [
+            "02 · Zeitplan",
+            "Fortsetzung"
+          ],
+          "C": [
+            "01 · Kosten",
+            "SchonGesagt"
+          ]
+        },
+        "SchonGesagt": {
+          "visual": "presenter",
+          "callout": "„Zuerst die Kosten, und dann … äh …“",
+          "prompt": "Über die Kosten hat sie gerade gesprochen. Was kommt als Nächstes?",
+          "A": [
+            "04 · Fragen",
+            "ZuSpät"
+          ],
+          "B": [
+            "02 · Zeitplan",
+            "Fortsetzung"
+          ],
+          "C": [
+            "01 · Kosten",
+            "SchonGesagt"
+          ]
+        },
+        "Fortsetzung": {
+          "visual": "presenter",
+          "callout": "„Genau, als Nächstes kommt der Zeitplan.“",
+          "prompt": "Sie hatte kurz den Faden verloren. Jetzt weiß sie, wie es weitergeht.",
+          "success": true,
+          "A": [
+            "Noch einmal",
+            "Pause"
+          ]
+        }
+      },
+      "initialState": "Pause"
+    },
+    {
+      "key": "katze",
+      "id": "c1-03-043",
+      "artboard": "Die Katze aus dem Sack lassen",
+      "title": "die Katze aus dem Sack lassen",
+      "group": "Kommunikation",
+      "meaning": "Ein Geheimnis verraten oder etwas bisher Geheimes enthüllen.",
+      "states": {
+        "Geheimnis": {
+          "visual": "friends",
+          "callout": "„Warum soll ich morgen ins Café kommen?“",
+          "prompt": "Deine Freundin ahnt nichts von der Geburtstagstorte. Was sagst du?",
+          "A": [
+            "„Warte es ab.“",
+            "Bewahrt"
+          ],
+          "B": [
+            "„Dort gibt’s deine Torte!“",
+            "Verraten"
+          ]
+        },
+        "Bewahrt": {
+          "visual": "friends",
+          "callout": "„Na gut, dann warte ich.“",
+          "prompt": "Die Überraschung bleibt geheim. Probier auch die andere Antwort aus.",
+          "A": [
+            "Noch einmal",
+            "Geheimnis"
+          ],
+          "B": [
+            "„Dort gibt’s deine Torte!“",
+            "Verraten"
+          ]
+        },
+        "Verraten": {
+          "visual": "cake",
+          "callout": "„Ach, ihr habt eine Torte für mich bestellt!“",
+          "prompt": "Jetzt kennt sie die Überraschung. Du hast die Katze aus dem Sack gelassen.",
+          "success": true,
+          "A": [
+            "Noch einmal",
+            "Geheimnis"
+          ]
+        }
+      },
+      "initialState": "Geheimnis"
+    },
+    {
+      "key": "suchbegriff",
+      "id": "c1-03-070",
+      "artboard": "Der Suchbegriff",
+      "title": "der Suchbegriff",
+      "group": "Medien",
+      "meaning": "Ein Wort oder eine Wortgruppe, die man in ein Suchfeld eingibt.",
+      "states": {
+        "Einstieg": {
+          "visual": "searchPhoto",
+          "callout": "Im Suchfeld steht „Wetter Berlin“.",
+          "prompt": "Ein Suchbegriff führt zu passenden Treffern. Probier das jetzt im Beispielshop.",
+          "A": [
+            "Ausprobieren",
+            "Leer"
+          ]
+        },
+        "Leer": {
+          "visual": "shop",
+          "prompt": "Du suchst Schuhe für eine Bergwanderung. Gib einen Suchbegriff ein.",
+          "A": [
+            "Schuhe",
+            "Schuhe"
+          ],
+          "B": [
+            "Wanderschuhe",
+            "Wanderschuhe"
+          ],
+          "C": [
+            "Suchen",
+            "Fehlt"
+          ]
+        },
+        "Fehlt": {
+          "visual": "shop",
+          "prompt": "Das Suchfeld ist leer. Wähle zuerst einen Begriff.",
+          "A": [
+            "Schuhe",
+            "Schuhe"
+          ],
+          "B": [
+            "Wanderschuhe",
+            "Wanderschuhe"
+          ],
+          "C": [
+            "Suchen",
+            "Fehlt"
+          ]
+        },
+        "Schuhe": {
+          "visual": "shop",
+          "query": "Schuhe",
+          "prompt": "„Schuhe“ steht im Suchfeld. Tippe auf Suchen.",
+          "A": [
+            "Schuhe",
+            "Schuhe"
+          ],
+          "B": [
+            "Wanderschuhe",
+            "Wanderschuhe"
+          ],
+          "C": [
+            "Suchen",
+            "BreiteTreffer"
+          ]
+        },
+        "Wanderschuhe": {
+          "visual": "shop",
+          "query": "Wanderschuhe",
+          "prompt": "Du hast einen genaueren Suchbegriff gewählt. Tippe auf Suchen.",
+          "A": [
+            "Schuhe",
+            "Schuhe"
+          ],
+          "B": [
+            "Wanderschuhe",
+            "Wanderschuhe"
+          ],
+          "C": [
+            "Suchen",
+            "PassendeTreffer"
+          ]
+        },
+        "BreiteTreffer": {
+          "visual": "shop",
+          "query": "Schuhe",
+          "products": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "prompt": "Vier Treffer. Probiere „Wanderschuhe“, um genauer zu suchen.",
+          "A": [
+            "Schuhe",
+            "Schuhe"
+          ],
+          "B": [
+            "Wanderschuhe",
+            "Wanderschuhe"
+          ],
+          "C": [
+            "Suchen",
+            "BreiteTreffer"
+          ]
+        },
+        "PassendeTreffer": {
+          "visual": "shop",
+          "query": "Wanderschuhe",
+          "products": [
+            0,
+            1
+          ],
+          "prompt": "Zwei passende Treffer. Ein genauerer Suchbegriff hat die Suche eingegrenzt.",
+          "success": true,
+          "A": [
+            "Schuhe",
+            "Schuhe"
+          ],
+          "B": [
+            "Wanderschuhe",
+            "Wanderschuhe"
+          ],
+          "C": [
+            "Suchen",
+            "PassendeTreffer"
+          ]
+        }
+      },
+      "initialState": "Einstieg"
+    },
+    {
+      "key": "filtern",
+      "id": "c1-03-083",
+      "artboard": "Filtern",
+      "title": "etw. filtern",
+      "group": "Medien",
+      "meaning": "Aus einer Menge gezielt die passenden Elemente auswählen und die übrigen ausblenden.",
+      "states": {
+        "Einstieg": {
+          "visual": "filterPhoto",
+          "callout": "Der Papierfilter hält das Kaffeepulver zurück.",
+          "prompt": "Beim Filtern bleibt nur ein Teil übrig. Probier das mit Suchergebnissen im Beispielshop.",
+          "A": [
+            "Ausprobieren",
+            "Alle"
+          ]
+        },
+        "Alle": {
+          "visual": "shop",
+          "query": "Schuhe",
+          "products": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "filters": [],
+          "prompt": "Finde wasserdichte Schuhe unter 100 €. Schalte beide Filter ein.",
+          "A": [
+            "Wasserdicht",
+            "Wasser"
+          ],
+          "B": [
+            "Unter 100 €",
+            "Preis"
+          ],
+          "C": [
+            "Zurücksetzen",
+            "Alle"
+          ]
+        },
+        "Wasser": {
+          "visual": "shop",
+          "query": "Schuhe",
+          "products": [
+            0,
+            1
+          ],
+          "filters": [
+            "A"
+          ],
+          "prompt": "Zwei wasserdichte Paare bleiben. Jetzt noch nach Preis filtern.",
+          "A": [
+            "Wasserdicht",
+            "Alle"
+          ],
+          "B": [
+            "Unter 100 €",
+            "Beide"
+          ],
+          "C": [
+            "Zurücksetzen",
+            "Alle"
+          ]
+        },
+        "Preis": {
+          "visual": "shop",
+          "query": "Schuhe",
+          "products": [
+            0,
+            2
+          ],
+          "filters": [
+            "B"
+          ],
+          "prompt": "Zwei Paare kosten unter 100 €. Welches ist auch wasserdicht?",
+          "A": [
+            "Wasserdicht",
+            "Beide"
+          ],
+          "B": [
+            "Unter 100 €",
+            "Alle"
+          ],
+          "C": [
+            "Zurücksetzen",
+            "Alle"
+          ]
+        },
+        "Beide": {
+          "visual": "shop",
+          "query": "Schuhe",
+          "products": [
+            0
+          ],
+          "filters": [
+            "A",
+            "B"
+          ],
+          "prompt": "Ein Treffer erfüllt beide Bedingungen. Du hast die Ergebnisse gefiltert.",
+          "success": true,
+          "A": [
+            "Wasserdicht",
+            "Preis"
+          ],
+          "B": [
+            "Unter 100 €",
+            "Wasser"
+          ],
+          "C": [
+            "Zurücksetzen",
+            "Alle"
+          ]
+        }
+      },
+      "initialState": "Einstieg"
+    }
+  ],
+  "products": [
+    {
+      "name": "Wanderstiefel",
+      "price": 89,
+      "waterproof": true,
+      "asset": "hikers"
+    },
+    {
+      "name": "Wanderschuh",
+      "price": 129,
+      "waterproof": true,
+      "asset": "hikers2"
+    },
+    {
+      "name": "Sneaker",
+      "price": 65,
+      "waterproof": false,
+      "asset": "sneaker"
+    },
+    {
+      "name": "Lederschuh",
+      "price": 115,
+      "waterproof": false,
+      "asset": "loafer"
+    }
+  ],
+  "credits": [
+    {
+      "key": "door",
+      "photoId": "10875019",
+      "credit": "Mathias Reding",
+      "url": "https://www.pexels.com/photo/door-to-dark-room-10875019/",
+      "license": "Pexels License",
+      "licenseUrl": "https://www.pexels.com/license/",
+      "width": 1136,
+      "height": 536
+    },
+    {
+      "key": "friends",
+      "photoId": "7654117",
+      "credit": "Pavel Danilyuk",
+      "url": "https://www.pexels.com/photo/man-and-women-sitting-at-table-checking-on-business-papers-7654117/",
+      "license": "Pexels License",
+      "licenseUrl": "https://www.pexels.com/license/",
+      "width": 1136,
+      "height": 536
+    },
+    {
+      "key": "hikers",
+      "photoId": "41395495",
+      "credit": "Dieize Nazario | Fotógrafa de Curitiba-Pr",
+      "url": "https://www.pexels.com/photo/hiking-adventure-with-sturdy-brown-boots-41395495/",
+      "license": "Pexels License",
+      "licenseUrl": "https://www.pexels.com/license/",
+      "width": 248,
+      "height": 140
+    },
+    {
+      "key": "hikers2",
+      "photoId": "5385354",
+      "credit": "omid bonyadian",
+      "url": "https://www.pexels.com/photo/person-in-blue-denim-jeans-wearing-black-boots-5385354/",
+      "license": "Pexels License",
+      "licenseUrl": "https://www.pexels.com/license/",
+      "width": 248,
+      "height": 140
+    },
+    {
+      "key": "sneaker",
+      "photoId": "18286290",
+      "credit": "Solomiia Voloshyn",
+      "url": "https://www.pexels.com/photo/woman-wearing-white-sneakers-18286290/",
+      "license": "Pexels License",
+      "licenseUrl": "https://www.pexels.com/license/",
+      "width": 248,
+      "height": 140
+    },
+    {
+      "key": "loafer",
+      "photoId": "9992899",
+      "credit": "Elnur Memmednebiyev",
+      "url": "https://www.pexels.com/photo/a-close-up-shot-of-a-pair-of-black-leather-loafers-9992899/",
+      "license": "Pexels License",
+      "licenseUrl": "https://www.pexels.com/license/",
+      "width": 248,
+      "height": 140
+    }
+  ]
+}
