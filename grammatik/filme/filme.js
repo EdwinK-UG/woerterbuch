@@ -49,7 +49,7 @@ export const FILME = {
   157: ['werkstatt', 'anton berger huber', 'Morgen ist Hochzeit', 'In einer alten Scheune wird für die Hochzeit geschmückt.'],
   158: ['dorf', 'anton opa liv', 'Zirkus im Dorf', 'Liv tritt heute Abend im Zirkus auf, und Opa Sepp hilft beim Üben.'],
   159: ['wohnung', 'huber berger', 'Wer ist wer auf dem Maskenball?', 'Hinter den Masken erkennt man niemanden.'],
-  160: ['dorf', 'adler opa lena', 'Die erste Stunde in der Hundeschule', 'Lenas neuer Hund hat seine erste Stunde in der Hundeschule.'],
+  160: ['hundeschule', 'adler opa lena', 'Die erste Stunde in der Hundeschule', 'Lenas neuer Hund hat seine erste Stunde in der Hundeschule.', {"base":"k160b","art":true,"clothes":["adler","opa","lena"],"roomy":true,"minW":4.64,"z0":2.55}],
   161: ['redaktion', 'adler berger lena', 'Zu spät auf dem Dach', 'Lena kommt zu spät zum Picknick auf dem Dach.'],
   162: ['freibad', 'anton berger', 'Kein Cappuccino im Freibad', 'Anton verkauft im Freibad Eis und Pommes, und Herr Berger ist sein Gast.', {"base":"k162b","art":true,"clothes":["anton","berger"],"sets":["freibadabend"],"roomy":true,"minW":4.18,"z0":2.62}],
   163: ['dorf', 'adler huber', 'Nirgends ein Schlüssel', 'Frau Huber und Frau Adler stehen vor der Ferienwohnung, und der Schlüssel fehlt.'],
