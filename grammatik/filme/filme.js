@@ -3,7 +3,7 @@
    stage's own. A film with places, things or hands of its own names its options in a fifth entry: base is its version (k94b), whose
    pictures are in assets/film/<base>/ and whose cues are <base>-en-long. */
 export const FILME = {
-  94: ['dorf', 'adler opa anton', 'Der würde-Bus', 'Im Dorf wird geträumt, gebeten und geplant.'],
+  94: ['werft', 'adler opa anton', 'Der würde-Bus', 'Im Dorf wird geträumt, gebeten und geplant.', {"base":"k94b","art":true,"sets":["markt","fahrbahn","bruecke"],"clothes":["adler","opa","anton"],"roomy":true,"minW":4.48,"z0":2.57}],
   95: ['wohnung', 'berger huber', 'Was alles hätte sein können', 'Herr Berger und Frau Huber denken an ein Dorffest, bei dem vieles anders gelaufen wäre.'],
   96: ['redaktion', 'lena adler', 'Die erste Woche in der Redaktion', 'Lena arbeitet zum ersten Mal bei der Zeitung, und Frau Adler gibt Rat.'],
   98: ['wohnung', 'huber anton opa', 'Die Generalprobe', 'Frau Huber, Anton und Opa Sepp proben ein Theaterstück und tun so, als ob.'],
