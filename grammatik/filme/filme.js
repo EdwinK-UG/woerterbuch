@@ -5,7 +5,7 @@
 export const FILME = {
   94: ['werft', 'adler opa anton', 'Der würde-Bus', 'Im Dorf wird geträumt, gebeten und geplant.', {"base":"k94b","art":true,"sets":["markt","fahrbahn","bruecke"],"clothes":["adler","opa","anton"],"roomy":true,"minW":4.48,"z0":2.57}],
   95: ['modellbahn', 'berger huber', 'Was alles hätte sein können', 'Herr Berger und Frau Huber denken an ein Dorffest, bei dem vieles anders gelaufen wäre.', {"base":"k95b","art":true,"sets":["hobbykeller"],"clothes":["berger","huber"],"roomy":true,"minW":4.53,"z0":2.54}],
-  96: ['redaktion', 'lena adler', 'Die erste Woche in der Redaktion', 'Lena arbeitet zum ersten Mal bei der Zeitung, und Frau Adler gibt Rat.'],
+  96: ['lokalredaktion', 'adler lena', 'Die erste Woche in der Redaktion', 'Lena arbeitet zum ersten Mal bei der Zeitung, und Frau Adler gibt Rat.', {"base":"k96b","art":true,"sets":["lokalredaktionsabend"],"clothes":["adler","lena"],"roomy":true,"minW":4.63,"z0":2.56}],
   98: ['wohnung', 'huber anton opa', 'Die Generalprobe', 'Frau Huber, Anton und Opa Sepp proben ein Theaterstück und tun so, als ob.'],
   100: ['werkstatt', 'berger lena', 'Die Nacht vor der Eröffnung', 'Morgen eröffnet die neue Ausstellung im Dorfmuseum, und Herr Berger und Lena haben noch viel vor.'],
   105: ['dorf', 'anton adler', 'Auf dem Flohmarkt', 'Anton verkauft alte Dinge, und Frau Adler sucht einen Koffer.'],
