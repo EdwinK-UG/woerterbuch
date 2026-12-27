@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Willkommen in Seedorf</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="../../favicon.svg?v=7">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
+<link rel="stylesheet" href="stil.css?8733c4dd">
+<link rel="preload" href="../../assets/seedorf/schrift/fraunces.woff2" as="font" type="font/woff2" crossorigin>
+</head>
+<body>
+<canvas id="welt" aria-label="Eine Straße in Seedorf"></canvas>
+<div id="abend" aria-hidden="true"></div>
+
+<button id="zurueck" class="rund" aria-label="Zurück zum Kapitel" title="Zurück zum Kapitel"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+<header id="kopf" hidden>
+  <div class="modus" role="group" aria-label="Modus">
+    <button id="m-lernen" aria-pressed="true">Entdecken</button>
+    <button id="m-ueben" aria-pressed="false">Üben</button>
+  </div>
+  <button id="plan" class="rund breit" aria-label="Dorfplan"><svg viewBox="0 0 24 24"><path d="M9 4.5 3.5 6.8v12.7L9 17.2l6 2.3 5.5-2.3V4.5L15 6.8z" fill="none"/><path d="M9 4.5v12.7M15 6.8v12.7"/></svg><span id="w-zahl"></span></button>
+  <button id="ton" class="rund" aria-label="Ton aus" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.6l4.9 4V5.5l-4.9 4z"/><path class="w" d="M15.5 9a4.2 4.2 0 0 1 0 6M17.9 6.6a7.6 7.6 0 0 1 0 10.8"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
+</header>
+
+<section id="frage" hidden aria-live="polite">
+  <button id="f-hoeren" class="rund" aria-label="Noch einmal hören"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.6l4.9 4V5.5l-4.9 4z"/><path class="w" d="M15.5 9a4.2 4.2 0 0 1 0 6M17.9 6.6a7.6 7.6 0 0 1 0 10.8"/></svg></button>
+  <div><p id="f-text"></p><p id="f-tipp"></p></div>
+  <span id="f-zahl"></span>
+  <button id="f-weg" class="rund" aria-label="Zurück zu den Laternen" hidden><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+</section>
+<section id="tablett" hidden></section>
+<div id="ziffern" hidden aria-hidden="true"></div>
+<div id="jahr" hidden></div>
+
+<button id="links" class="pfeil" aria-label="Zurück" hidden><svg viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button>
+<button id="rechts" class="pfeil" aria-label="Weiter" hidden><svg viewBox="0 0 24 24"><path d="M9.5 5.5 16 12l-6.5 6.5"/></svg></button>
+
+<section id="karte" hidden>
+  <nav id="woerter" aria-label="Wörter an diesem Ort"></nav>
+  <div id="wort">
+    <div class="zeile"><button id="w-hoeren" class="rund" aria-label="Wort hören"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.6l4.9 4V5.5l-4.9 4z"/><path class="w" d="M15.5 9a4.2 4.2 0 0 1 0 6M17.9 6.6a7.6 7.6 0 0 1 0 10.8"/></svg></button>
+      <h2 id="w-de"></h2><button id="w-en-knopf" aria-pressed="false">English</button></div>
+    <p id="w-typ"></p>
+    <p id="w-satz"></p>
+    <p id="w-en" hidden></p>
+  </div>
+</section>
+
+<section id="zeige" hidden><div id="zeige-inhalt"></div><button id="zeige-weg" class="rund" aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></section>
+
+<section id="dorfplan" hidden aria-label="Dorfplan"><div class="planblatt"><div class="planzeile"><h2>Dorfplan</h2><span id="plan-zahl"></span><button id="plan-weg" class="rund" aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div id="plan-liste"></div></div></section>
+
+<section id="blatt" hidden aria-label="Formular">
+  <div class="papier"><canvas id="form"></canvas><div id="siegel" hidden><b>Gemeinde Seedorf</b><i></i></div><button id="b-weg" class="rund" aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <p id="b-hilfe"></p>
+  <div id="b-name"><label for="vorname">Vorname</label><input id="vorname" autocomplete="given-name" maxlength="16" placeholder="Ihr Vorname"><button id="b-ok">Fertig</button></div>
+</section>
+
+<section id="start">
+  <div class="tafel">
+    <h1>Willkommen in&nbsp;Seedorf</h1>
+    <p>50 Wörter, neun Orte und ein Dorffest. Tippen Sie auf Menschen und Dinge.</p>
+    <p class="en" lang="en">Walk through the village and tap people and things. Then play ten games to light the lanterns for the village party.</p>
+    <button id="los" disabled>Das Dorf wird geladen …</button>
+    <div class="balken"><i id="lade"></i></div>
+  </div>
+</section>
+<script src="../../assets/seedorf/lib/rive.js"></script>
+<script type="module" src="start.js?8733c4dd"></script>
+</body>
+</html>

@@ -287,6 +287,11 @@ const CSS = `
 .gr-parthead .gr-eyebrow{margin:0 0 .15rem}.gr-parthead p:last-child{margin:.2rem 0 0;color:var(--mut);font-size:.95rem;max-width:44rem}
 .gr-partno{flex:0 0 auto;width:2.1rem;height:2.1rem;border-radius:50%;display:grid;place-items:center;background:var(--ac);color:#fff;font-family:Fraunces,serif;font-weight:700;font-size:1.1rem;margin-top:.1rem}
 .gr-open{margin:1.3rem 0 2rem}
+.gr-welt{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);background:var(--card);border:1px solid var(--line);border-radius:1.1rem;overflow:hidden;box-shadow:var(--shadow);margin:1.2rem 0}
+.gr-welt-pic{border:0;padding:0;cursor:pointer;background:#a9c8dd;min-height:15rem;position:relative}.gr-welt-pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .5s}.gr-welt-pic:hover img{transform:scale(1.03)}
+.gr-welt-txt{padding:1.2rem 1.3rem;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:.65rem}.gr-welt-txt h2{margin:0;font-size:1.4rem}.gr-welt-txt p{margin:0}.gr-welt-txt small{color:var(--mut)}
+@media(max-width:700px){.gr-welt{grid-template-columns:minmax(0,1fr)}.gr-welt-pic{min-height:0;aspect-ratio:2/1}.gr-welt-txt{padding:1rem 1.1rem 1.15rem}}
+@media(prefers-reduced-motion:reduce){.gr-welt-pic img{transition:none}}
 .gr-open-screen{position:relative;border-radius:1rem;overflow:hidden;background:#1d2731;aspect-ratio:16/9;max-width:calc((100vh - 190px)*16/9);max-width:calc((100dvh - 190px)*16/9);margin:0 auto;box-shadow:var(--shadow)}
 .gr-open-screen video{display:block;width:100%;height:100%;object-fit:contain;background:#1d2731}
 .gr-open-play{position:absolute;inset:0;width:100%;border:0;padding:0;cursor:pointer;display:grid;place-content:center;justify-items:center;gap:.7rem;color:#fff;font:inherit;background:linear-gradient(rgba(16,24,32,.12),rgba(16,24,32,.42))}
@@ -2075,6 +2080,30 @@ function vocabClick(t) {
   const vv = t.closest('[data-vv]'); if (vv) { vview = vv.dataset.vv; document.querySelectorAll('[data-vv]').forEach(b => b.classList.toggle('on', b === vv)); $('vkwl').innerHTML = wordList(cur); selPaint(); return true; }
   return false;
 }
+/* A topic's world: a street to walk through, where its words are acted out (grammatik/seedorf/). It opens over the whole
+   screen from a card at the top of the topic; the list, the tips and the exercises below stay as they are. Its words,
+   voices and people come with the topic's private files (film-audio route, the lesson's own rule), like a scene's lines. */
+const WELTEN = {
+  201: { src: 'grammatik/seedorf/index.html?v=8733c4dd', bild: 'assets/seedorf/karte.webp', title: 'Willkommen in Seedorf',
+    text: ['Gehen Sie durch ein Dorf in Bayern und tippen Sie auf Menschen und Dinge: Alle 50 Wörter passieren vor Ihren Augen, mit Ton. Danach zünden Sie mit zehn Spielen die Laternen für das Dorffest an.',
+      'Walk through a village in Bavaria and tap people and things: all 50 words happen in front of you, with sound. Then ten games light the lanterns for the village party.'],
+    btn: ['Ins Dorf gehen', 'Enter the village'], note: ['Beim ersten Mal lädt das Dorf viele Bilder. Am besten geht das im WLAN.', 'The first visit loads many pictures, so Wi-Fi is best.'] },
+};
+const weltCard = c => { const w = WELTEN[c.n], i = en() ? 1 : 0; return !w ? '' : `<section class="gr-welt" aria-label="${H(w.title)}"${i ? ' lang="en"' : ''}>
+    <button type="button" class="gr-welt-pic" data-welt="${c.n}" tabindex="-1" aria-hidden="true"><img src="${w.bild}" alt="" width="1200" height="600" decoding="async"></button>
+    <div class="gr-welt-txt"><h2 lang="de">${H(w.title)}</h2><p>${H(w.text[i])}</p><button type="button" class="btn primary" data-welt="${c.n}">${icn('play')} ${H(w.btn[i])}</button><small>${H(w.note[i])}</small></div></section>`; };
+function openWelt(n) {
+  const w = WELTEN[n]; if (!w || !cur || cur.n !== n || document.querySelector('dialog[data-welt-frame]')) return;
+  const previous = document.activeElement, scroll = document.body.style.overflow;
+  const d = document.createElement('dialog'); d.dataset.weltFrame = n; d.setAttribute('aria-label', w.title);
+  d.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#a9c8dd';
+  const f = document.createElement('iframe'); f.title = w.title; f.src = w.src; f.allow = 'autoplay; fullscreen'; f.style.cssText = 'display:block;width:100%;height:100%;border:0';
+  // going back in the browser leaves the world too, never the page behind it
+  const close = () => { removeEventListener('hashchange', close); off(); if (d.open) d.close(); d.remove(); document.body.style.overflow = scroll; previous?.focus?.({ preventScroll: true }); };
+  const off = sceneFrameMessages(n, f, close);
+  addEventListener('hashchange', close); d.addEventListener('cancel', e => { e.preventDefault(); close(); });
+  d.append(f); document.body.append(d); d.showModal(); document.body.style.overflow = 'hidden'; f.focus();
+}
 function renderVocab(c) {
   vsel = new Set(); vselOn = false;
   for (const x of c.exercises) if (x.gen) x.items = x.gen();
@@ -2089,6 +2118,7 @@ function renderVocab(c) {
      <div class="row" style="margin-top:.8rem"><button class="btn sm" onclick="GRAM.practice('solo')">${icn('gamepad-2')} Im Spiel üben</button></div></div>
      <figure class="gr-art">${typeof c.art === 'function' ? c.art(K) : ''}<figcaption><span>${fmt(c.hero)}</span>${sayBtn(c.hero)}</figcaption></figure>
    </div>
+   ${weltCard(c)}
    <nav class="gr-toc"><a href="#grs-l" data-jump>${icn('list')} Wortliste</a><a href="#grs-t" data-jump>${icn('lightbulb')} Tipps</a><a href="#grs-u" data-jump>${icn('pencil')} Übungen</a><a href="#grs-m" data-jump>${icn('plus')} Mehr üben</a><a href="#grs-s" data-jump>${icn('mic')} Sprechen</a>${secAllBtn()}</nav>
    <section class="gr-sec" id="grs-l"><h2><span class="gr-sn">1</span>Wortliste <small class="vk-n">${c.words.length} Wörter</small></h2>
      <div class="vk-lhead"><p class="sub">Tippen Sie auf ein Wort: Übersetzung, Formen, Aussprache und Beispielsätze. Mit ${icn('check')} markieren Sie Wörter, die Sie schon kennen. Mit „Wörter auswählen“ machen Sie aus beliebigen Wörtern schnell Lernkarten.</p>
@@ -2302,6 +2332,7 @@ function onClick(ev) {
   const ex = t.closest('[data-exp]'); if (ex) { const r = ex.closest('.gr-row'), st = tocState(), open = !r.classList.contains('open'); st['c:' + r.dataset.n] = open ? 1 : 0; tocSave(st); rowOpen(r, open); icons(); return; }
   const wb = t.closest('[data-watch]'); if (wb) { openWatch(+wb.dataset.watch); return; }
   const wk = t.closest('[data-werkstatt]'); if (wk) { openWerkstatt(+wk.dataset.werkstatt, wk.dataset.werk); return; }
+  const we = t.closest('[data-welt]'); if (we) { openWelt(+we.dataset.welt); return; }
   const sa = t.closest('[data-secall]'); if (sa) { secToggleAll(sa); return; }
   const sh2 = t.closest('.gr-ch .gr-sec>h2'); if (sh2) { sh2.parentNode.classList.toggle('closed'); return; }
   const ch = t.closest('.gr-ch'); if (!ch || !cur) return;
