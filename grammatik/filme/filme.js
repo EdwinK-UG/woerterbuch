@@ -7,7 +7,7 @@ export const FILME = {
   95: ['modellbahn', 'berger huber', 'Was alles hätte sein können', 'Herr Berger und Frau Huber denken an ein Dorffest, bei dem vieles anders gelaufen wäre.', {"base":"k95b","art":true,"sets":["hobbykeller"],"clothes":["berger","huber"],"roomy":true,"minW":4.53,"z0":2.54}],
   96: ['lokalredaktion', 'adler lena', 'Die erste Woche in der Redaktion', 'Lena arbeitet zum ersten Mal bei der Zeitung, und Frau Adler gibt Rat.', {"base":"k96b","art":true,"sets":["lokalredaktionsabend"],"clothes":["adler","lena"],"roomy":true,"minW":4.63,"z0":2.56}],
   98: ['probeDorfsaal', 'huber anton opa', 'Die Generalprobe', 'Frau Huber, Anton und Opa Sepp proben ein Theaterstück und tun so, als ob.', {"base":"k98b","art":true,"clothes":["huber","anton","opa"],"sets":["probeLesekueche"],"roomy":true,"minW":4.62,"z0":2.57}],
-  100: ['werkstatt', 'berger lena', 'Die Nacht vor der Eröffnung', 'Morgen eröffnet die neue Ausstellung im Dorfmuseum, und Herr Berger und Lena haben noch viel vor.'],
+  100: ['museumDorfAbend', 'berger lena max', 'Die Nacht vor der Eröffnung', 'Morgen eröffnet die neue Ausstellung im Dorfmuseum, und Herr Berger und Lena haben noch viel vor.', {"base":"k100b","art":true,"sets":["museumDorfTag","museumDorfBuero"],"clothes":["berger","lena","max"],"roomy":true,"minW":4.69,"z0":2.58}],
   105: ['dorf', 'anton adler', 'Auf dem Flohmarkt', 'Anton verkauft alte Dinge, und Frau Adler sucht einen Koffer.'],
   109: ['wohnung', 'lena berger huber', 'Wo oder wohin?', 'Im Reisebüro stehen nach der Renovierung überall Kartons.'],
   110: ['werkstatt', 'anton lena huber', 'Zentrale an Lena', 'Lena fährt mit dem Rad durch die Stadt, und Anton gibt ihr die Adressen durch.'],
