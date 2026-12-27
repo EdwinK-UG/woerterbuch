@@ -26,9 +26,9 @@ async function aufraeumen() { const c = await kiste; if (!c) return; const gut =
 async function beginnen() {
   los.disabled = true; los.textContent = 'Das Dorf wird geladen …';
   try {
-    if (!liste && !(await fragen()) && !(await fragen())) throw Error('no list');
+    for (let n = 0; !liste && !(await fragen()); n++) { if (n > 2) throw Error('no list'); await new Promise((r) => setTimeout(r, 900)); }
     const { ORTE, WORT, TX } = await json('worte.json'); window.SEEDORF = { ORT, ORTE, WORT, TX, holen, json };
-    await import('./welt.js?07dd2dc1'); setTimeout(() => aufraeumen().catch(() => {}), 20000);
+    await import('./welt.js?ef563e02'); setTimeout(() => aufraeumen().catch(() => {}), 20000);
   } catch (e) {
     console.warn('seedorf', e);
     if (!document.createElement('canvas').getContext('webgl2')) {      // no try will help: say so, and lead back to the list

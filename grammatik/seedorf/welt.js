@@ -1,12 +1,12 @@
 // The street: pictures drawn in 3D stand at their real depth; the people and the things to touch are Rive files.
 import * as T from '../../assets/seedorf/lib/three.min.js';
-import * as ton from './ton.js?07dd2dc1';
-import { spiele } from './spiele.js?07dd2dc1';
-import { formular } from './formular.js?07dd2dc1';
+import * as ton from './ton.js?ef563e02';
+import { spiele } from './spiele.js?ef563e02';
+import { formular } from './formular.js?ef563e02';
 const { ORT, ORTE, WORT, TX, holen, json } = window.SEEDORF;     // TX: the sentences on boards, cards and signs (private, start.js)
 const $ = (id) => document.getElementById(id), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, u) => a + (b - a) * u, ss = (a, b, x) => { const u = clamp((x - a) / (b - a), 0, 1); return u * u * (3 - 2 * u); };
 const wait = (s) => new Promise((r) => setTimeout(r, s * 1000)), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const V = '07dd2dc1';   // raise when a picture or Rive file changes
+const V = 'ef563e02';   // raise when a picture or Rive file changes
 /* ------------------------------------------------------------------ stage */
 const R = new T.WebGLRenderer({ canvas: $('welt'), antialias: false, alpha: false, powerPreference: 'high-performance' }); R.outputColorSpace = T.LinearSRGBColorSpace; R.setClearColor('#a9c8dd'); R.sortObjects = true;
 const S = new T.Scene(), cam = new T.PerspectiveCamera(28, 1, .1, 2000); const pics = []; let done = 0, total = 0; const step = () => { done++; $('lade').style.width = Math.round(100 * done / Math.max(1, total)) + '%'; };
@@ -268,7 +268,7 @@ const kerzen = { list: [], text: '',
 function babyfoto() { ton.hit('papier'); $z(`<figure class="foto alt"><img src="${ORT}spiel/baby.webp?${V}" alt="${TX[0]}"><figcaption>Sepp, <span class="geburtsjahr">${TX[1]}</span> <span class="geburtsort">${TX[2]}</span></figcaption></figure>`, 'einfoto'); }
 function zweiFotos() { $z(`<figure class="foto"><img src="${ORT}spiel/por_paul.webp?${V}" alt="${TX[3]}"><figcaption><span>ledig</span></figcaption></figure><figure class="foto"><img src="${ORT}spiel/por_paar.webp?${V}" alt="${TX[4]}"><figcaption><span>verheiratet</span></figcaption></figure>`, 'zweifotos'); }
 /* the map: the line of the train from Berlin to the village */
-async function karteZeigen(ok) { const { KARTE: K } = await import('./karte.js?07dd2dc1'); if (!ok()) return; const B = K.q.Berlin, D = K.q.Seedorf, weg_ = `M${B[0]} ${B[1]} C ${B[0] - 26} ${B[1] + 60}, ${D[0] - 34} ${D[1] - 74}, ${D[0]} ${D[1]}`, ort_ = (n, dx, dy, c = '') => `<circle cx="${K.q[n][0]}" cy="${K.q[n][1]}" r="${c ? 6 : 3}" class="${c}"/><text x="${K.q[n][0] + dx}" y="${K.q[n][1] + dy}" class="${c}">${n}</text>`;
+async function karteZeigen(ok) { const { KARTE: K } = await import('./karte.js?ef563e02'); if (!ok()) return; const B = K.q.Berlin, D = K.q.Seedorf, weg_ = `M${B[0]} ${B[1]} C ${B[0] - 26} ${B[1] + 60}, ${D[0] - 34} ${D[1] - 74}, ${D[0]} ${D[1]}`, ort_ = (n, dx, dy, c = '') => `<circle cx="${K.q[n][0]}" cy="${K.q[n][1]}" r="${c ? 6 : 3}" class="${c}"/><text x="${K.q[n][0] + dx}" y="${K.q[n][1] + dy}" class="${c}">${n}</text>`;
   $z(`<svg class="landkarte" viewBox="0 0 ${K.w} ${K.h}" role="img" aria-label="${TX[5]}"><path class="land" d="${K.de}"/><path class="spur" d="${weg_}"/><path class="fahrt" d="${weg_}"/>${ort_('Hamburg', 7, 4)}${ort_(TX[15], 7, 4)}${ort_(TX[16], -62, -4)}${ort_('Berlin', 9, 2, 'gross')}${ort_('Seedorf', -84, 15, 'ziel')}<g id="zug"><rect x="-13" y="-7" width="26" height="13" rx="4"/><rect class="f" x="-9" y="-4" width="6" height="5" rx="1"/><rect class="f" x="-1" y="-4" width="6" height="5" rx="1"/></g></svg>`, 'karteblatt');
   const p = $('zeige').querySelector('.fahrt'), z = $('zeige').querySelector('#zug'), n = p.getTotalLength(); p.style.strokeDasharray = n; ton.hit('papier'); ton.hit('zug', { delay: .5, vol: .8 }); let u = 0; const f = (dt) => { if (!ok() || $('zeige').hidden) return jedesBild.delete(f); u = Math.min(1, u + dt / 4.2); const e = u * u * (3 - 2 * u), a = p.getPointAtLength(e * n), b = p.getPointAtLength(Math.min(n, e * n + 2)); p.style.strokeDashoffset = n * (1 - e); z.setAttribute('transform', `translate(${a.x} ${a.y}) rotate(${Math.atan2(b.y - a.y, b.x - a.x) * 57.3 - 90 + 90})`); if (u >= 1) jedesBild.delete(f); }; jedesBild.add(f); await ton.say(1.0, 'l_ausberlin'); if (!ok()) return; await wait(3.4); if (ok() && !$('zeige').hidden) { $('zeige').hidden = true; await act('lena', 'l2', 'l_komme', .35); } }
 /* digits appear while they are spoken */

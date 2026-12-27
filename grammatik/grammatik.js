@@ -2084,7 +2084,7 @@ function vocabClick(t) {
    screen from a card at the top of the topic; the list, the tips and the exercises below stay as they are. Its words,
    voices and people come with the topic's private files (film-audio route, the lesson's own rule), like a scene's lines. */
 const WELTEN = {
-  201: { src: 'grammatik/seedorf/index.html?v=07dd2dc1', bild: 'assets/seedorf/karte.webp', title: 'Willkommen in Seedorf',
+  201: { src: 'grammatik/seedorf/index.html?v=ef563e02', bild: 'assets/seedorf/karte.webp', title: 'Willkommen in Seedorf',
     text: ['Gehen Sie durch ein Dorf in Bayern und tippen Sie auf Menschen und Dinge: Alle 50 Wörter passieren vor Ihren Augen, mit Ton. Danach zünden Sie mit zehn Spielen die Laternen für das Dorffest an.',
       'Walk through a village in Bavaria and tap people and things: all 50 words happen in front of you, with sound. Then ten games light the lanterns for the village party.'],
     btn: ['Ins Dorf gehen', 'Enter the village'], note: ['Beim ersten Mal lädt das Dorf viele Bilder. Am besten geht das im WLAN.', 'The first visit loads many pictures, so Wi-Fi is best.'] },
@@ -2100,7 +2100,9 @@ function openWelt(n) {
   const f = document.createElement('iframe'); f.title = w.title; f.src = w.src; f.allow = 'autoplay; fullscreen'; f.style.cssText = 'display:block;width:100%;height:100%;border:0';
   // going back in the browser leaves the world too, never the page behind it
   const close = () => { removeEventListener('hashchange', close); off(); if (d.open) d.close(); d.remove(); document.body.style.overflow = scroll; previous?.focus?.({ preventScroll: true }); };
-  const off = sceneFrameMessages(n, f, close);
+  // a list that did not come is forgotten, so the frame's next question asks the Worker again
+  const ask = e => { if (e.source === f.contentWindow && e.data?.type === 'werkstatt-ready') filmAudio(n).then(l => { if (!l) filmAudioLists.delete(n); }); };
+  addEventListener('message', ask); const unhook = sceneFrameMessages(n, f, close), off = () => { removeEventListener('message', ask); unhook(); };
   addEventListener('hashchange', close); d.addEventListener('cancel', e => { e.preventDefault(); close(); });
   d.append(f); document.body.append(d); d.showModal(); document.body.style.overflow = 'hidden'; f.focus();
 }
