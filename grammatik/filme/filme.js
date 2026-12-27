@@ -11,7 +11,7 @@ export const FILME = {
   105: ['flohmarktStand', 'anton adler', 'Auf dem Flohmarkt', 'Anton verkauft alte Dinge, und Frau Adler sucht einen Koffer.', {"base":"k105b","art":true,"sets":["flohmarktEingang","adlerWohnung"],"clothes":["anton","adler"],"roomy":true,"minW":4.38,"z0":2.58}],
   109: ['fernwehReisebuero', 'berger lena huber', 'Wo oder wohin?', 'Im Reisebüro stehen nach der Renovierung überall Kartons.', {"base":"k109b","art":true,"sets":["fernwehDruckerei"],"clothes":["berger","lena","huber"],"roomy":true,"minW":4.63,"z0":2.58}],
   110: ['courierControl', 'anton lena huber', 'Zentrale an Lena', 'Lena fährt mit dem Rad durch die Stadt, und Anton gibt ihr die Adressen durch.', {"base":"k110b","art":true,"sets":["courierTown","courierRiver","courierHome"],"clothes":["anton","lena","huber"],"roomy":true,"minW":4.52,"z0":2.55}],
-  111: ['see', 'huber anton', 'Onkel Ferdis Bootshaus', 'Frau Huber hat ein Bootshaus geerbt und sucht es mit Anton.'],
+  111: ['ferdiCanal', 'anton huber', 'Onkel Ferdis Bootshaus', 'Frau Huber hat ein Bootshaus geerbt und sucht es mit Anton.', {"base":"k111b","art":true,"sets":["ferdiTunnel","ferdiLookout"],"clothes":["anton","huber"],"roomy":true,"minW":4.6,"z0":2.53}],
   112: ['wohnung', 'opa lena huber', 'Opa wird achtzig', 'Lena plant Opa Sepps Geburtstag.'],
   113: ['redaktion', 'berger lena huber', 'Fünfzig Jahre zu spät', 'Lena macht ein Praktikum in der Bibliothek, und ein Buch kommt sehr spät zurück.'],
   114: ['redaktion', 'adler anton berger', 'Lampenfieber', 'Das kleine Theater öffnet wieder, und Anton muss plötzlich selbst auf die Bühne.'],
