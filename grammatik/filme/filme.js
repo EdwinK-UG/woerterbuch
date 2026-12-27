@@ -8,7 +8,7 @@ export const FILME = {
   96: ['lokalredaktion', 'adler lena', 'Die erste Woche in der Redaktion', 'Lena arbeitet zum ersten Mal bei der Zeitung, und Frau Adler gibt Rat.', {"base":"k96b","art":true,"sets":["lokalredaktionsabend"],"clothes":["adler","lena"],"roomy":true,"minW":4.63,"z0":2.56}],
   98: ['probeDorfsaal', 'huber anton opa', 'Die Generalprobe', 'Frau Huber, Anton und Opa Sepp proben ein Theaterstück und tun so, als ob.', {"base":"k98b","art":true,"clothes":["huber","anton","opa"],"sets":["probeLesekueche"],"roomy":true,"minW":4.62,"z0":2.57}],
   100: ['museumDorfAbend', 'berger lena max', 'Die Nacht vor der Eröffnung', 'Morgen eröffnet die neue Ausstellung im Dorfmuseum, und Herr Berger und Lena haben noch viel vor.', {"base":"k100b","art":true,"sets":["museumDorfTag","museumDorfBuero"],"clothes":["berger","lena","max"],"roomy":true,"minW":4.69,"z0":2.58}],
-  105: ['dorf', 'anton adler', 'Auf dem Flohmarkt', 'Anton verkauft alte Dinge, und Frau Adler sucht einen Koffer.'],
+  105: ['flohmarktStand', 'anton adler', 'Auf dem Flohmarkt', 'Anton verkauft alte Dinge, und Frau Adler sucht einen Koffer.', {"base":"k105b","art":true,"sets":["flohmarktEingang","adlerWohnung"],"clothes":["anton","adler"],"roomy":true,"minW":4.38,"z0":2.58}],
   109: ['wohnung', 'lena berger huber', 'Wo oder wohin?', 'Im Reisebüro stehen nach der Renovierung überall Kartons.'],
   110: ['werkstatt', 'anton lena huber', 'Zentrale an Lena', 'Lena fährt mit dem Rad durch die Stadt, und Anton gibt ihr die Adressen durch.'],
   111: ['see', 'huber anton', 'Onkel Ferdis Bootshaus', 'Frau Huber hat ein Bootshaus geerbt und sucht es mit Anton.'],
