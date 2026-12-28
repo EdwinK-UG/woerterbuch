@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1,viewport-fit=cover"
+  /><title>Deutschklinik · C1</title
+  ><link rel="icon" href="data:," /><link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="frame.css" />
+  <body>
+    <div id="status" role="status">Loading film…</div>
+    <main class="wrap" hidden>
+      <div class="kicker" id="chapter"></div>
+      <h1 id="title"></h1>
+      <div class="grid">
+        <section class="screen">
+          <div class="stage">
+            <canvas
+              id="scene"
+              width="1280"
+              height="720"
+              role="img"
+              aria-label="Animated German lesson"
+            ></canvas>
+            <span id="spoken" class="sr"></span>
+            <button id="hit" aria-label="Play or pause"><span id="splash">Loading film…</span></button>
+          </div>
+          <div id="transport" hidden>
+            <div class="track">
+              <input aria-label="Timeline" type="range" step=".02" min="0" value="0" id="scrub" /><time
+                id="time"
+              ></time>
+            </div>
+            <nav>
+              <div class="tools">
+                <button title="Previous section" aria-label="Previous section" id="prev"></button
+                ><button id="play" aria-label="Play"></button
+                ><button id="next" title="Next section" aria-label="Next section"></button
+                ><button id="sound" aria-label="Mute"></button
+                ><button id="cc" class="cc" aria-label="Subtitles" aria-pressed="true" title="Subtitles (C)">
+                  <span>CC</span></button
+                ><button id="wide" title="Full screen" aria-label="Full screen"></button>
+              </div>
+              <select aria-label="Section" id="section"></select>
+              <button class="primary" id="practice">Play along</button>
+            </nav>
+            <details id="board" hidden>
+              <summary>Read the board</summary>
+              <div id="transcript"></div>
+            </details>
+          </div>
+        </section>
+        <section class="card" id="quiz" hidden>
+          <div class="bar">
+            <span id="round" class="kicker"></span
+            ><button id="qcc" class="cc" aria-label="Subtitles" aria-pressed="true"><span>CC</span></button
+            ><button id="qsound" aria-label="Mute"></button><button id="watch">← Watch</button>
+          </div>
+          <div id="marks"></div>
+          <h2 id="question"></h2>
+          <div id="choices"></div>
+          <form id="entry" hidden>
+            <div id="row" hidden></div>
+            <div id="bank" hidden></div>
+            <div id="typing">
+              <textarea
+                id="value"
+                lang="de"
+                aria-label="Write your answer"
+                placeholder="Auf Deutsch …"
+                rows="3"
+                spellcheck="false"
+              ></textarea>
+              <div id="letters"></div>
+            </div>
+            <button id="check" class="primary">Check</button>
+          </form>
+          <div id="message" aria-live="polite"></div>
+          <button id="again" hidden>Try again</button><button id="go" class="primary" hidden>Next →</button>
+        </section>
+      </div>
+      <div id="notice" role="status"></div>
+    </main>
+    <script src="../../assets/seedorf/lib/rive.js"></script>
+    <script type="module" src="load.js?v=1"></script>
+  </body>
+</html>

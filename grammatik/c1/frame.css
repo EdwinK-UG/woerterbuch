@@ -1,0 +1,47 @@
+@font-face {
+  font-family: Inter;
+  font-weight: 100 900;
+  src: url(../../assets/seedorf/schrift/inter.woff2) format('woff2');
+}
+@font-face {
+  font-family: Fraunces;
+  font-weight: 100 900;
+  src: url(../../assets/seedorf/schrift/fraunces.woff2) format('woff2');
+}
+[hidden],
+#chapter,
+h1 {
+  display: none !important;
+}
+#status {
+  text-align: center;
+  padding: 20vh 1.5rem 1rem;
+  font-weight: 600;
+}
+#status button {
+  padding: 0.55rem 1rem;
+  border: 1px solid;
+  border-radius: 1.5rem;
+}
+@media (min-height: 541px), (orientation: portrait) {
+  body:not(.game):not(.exercise) .wrap {
+    width: min(100%, max(320px, (100dvh - 144px) * 16 / 9));
+    padding: 0;
+  }
+  #transport,
+  details {
+    padding-inline: clamp(5px, 1vw, 12px);
+  }
+}
+
+@media (max-width: 670px) {
+  .wrap,
+  body:not(.game):not(.exercise) .wrap {
+    width: 100%;
+    padding: 0 0 10px;
+  }
+  #transport,
+  details {
+    padding-inline: 6px;
+  }
+}

@@ -1408,7 +1408,7 @@ const a1Film = c => c.level === 'A1' && !c.vocab && !isRef(c.n);
 const a2Film = c => c.level === 'A2' && !c.vocab && A1B1_NO[c.n] >= 31 && A1B1_NO[c.n] <= 50;
 const b1Film = c => c.level === 'B1' && !c.vocab && A1B1_NO[c.n] >= 51 && A1B1_NO[c.n] <= 85;
 const englishFilm = c => a1Film(c) ? 'a1' : a2Film(c) ? 'a2' : b1Film(c) ? 'b1' : '';
-const hasEarlierWatch = c => !c.vocab && !isRef(c.n) && WATCH_LEVELS.includes(c.level) && !!c.understand?.length && (c.level === 'A1' || !!c.film) && !WERKSTATT[c.n]?.hero;
+const hasEarlierWatch = c => !c.vocab && !isRef(c.n) && WATCH_LEVELS.includes(c.level) && !!c.understand?.length && (c.level === 'A1' || !!c.film) && !WERKSTATT[c.n]?.hero && !c1Players.has(c);
 const hasWatch = c => !englishFilm(c) && hasEarlierWatch(c);
 const watchBtn = c => (hasWatch(c) ? `<button class="btn sm" data-watch="${c.n}">${icn('play')} ${c.film ? U('Animation ansehen') : U('Video ansehen')}</button>` : '');
 /* Kapitel 57: the saw workshop, with Liv in 2D (grammatik/liv/werkstatt/) and in 3D (grammatik/werkstatt/). Neither holds
@@ -1551,6 +1551,28 @@ for (const [n, title] of [
   btn: ['film', 'users', title], card: [title, '', [['film', 'Animation starten', 'play']]], ...(WERKSTATT[n] ? { extra: WERKSTATT[n].btn } : {}) };   // extra: the chapter's earlier scene keeps its button
 for (const n of [127, 156, 166, 167]) WERKSTATT[n].fix = true;      // the film's cues bring corrections of the lesson's text (fixLesson)
 /* end of the B2 films */
+// C1 uses the signed lesson itself as the publication switch. An absent or older recording
+// must leave the existing chapter, illustration and watch controls in place.
+const c1Films = new Set([
+  417, 418, 419, 426, 427, 428, 429, 430, 431, 432, 437, 440, 441, 443, 445, 446, 449, 453, 456,
+  457, 461, 463, 464, 465, 466, 467, 468, 471, 472, 473, 475, 479, 483, 484, 485, 486, 487, 488,
+]);
+const c1Players = new WeakMap();
+function prepareC1(c, audio) {
+  c1Players.delete(c);
+  if (c.vocab || c.level !== 'C1' || !c1Films.has(c.n) || WERKSTATT[c.n]) return;
+  const prefix = 'k' + c.n + '-en-long|';
+  try {
+    const film = JSON.parse(audio?.[prefix + 'data|-']?.say || 'null');
+    if (film?.format !== 'c1-rive-v1' || film.id !== c.n || !film.lines || !film.labels) return;
+    const entries = Object.entries(film.lines);
+    if (!entries.length || !entries.every(([id, line]) => audio[prefix + id + '|' + line.who]?.url)) return;
+  } catch { return; }
+  const page = c.n === 417 ? 'repair' : 'index';
+  c1Players.set(c, { film: [`grammatik/c1/${page}.html?v=1&chapter=${c.n}`, c.title],
+    hero: true, inline: true, audio: true, langs: ['en'], btn: ['film'] });
+}
+
 // The grammar speaking trainer (grammatik/sprechen/, docs/speak-trainer.md): Liv talks with the learner about the
 // chapter. Only the founder and people with one of the founder's access codes see it; the Worker decides (/speak/access)
 // and checks every turn again.
@@ -1614,7 +1636,7 @@ function openInline(n, w) {
 }
 // A scene marked hero is the chapter's main picture: it loads at the top of the page, under a slim title, and fills
 // the rest of the screen (no scrolling needed to see it whole on a phone). The rest of the chapter follows below.
-const heroOf = c => !!englishFilm(c) || !!(WERKSTATT[c.n]?.hero && !c.vocab);
+const heroOf = c => !!englishFilm(c) || c1Players.has(c) || !!(WERKSTATT[c.n]?.hero && !c.vocab);
 function topBar() {         // measure the complete sticky header, even when its navigation wraps
   const header = document.querySelector('header'); if (!header) return 0;
   const position = getComputedStyle(header).position, r = header.getBoundingClientRect();
@@ -1634,7 +1656,7 @@ function focusHero(f) {
   requestAnimationFrame(() => requestAnimationFrame(focus));
   setTimeout(focus, 180);
 }
-function sceneFrameMessages(n, f, onClose) {   // the protocol of a scene frame: its lines, full screen, height, close
+function sceneFrameMessages(n, f, onClose, fitHeight) {   // the protocol of a scene frame: its lines, full screen, height, close
   const onMsg = async e => {
     if (e.source !== f.contentWindow || e.origin !== location.origin) return;
     const d = e.data || {};
@@ -1644,6 +1666,7 @@ function sceneFrameMessages(n, f, onClose) {   // the protocol of a scene frame:
       if (f.isConnected && f.src === source) f.contentWindow?.postMessage({ type: 'werkstatt-audio', audio }, location.origin);
     }
     else if (d.type === 'werkstatt-max') { f.classList.toggle('werk-max', !!d.on); document.documentElement.style.overflow = d.on ? 'hidden' : ''; }
+    else if (d.type === 'werkstatt-height' && fitHeight && Number.isFinite(d.h)) fitHeight(d.h);
     else if (d.type === 'werkstatt-height' && d.h > 100 && !f.dataset.hero) f.style.height = Math.min(4000, Math.ceil(d.h)) + 'px';
     else if (d.type === 'werkstatt-focus' && f.dataset.hero) { document.querySelector('[data-opening]')?.pauseOpening?.(); focusHero(f); }   // one film at a time
     else if (d.type === 'werkstatt-close' && onClose) { removeEventListener('message', onMsg); onClose(); }
@@ -1719,7 +1742,7 @@ function mountHero(c) {
   heroCleanup?.(); heroCleanup = null;
   const openingOff = mountOpening(c);
   const host = document.querySelector(`[data-werk-hero="${c.n}"]`); if (!host) { heroCleanup = openingOff; return; }
-  const filmEdition = englishFilm(c), old = WERKSTATT[c.n];
+  const filmEdition = englishFilm(c), old = c1Players.get(c) || WERKSTATT[c.n];
   const jumpQuery = /^#\/g\/\d+\/film\?([^/#]+)$/.exec(location.hash)?.[1];
   const destination = jumpQuery ? new URLSearchParams(jumpQuery) : null;
   const edition = destination?.get('edition') || '';
@@ -1754,15 +1777,17 @@ function mountHero(c) {
   if (filmEdition) f.dataset.filmEdition = filmEdition;
   f.allow = 'autoplay; fullscreen'; f.dataset.hero = '1'; f.className = 'gr-sceneframe';
   // Respect the actual visible room, including short screens and the mobile keyboard.
-  let resizeFrame = 0;
+  let resizeFrame = 0, contentHeight = 0;
   const size = () => {
     if (f.classList.contains('werk-max')) return;
     const viewport = window.visualViewport ? window.visualViewport.height : innerHeight;
-    f.style.height = Math.round(Math.max(180, Math.min(920, viewport - topBar() - bottomBar() - 12))) + 'px';
+    const room = Math.max(180, Math.min(920, viewport - topBar() - bottomBar() - 12));
+    f.style.height = Math.round(contentHeight || room) + 'px';
   };
   const queueSize = () => { cancelAnimationFrame(resizeFrame); resizeFrame = requestAnimationFrame(size); };
+  const fitHeight = c1Players.has(c) ? h => { contentHeight = Math.min(4000, Math.max(0, h)); queueSize(); } : null;
   host.append(f); size(); queueSize();
-  const off = sceneFrameMessages(c.n, f), observer = new ResizeObserver(queueSize);
+  const off = sceneFrameMessages(c.n, f, null, fitHeight), observer = new ResizeObserver(queueSize);
   let closeArchive = () => {};
   if (filmEdition && (old?.btn || hasEarlierWatch(c))) {
     const archive = document.createElement('details');
@@ -1836,7 +1861,7 @@ function filmAudio(n, edition=''){
   const list=(async()=>{
     const token=acct()||!window.APP_CONFIG?.openAccess?await ACCT.token():null;   // open access: signed-out visitors hear it too
     const r=await fetch(APP_CONFIG.workerUrl+'/film-audio?chapter='+encodeURIComponent(n)+(edition ? '&edition='+encodeURIComponent(edition) : ''),{headers:token?{Authorization:'Bearer '+token}:{},cache:'no-store'});
-    if(!r.ok){if(edition)filmAudioLists.delete(key);return null;}   // not recorded yet or not enrolled: silent
+    if(!r.ok){if(edition || c1Films.has(n))filmAudioLists.delete(key);return null;}   // not recorded yet or not enrolled: silent
     const d=await r.json();return Object.fromEntries((d.cues||[]).map(c=>[c.id,{url:c.url,seconds:c.seconds,say:c.say}]));
   })().catch(()=>{filmAudioLists.delete(key);return null;});   // network trouble: try again next time
   filmAudioLists.set(key,{at:Date.now(),list});return list;
@@ -1868,6 +1893,8 @@ async function chapter(n, anchor) {
   if (READY[n] && !allowed(n)) { const l = chLevel(n); V().innerHTML = `${back}<div class="empty"><span class="em">${icn('lock')}</span><h1 class="page">${en() ? 'Level' : 'Niveau'} ${H(l)} ${en() ? 'is locked' : 'ist gesperrt'}</h1><p class="sub">${window.KONTO && KONTO.org() ? (en() ? 'Your teacher unlocks new levels for you.' : 'Neue Niveaus schaltet deine Lehrkraft für dich frei.') : (en() ? `Enroll in ${l} to open this ${isV(n) ? 'topic' : 'chapter'}.` : `Schreib dich für ${l} ein, um dieses ${isV(n) ? 'Thema' : 'Kapitel'} zu öffnen.`)}</p><p>${lockBtn(l)}</p></div>`; icons(); return; }
   if (!READY[n]) { V().innerHTML = `${back}<div class="empty"><span class="em">${icn('hourglass')}</span><h1 class="page">${isV(n) ? 'Dieses Thema' : 'Kapitel ' + n} kommt bald</h1><p class="sub">Daran wird gerade gearbeitet.</p></div>`; icons(); return; }
   V().innerHTML = `<div class="loading"><div class="spin"></div>${en() ? 'Loading lesson …' : 'Kapitel wird geladen …'}</div>`;
+  const c1 = c1Films.has(n) && !WERKSTATT[n] && (acct() || window.APP_CONFIG?.openAccess)
+    ? Promise.race([filmAudio(n), new Promise(resolve => setTimeout(() => resolve(null), 4000))]) : null;
   try { await loadChapter(n); } catch (e) {
     if (!onCh(n)) return;
     V().innerHTML = `${back}<div class="empty"><span class="em">⚠️</span>${e.status === 401 || e.status === 403
@@ -1876,6 +1903,11 @@ async function chapter(n, anchor) {
     return;
   }
   if (!onCh(n)) return;
+  if (c1) {
+    const audio = await c1;
+    if (!onCh(n) || !CH[n]) return;
+    prepareC1(CH[n], audio);
+  }
   if (helpLang() !== 'de' && HL()?.eligible(CH[n])) { await loadHelp(CH[n], helpLang()); if (!onCh(n) || !CH[n]) return; }
   if (cur !== CH[n] || !V().querySelector('.gr-ch')) render(CH[n]);
   jump(anchor);
