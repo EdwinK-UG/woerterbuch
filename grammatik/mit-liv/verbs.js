@@ -1,0 +1,562 @@
+// The A1 edition supplies the film, narration and final game. Only the host
+// can load the lesson, save progress or report a completed exercise set.
+'use strict';
+const $ = id => document.getElementById(id);
+const root = $('app'), replay = $('replay');
+const esc = x => String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const icon = name => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.15" stroke-linecap="round" stroke-linejoin="round">${ICONS[name]}</svg>`;
+const button = (act, label, cls='link', attrs='') => `<button type="button" class="${cls}" data-act="${act}" ${attrs}>${label}</button>`;
+const next = (act,label) => button(act,label+icon('ArrowRight'),'primary');
+const plain = t => t.replace(/\{\w+:([^}]+)\}/g,'$1');
+const tag = 'a1-k2-en-long';
+const dataKey = tag+'|data|-';
+let host, lesson, film, lines, clips, state, player;
+const fresh = () => ({
+  part:0, view:'cinema', watched:{}, positions:{}, games:{}, practice:{}, reported:{},
+  pack:0, index:0, round:0, say:0
+});
+const save = () => host.save(state);
+const voice = new Audio();
+
+// Each act opens with a staging beat. Keep that beat when isolating a
+// particular explanation so its actors and props start in the right places.
+const cueOf = beat => {
+  const say = beat.find(step=>step.say)?.say;
+  return say?.id || say;
+};
+function excerpt(acts, from, to) {
+  let taking = false;
+  const result = [];
+  for (const act of acts) {
+    const [setup,...beats] = act.beats;
+    const cut = [setup];
+    for (const beat of beats) {
+      const cue = cueOf(beat);
+      if (cue===from) taking=true;
+      if (!taking) continue;
+      cut.push(beat);
+      if (cue===to) return [...result,{...act,beats:cut}];
+    }
+    if (cut.length>1) result.push({...act,beats:cut});
+  }
+  throw Error('The A1 film has changed');
+}
+
+function sequence() {
+  // The highlighted endings come from the learner's own chapter.
+  function ending(i, cue) {
+    const example = lesson.examples[i];
+    const answer = example.match(/\{e:([^}]+)\}/)[1];
+    const options = [...new Set(['e','st','t','en',answer])].sort();
+    return {kind:'choice',q:example.replace(/\{e:[^}]+\}/,'___'),options,right:options.indexOf(answer),cue};
+  }
+  function order(id, cue) {
+    const sentence = plain(lines[id].say).replace(/[.?!]$/,'');
+    return {kind:'order', q:'Build the question.', tiles:sentence.split(' ').reverse(), ok:[sentence],end:'?',cue};
+  }
+  const challenge = film.practice.map((item,i)=>({...item, cue:['e04','e09','e06','e07','e07','e08','e10','e13','e14','e12'][i]}));
+  const parts = [
+    ['The last dance ticket','A minute in the kitchen','e01','e03',
+      'Anton wants to dance. Who’s going to cook? Listen for the part of kochen that stays the same.',[]],
+    ['One cook, two endings','ich · du','e04','e05',
+      'Say the verb once for yourself and once for a friend. What changes?', [ending(0,'e04'),ending(1,'e04')]],
+    ['The six aprons','er · wir · ihr · Sie','l02','e08',
+      'Listen closely when Anton says ihr. Did he include himself?', [ending(3,'e07'),ending(4,'e07'),ending(5,'e08')]],
+    ['At the kitchen door','Statements and questions','h03','a04',
+      'Listen to Frau Huber. The verb moves when she asks a question. Does its ending change?', [order('h04','e09'),order('h05','e09')]],
+    ['Room for one more','An extra e','e10','e12',
+      'Try saying the words slowly. Listen for the extra syllable before the ending.', [ending(2,'e10'),ending(7,'e12')]],
+    ['On the dance floor','Shorter endings','a05','e14',
+      'What happens to the s in -st after a sharp sound?', [ending(6,'e13')]],
+    ['Tap the beat','Switch the verb','e15','e18',
+      'Tap once for each person. Can you change the verb and keep the rhythm?',
+      [{kind:'type',q:'Use spielen. „Du ___.“',ok:['spielst'],cue:'e18'},
+       {kind:'type',q:'Use spielen. „Er ___.“',ok:['spielt'],cue:'e18'}]],
+    ['Everyone dances','Team challenge','e19','e22',
+      'Listen for three ways to ask someone’s name. Then get every cook onto the dance floor.',challenge]
+  ];
+  return parts.map(([title,sub,from,to,tip,tasks])=>{
+    const acts = excerpt(film.acts,from,to);
+    const seconds = acts.flatMap(a=>a.beats).reduce((sum,b)=>sum+(lines[cueOf(b)]?.seconds||0),0);
+    return {title,sub,acts,tip,tasks,seconds:Math.round(seconds)};
+  });
+}
+
+window.startLiv = opts => {
+  if (window===parent || host) throw Error('Open the lesson from the course');
+  host=opts;
+  lesson=host.lesson;
+  film=JSON.parse(host.cues[dataKey].say);
+  lines=Object.fromEntries(Object.entries(host.cues).filter(([id])=>id.startsWith(tag+'|') && id!==dataKey)
+    .map(([id,line])=>[id.split('|')[1],line]));
+  if (film.world!=='kitchen' || film.practice.length!==10 ||
+      film.acts.some(a=>a.beats.some(b=>cueOf(b) && !lines[cueOf(b)]?.url))) throw Error('Incomplete A1 film');
+  clips=sequence();
+  state={...fresh(),name:opts.firstName,...opts.state};
+  render();
+};
+
+// Let the regular A1 player render the selected beats, including its native
+// audio unlock, captions and fullscreen controls. Never change the cached edition.
+function mountFilm(container, acts, key, ended) {
+  const frame = document.createElement('iframe');
+  frame.title = acts[0].name;
+  frame.allow='autoplay; fullscreen';
+  frame.src='../a1/index.html?chapter=2&hero=1&lang=en';
+  frame.className='kitchen';
+  const instance = player = {frame,acts,key,ended};
+  container.replaceChildren(frame);
+  instance.timer=setTimeout(()=>filmError(instance),25000);
+}
+function filmError(instance) {
+  if (player!==instance) return;
+  const container = instance.frame.parentNode;
+  stopFilm();
+  if ($('poster')) $('poster').hidden=true;
+  container.innerHTML=`<div class="panel pad">The film couldn’t load. ${button('retry','Try again')} · ${button('contents','Course content')}</div>`;
+}
+function stopFilm() {
+  if (!player) return;
+  clearTimeout(player.timer);
+  player.frame.remove();
+  player=null;
+}
+window.addEventListener('message',async e=>{
+  if (e.origin!==location.origin || !player || e.source!==player.frame.contentWindow) return;
+  const current=player, {frame,acts,key,ended}=current;
+  if (e.data?.type==='werkstatt-max') {
+    frame.classList.toggle('expanded',e.data.on);
+    return;
+  }
+  if (e.data?.type!=='werkstatt-ready' || e.data.scene!==tag) return;
+  const audio={...host.cues,[dataKey]:{say:JSON.stringify({...film,acts,start:{title:acts[0].name,text:''}})}};
+  e.source.postMessage({type:'werkstatt-audio',audio},location.origin);
+  try {
+    const api=e.source.__a1Film;
+    if (!await api.ready) throw Error('Stage unavailable');
+    if (player!==current) return;
+    clearTimeout(current.timer);
+    const {B,S}=api;
+    current.api=api;
+    const poster=key==null?null:$('poster');
+    const pos=key==null?null:state.positions[key];
+    festivalSet(api);
+    for (const id of ['goTry','try']) B.$(id).style.display='none';
+    const control=$('prompt')?.querySelector('[data-act="watch"]');
+    B.$('goWatch').textContent=key==null?'▶ Replay':'▶ Watch';
+    if (poster) {
+      poster.disabled=false;
+      poster.removeAttribute('aria-busy');
+      B.$('start').style.visibility='hidden';
+      B.$('goWatch').addEventListener('click',()=>{poster.hidden=true});
+    }
+    S.onEnd=()=>{
+      if (player!==current) return;
+      if (key!=null) delete state.positions[key];
+      B.$('start').style.display='';
+      B.$('goWatch').textContent='▶ Watch again';
+      if (frame.contentDocument.fullscreenElement) frame.contentDocument.exitFullscreen().catch(()=>{});
+      if (poster) poster.hidden=false;
+      ended();
+    };
+    let last=-1;
+    B.onFrame.push(()=>{
+      if (control && control.isConnected && key!=null) {
+        const label=S.mode!=='watch'?'Watch clip':S.paused?'Continue':'Pause';
+        control.disabled=!!S.feedbackSeeking;
+        if (control.textContent!==label) control.innerHTML=icon(label==='Pause'?'Pause':'Play')+label;
+      }
+      if (player!==current || key==null || S.mode!=='watch' || S.feedbackSeeking || Math.floor(S.t)===last) return;
+      last=Math.floor(S.t);
+      const pos=B.feedbackPosition();
+      if (pos) { state.positions[key]=pos; state.start=true; save(); }
+    });
+    if (pos && pos.index<=acts.length && pos.index>0) {
+      poster.hidden=true;
+      B.$('start').style.display='none';
+      B.watch(pos.index-1,pos); // the stage restores the picture and pauses for a tap
+    }
+  } catch { filmError(current); }
+});
+
+
+function guide(title, text, gesture='explain') {
+  return `<div class="guide"><canvas width="474" height="345" data-gesture="${gesture}" aria-hidden="true"></canvas>
+    <div class="brief"><strong>${esc(title)}</strong><p>${esc(text)}</p></div></div>`;
+}
+function animateLiv() {
+  const canvas=root.querySelector('[data-gesture]');
+  if (!canvas) return;
+  const img=new Image();
+  img.onload=()=>{
+    const ctx=canvas.getContext('2d');
+    let i=matchMedia('(prefers-reduced-motion: reduce)').matches ? 8 : 0;
+    function draw() {
+      if (!canvas.isConnected) return;
+      ctx.clearRect(0,0,474,345);
+      ctx.drawImage(img,i%5*474,Math.floor(i/5)*345,474,345,0,0,474,345);
+      if (++i<20 && !matchMedia('(prefers-reduced-motion: reduce)').matches) setTimeout(draw,100);
+    }
+    draw();
+  };
+  img.src=MOVES[canvas.dataset.gesture];
+}
+
+const gameKey = (k,i) => k+'-'+i;
+const pending = k => clips[k].tasks.findIndex((_,i)=>!state.games[gameKey(k,i)]?.ok);
+const complete = k => state.watched[k] && pending(k)<0;
+function clipList() {
+  const list=clips.map((c,k)=>{
+    const time=Math.floor(c.seconds/60)+':'+String(c.seconds%60).padStart(2,'0');
+    const selected=k===state.part;
+    return button('clip:'+k,`<span class="miniStill"><img alt="" src="short/kitchen${k||''}.webp">${complete(k)?icon('CircleCheck'):''}</span>
+      <span><strong>${k?k+'. ':''}${c.title}</strong><small>${c.sub}</small></span><time>${time}</time>`,
+      'reelItem'+(selected?' selected':''),selected?'aria-current="step"':'');
+  }).join('');
+  return `<aside class="reelList"><div class="between reelHead"><h2>Your clips</h2>
+    <span>${clips.slice(1).filter((_,i)=>complete(i+1)).length} / 7 games</span></div>${list}
+    <div class="reelFoot">${button('full',icon('Clapperboard')+'Full story')}${button('packs',icon('PencilLine')+'Üben')}</div></aside>`;
+}
+function cinema() {
+  const k=state.part, c=clips[k], name=state.name?', '+state.name:'';
+  root.innerHTML=`<div class="cinema"><div class="twoReels"><section class="watchColumn">
+    <div class="reelTitle"><div class="tag">${icon('Clapperboard')}A1 · Chapter 2 · ${k?'Clip '+k+' of 7':'Verb endings with Liv'}</div>
+    <h1>${c.title}</h1></div>
+    <div class="filmBox"><div id="screen"></div>
+    <button id="poster" aria-busy="true" data-act="watch" aria-label="Play ${esc(c.title)}" disabled>
+      <img src="short/kitchen${k||''}.webp" alt="">${icon('Play')}</button></div><div class="clipFoot" id="prompt"></div>
+    <div class="between belowReel">${button('examples',icon('BookOpen')+'Verb examples')}
+    ${button('speak',icon('Mic')+'Sprechen')}</div></section>${clipList()}</div></div>`;
+  function prompt() {
+    const seen=state.watched[k];
+    const action=!k?next('clip:1','Start clip 1'):next('game',complete(k)?'Play again':k===7?'Play along':'Your turn');
+    $('prompt').innerHTML=guide(!k?'Hallo'+name+'!':seen?'Ready to play?':'Listen with Liv',c.tip,!k?'wave':seen?'thumb':'present')+
+      (seen?action:button('watch',icon('Play')+(state.positions[k]?'Continue':'Watch clip'),'primary watchAction','disabled'));
+    animateLiv();
+  }
+  prompt();
+  mountFilm($('screen'),c.acts,k,()=>{
+    state.start=true;
+    state.watched[k]=true;
+    save();
+    prompt();
+    root.querySelector('.reelList').outerHTML=clipList();
+    $('prompt').querySelector('button').focus({preventScroll:true});
+  });
+}
+
+function openReplay(cue) {
+  voice.pause();
+  stopFilm();
+  const full=!cue;
+  replay.innerHTML=`<div class="between"><h2>${full?'Full story':'Listen again'}</h2>${button('close',icon('X')+' Back')}</div><div id="snippet"></div>`;
+  replay.showModal();
+  mountFilm($('snippet'),full?film.acts:excerpt(film.acts,cue,cue),null,()=>replay.querySelector('button').focus());
+}
+replay.onclose=()=>{
+  stopFilm();
+  if (state.view==='cinema') render();
+};
+
+function packs() {
+  const sets=lesson.exercises.map((p,k)=>{
+    const count=p.items.filter((_,j)=>state.practice[gameKey(k,j)]?.ok).length;
+    return button('pack:'+k,`<span class="sticker c${k%5}">${count===p.items.length?icon('Check'):k+1}</span>
+      <span><strong>${esc(p.title)}</strong><small>${esc(host.trans?.[p.title]||'')}</small>
+      <progress value="${count}" max="${p.items.length}"></progress></span>
+      <span class="total">${count}/${p.items.length}</span>${icon('ChevronRight')}`,'pack');
+  }).join('');
+  const done=lesson.exercises.every(p=>state.reported[p.id]);
+  root.innerHTML=`<div class="reelTitle"><div class="tag">Chapter 2 · Üben</div><h1>${done?'Geschafft!':'Pick a challenge'}</h1></div>
+    <div class="packlist">${sets}</div><div class="extras">${button('speak',icon('Mic')+'Sprechen')}${button('examples',icon('BookOpen')+'Examples')}</div>`;
+}
+
+function languageCards() {
+  const speak=state.view==='speak';
+  const list=speak?lesson.speak.items:lesson.examples;
+  const i=state.say, item=list[i];
+  const text=speak?item.cue[0][2]:plain(item);
+  const title=speak?item.cue.at(-1).at(-1):'Listen for the ending';
+  const body=speak?`<details><summary>Check your answer</summary>${esc(item.say)} ${button('hearAnswer',icon('Volume2'),'ib','aria-label="Hear the answer"')}</details>`
+    :esc(item).replace(/\{e:([^}]+)\}/g,'<mark>$1</mark>');
+  root.innerHTML=`<div class="exerciseWrap"><section class="panel task">
+    <div class="tag">${speak?'Sprechen':'Examples'} · ${i+1} of ${list.length}</div>
+    ${guide(title,speak?'Say your answer aloud, then check it.':'Say the sentence with Liv. Which person does the ending fit?')}
+    <div class="exercise" lang="de">${speak?esc(text):body} ${button('hear',icon('Volume2'),'ib','aria-label="Hear the sentence"')}</div>
+    ${speak?body:''}<div class="between foot">${button(i?'prevCard':'home','Previous')}${i+1<list.length?next('nextCard','Next'):next('packs','Üben')}</div></section></div>`;
+  animateLiv();
+}
+function pronounce(answer) {
+  const item=lesson.speak.items[state.say];
+  const text=state.view==='examples'?plain(lesson.examples[state.say]):answer?item.say:item.cue[0][2];
+  if (!window.speechSynthesis) return notice('Speech isn’t available on this device.');
+  const msg=new SpeechSynthesisUtterance(text);
+  msg.lang='de-DE';
+  msg.rate=.88;
+  msg.onerror=e=>{if (e.error!=='interrupted' && e.error!=='canceled') notice('German speech isn’t available on this device.')};
+  speechSynthesis.cancel();
+  speechSynthesis.speak(msg);
+}
+
+
+function gameScene(canvas,part,rec) {
+  const ctx=canvas.getContext('2d'), img=new Image();
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const focus=['pot','carrot','apron','question','clock','shoe','drum','ticket'][part];
+  const start=performance.now();
+  function draw(now) {
+    if (!canvas.isConnected) return;
+    const t=reduced?1:(now-start)/1000;
+    kitchen(ctx,t,rec.ok?'dance':focus);
+    const i=Math.min(19,Math.floor(t*10));
+    if (img.naturalWidth) ctx.drawImage(img,i%5*474,Math.floor(i/5)*345,474,345,-180,72,742,540);
+    if (!reduced && img.naturalWidth && t<3) requestAnimationFrame(draw);
+  }
+  img.onload=()=>draw(performance.now());
+  img.src=MOVES[rec.ok?'thumb':rec.wrong?'explain':'present'];
+  draw(start);
+}
+
+function currentTask() {
+  const game=state.view==='game';
+  const pack=game?clips[state.part]:lesson.exercises[state.pack];
+  const items=game?pack.tasks:pack.items;
+  const i=game?state.round:state.index;
+  const key=game?gameKey(state.part,i):gameKey(state.pack,i);
+  const records=game?state.games:state.practice;
+  const rec=records[key]??={values:[],order:[]};
+  const item=items[i];
+  return {game,pack,items,i,rec,item,kind:game?item.kind:pack.type};
+}
+function ruleFor({kind,item,pack}) {
+  if (kind==='order' || kind==='match') return 'e09';
+  if (pack.id==='t1' || pack.id==='t2') return 'e21';
+  const text=typeof item==='string'?item:item.q;
+  if (/öffn/i.test(text)) return 'e12';
+  if (/find|red/i.test(text)) return 'e11';
+  if (/arbeit|wart/i.test(text)) return 'e10';
+  if (/tanz|heiß|reis/i.test(text)) return 'e13';
+  if (/\b(ihr|wir|sie)\b/i.test(text)) return 'e07';
+  return 'e04';
+}
+function answerForm({pack,kind,item,rec}) {
+  const input=j=>`<input type="text" aria-label="Answer ${j+1}" data-field="${j}" maxlength="256" spellcheck="false" autocomplete="off" autocapitalize="none" value="${esc(rec.values[j]||'')}" ${rec.ok?'disabled':''}>`;
+  const box=t=>`<div class="exercise" lang="de">${t}</div>`;
+  if (kind==='fill') {
+    let j=0;
+    return box(esc(item).replace(/([\p{L}]*)\[\[.*?\]\]/gu,(_,stem)=>
+      `<span class="${stem?'stem':'verb'}">${stem}${input(j++)}</span>`));
+  }
+  const prompt=item.q||item.l ? `<h2>${esc(item.q||item.l)}</h2>` : '';
+  if (kind==='type') return prompt+box(esc(item.pre||'')+' '+input(0)+esc(item.end||''));
+  if (kind==='order') {
+    const tiles=rec.order.map((k,j)=>button('undo:'+j,esc(item.tiles[k]),'tileWord',rec.ok?'disabled':'')).join('');
+    const pool=item.tiles.map((v,k)=>[v,k]).sort(([a],[b])=>a.localeCompare(b,'de')).filter(([,k])=>!rec.order.includes(k));
+    return prompt+`<div class="choices built">${tiles}${esc(item.end)}</div><div class="choices">${
+      pool.map(([v,k])=>button('word:'+k,esc(v),'tileWord')).join('')}</div>`;
+  }
+  const options=kind==='match'?pack.items.map(it=>it.r).sort():item.options;
+  return prompt+`<div class="choices ${kind==='match'?'stack':''}">${options.map((v,k)=>{
+    const picked=rec.values.includes(v);
+    return button('pick:'+k,esc(v),picked?'selected':'',`aria-pressed="${picked}" ${rec.ok?'disabled':''}`);
+  }).join('')}</div>`;
+}
+function answerText({item,kind}) {
+  if (kind==='fill') return item.replace(/\[\[(.*?)\]\]/g,'$1');
+  if (kind==='choice') return item.q.replace('___',item.options[item.right]);
+  if (kind==='match') return item.r;
+  if (kind==='select') return item.ok.join(' · ');
+  return ((item.pre||'')+' '+item.ok[0]+(item.end||'')).trim();
+}
+function task() {
+  const ctx=currentTask(), {game,pack,items,i,item,rec,kind}=ctx;
+  const cue=game?item.cue:ruleFor(ctx);
+  const hint=lines[item.react?.[0]];
+  const title=pack.title;
+  const instruction=game?({order:'Tap the words in order. Tap again to undo.',choice:'Pick the missing ending or verb.',type:'Type the missing verb.'})[kind]:host.trans?.[pack.instr]||pack.instr;
+  const tip=rec.wrong && hint?plain(hint.say):instruction;
+  const firstRight=game && rec.ok && !rec.missed;
+  const feedback=rec.ok?`<div class="answerBox yes" role="status"><strong>${firstRight?'Richtig! First try!':'Richtig!'}</strong><p>${esc(answerText(ctx))}</p></div>
+     ${button('advance',(i+1<items.length?'Next question':game?'See results':'Finish this set')+icon('ArrowRight'),'primary full')}`:
+    `${rec.wrong?`<div class="answerBox again" role="status"><strong>Try again.</strong>
+       <details><summary>Show answer</summary>${esc(answerText(ctx))}</details></div>`:''}
+     <button class="primary full">Check answer</button>`;
+  root.innerHTML=`<div class="${game?'verbGame':'exerciseWrap'}">
+    ${game?`<div class="gameScene"><canvas width="1040" height="585" aria-label="Liv at the festival kitchen" role="img"></canvas></div>`:''}
+    <section class="panel task">
+    <div class="between"><div class="tag">${game?'Game':'Üben'} · ${i+1} of ${items.length}</div>
+    ${button(game?'home':'packs',icon('ListChecks')+(game?'Your clips':'All exercises'))}</div>
+    ${game?`<h2>${esc(title)}</h2><p>${esc(tip)}</p>`:guide(title,tip,rec.ok?'thumb':rec.wrong?'explain':'your')}
+    <form id="answer" class="${kind}">${answerForm(ctx)}${feedback}</form>
+    <div class="between foot">${button('replay:'+cue,icon('RotateCcw')+'Replay the rule')}
+    ${hint && rec.wrong?button('hint',icon('Volume2')+'Hear hint'):button('back',icon('ChevronLeft')+'Previous')}</div>
+  </section></div>`;
+  if (game) gameScene(root.querySelector('.gameScene canvas'),state.part,rec);
+  else animateLiv();
+  root.querySelectorAll('[data-field]').forEach(el=>el.oninput=()=>{
+    rec.values[+el.dataset.field]=el.value;
+    save();
+  });
+  $('answer').onsubmit=e=>{e.preventDefault();check(ctx)};
+}
+let noticeTimer;
+function notice(text) {
+  $('toast').textContent=text;
+  $('toast').hidden=false;
+  clearTimeout(noticeTimer);
+  noticeTimer=setTimeout(()=>$('toast').hidden=true,2500);
+}
+function check({game,kind,pack,items,item,i,rec}) {
+  if (rec.ok) return;
+  let row=rec.values.slice();
+  if (kind==='order') {
+    if (rec.order.length!==item.tiles.length) return notice('Use every word.');
+    row=[rec.order.map(k=>item.tiles[k]).join(' ')];
+  }
+  if (kind==='fill' || kind==='type') row=Array.from(root.querySelectorAll('[data-field]'),el=>el.value.trim());
+  if (!row.length || row.some(v=>!v)) return notice('Complete your answer first.');
+  voice.pause();
+  if (game) {
+    rec.ok=kind==='choice'?row[0]===item.options[item.right]:
+      item.ok.some(a=>a.toLowerCase()===row[0].replace(/[.?!]$/,'').toLowerCase());
+  } else {
+    const result=host.check(state.pack,i,row);
+    if (!result) return notice('Please reopen the chapter.');
+    rec.first??=row;
+    rec.ok=result.score===result.total;
+    if (rec.ok && !state.reported[pack.id]) {
+      const records=items.map((_,j)=>state.practice[gameKey(state.pack,j)]);
+      if (records.every(r=>r?.ok && r.first) && host.submit(pack.id,records.map(r=>r.first))) {
+        state.reported[pack.id]=true;
+      }
+    }
+  }
+  rec.wrong=!rec.ok;
+  if (rec.wrong) rec.missed=true;
+  save();
+  task();
+  root.querySelector('[data-act="advance"], [data-field], .choices button')?.focus({preventScroll:true});
+}
+
+function results() {
+  const k=state.part,c=clips[k];
+  const misses=c.tasks.filter((_,i)=>state.games[gameKey(k,i)].missed);
+  const more=k+1<clips.length;
+  root.innerHTML=`<div class="exerciseWrap"><section class="panel pad">
+    <div class="tag">${c.title}</div>
+    ${guide('Gut gemacht!',`You got ${c.tasks.length-misses.length} of ${c.tasks.length} right on your first try.`,'thumb')}
+    ${misses.length?button('replay:'+misses[0].cue,icon('RotateCcw')+'Review a tricky part'):''}
+    <div class="between foot">${button('game','Play again')}${more?next('clip:'+(k+1),'Next clip'):next('packs','Start Üben')}</div>
+  </section></div>`;
+  animateLiv();
+}
+
+function render() {
+  stopFilm();
+  voice.pause();
+  window.speechSynthesis?.cancel();
+  $('toast').hidden=true;
+  $('avatar').innerHTML=state.name?esc(Array.from(state.name)[0].toUpperCase()):icon('PencilLine');
+  const exercise=['packs','practice'].includes(state.view);
+  $('nav').innerHTML=button('home',icon('Route')+'My journey','nav'+(exercise?'':' picked'))+
+    button('packs',icon('PencilLine')+'Üben','nav'+(exercise?' picked':''))+
+    button('contents',icon('BookOpen')+'Course content','nav');
+  const views={cinema,game:task,results,packs,practice:task,examples:languageCards,speak:languageCards};
+  views[state.view]();
+  root.focus({preventScroll:true});
+  scrollTo(0,0);
+}
+function go(view, update={}) {
+  Object.assign(state,update,{view,start:true});
+  save();
+  render();
+}
+const settings=$('settings');
+settings.querySelector('form').onsubmit=e=>{
+  e.preventDefault();
+  state.name=$('firstName').value.trim().split(/\s+/)[0];
+  settings.close();
+  save();
+  render();
+};
+document.addEventListener('click',e=>{
+  const el=e.target.closest('[data-act]');
+  if (!el || el.disabled) return;
+  const [act,arg]=el.dataset.act.split(':'), n=+arg;
+  switch (act) {
+    case 'settings':
+      if (player?.api?.S.mode==='watch') player.api.B.setPaused(true);
+      voice.pause();
+      $('firstName').value=state.name||'';
+      $('confirmRestart').hidden=true;
+      settings.querySelector('[data-act="restart"]').textContent='Restart chapter';
+      return settings.showModal();
+    case 'cancelSettings': return settings.close();
+    case 'restart':
+      if ($('confirmRestart').hidden) {
+        $('confirmRestart').hidden=false;
+        el.textContent='Confirm restart';
+        return;
+      }
+      state={...fresh(),name:state.name};
+      settings.close();
+      save();
+      return render();
+    case 'contents': return host.content();
+    case 'level': return host.level();
+    case 'retry': if (replay.open) replay.close(); else render(); return;
+    case 'home': return go('cinema');
+    case 'clip': return go('cinema',{part:n});
+    case 'watch': {
+      const B=player?.api?.B;
+      if (B) B.$(B.S.mode==='watch'?'play':'goWatch').click();
+      return;
+    }
+    case 'close': return replay.close();
+    case 'full': return openReplay();
+    case 'replay': return openReplay(arg);
+    case 'examples': case 'speak': return go(act,{say:0});
+    case 'hear': case 'hearAnswer': return pronounce(act==='hearAnswer');
+    case 'nextCard': case 'prevCard': return go(state.view,{say:state.say+(act==='nextCard'?1:-1)});
+    case 'game': {
+      const k=state.part, at=pending(k);
+      if (at<0) clips[k].tasks.forEach((_,i)=>delete state.games[gameKey(k,i)]);
+      return go('game',{round:Math.max(0,at)});
+    }
+    case 'packs': return go('packs');
+    case 'pack': {
+      const at=lesson.exercises[n].items.findIndex((_,i)=>!state.practice[gameKey(n,i)]?.ok);
+      return go('practice',{pack:n,index:Math.max(0,at)});
+    }
+  }
+  if (!['game','practice'].includes(state.view)) return;
+  const {game,item,pack,kind,rec,i,items}=currentTask();
+  if (act==='advance' || act==='back') {
+    const at=i+(act==='advance'?1:-1);
+    if (at<0) return go(game?'cinema':'packs');
+    if (at>=items.length) return go(game?'results':'packs');
+    return go(state.view,game?{round:at}:{index:at});
+  }
+  if (rec.ok) return;
+  if (act==='hint') {
+    voice.src=lines[item.react[0]].url;
+    voice.play().catch(()=>notice('Read Liv’s hint above.'));
+    return;
+  }
+  if (act==='word') rec.order.push(n);
+  if (act==='undo') rec.order.splice(n,1);
+  if (act==='pick') {
+    const value=kind==='match'?pack.items.map(it=>it.r).sort()[n]:item.options[n];
+    rec.values=kind!=='select'?[value]:rec.values.includes(value)?rec.values.filter(v=>v!==value):[...rec.values,value];
+  }
+  rec.wrong=false;
+  save();
+  task();
+  root.querySelector(`[data-act="${el.dataset.act}"]`)?.focus({preventScroll:true});
+});
+document.addEventListener('visibilitychange',()=>{
+  if (!document.hidden) return;
+  player?.api?.B.setPaused(true);
+  voice.pause();
+  window.speechSynthesis?.cancel();
+});

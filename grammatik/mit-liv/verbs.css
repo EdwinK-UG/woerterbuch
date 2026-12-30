@@ -1,0 +1,53 @@
+#screen, #snippet { position:relative; border-radius:20px; overflow:hidden; background:#e4ebfe }
+.kitchen { display:block; width:100%; aspect-ratio:16/10; min-height:370px; border:0 }
+.kitchen.expanded { position:fixed; inset:0; height:100dvh; z-index:10 }
+.guide { display:flex; gap:12px; align-items:center; min-width:0 }
+.guide canvas { width:124px; flex:none; margin:0 -14px 0 -20px }
+.guide .brief { overflow-wrap:anywhere }
+.clipFoot button { flex:none }
+.clipFoot button:disabled { background:#7184ba; box-shadow:none }
+#replay { width:min(860px,94%); max-width:none; padding:14px }
+#replay .between { margin:0 6px 14px }
+#replay::backdrop { background:#071631aa }
+#replay h2 { font-size:21px }
+#answer .choices button { max-width:100%; min-width:60px; overflow-wrap:anywhere }
+#answer .choices button.selected { border-color:var(--blue); color:#1f42bb; background:var(--mist) }
+#answer .built { padding:12px; background:var(--mist); border-radius:18px; min-height:80px }
+#answer .built button { flex:none }
+#answer .built button, #answer.order .choices button { font-size:17px; padding:8px 13px }
+#answer.type input { display:block; width:100%; text-align:left }
+.task .guide { margin:18px 0 }
+.task .foot,.pad .foot { flex-wrap:wrap; margin-top:24px }
+.task summary { cursor:pointer; font-weight:600 }
+@media(max-width:640px) {
+  .bar .level { padding:5px 7px; font-size:12px }
+  .kitchen { min-height:345px }
+  .guide canvas { width:98px; margin-right:-10px }
+  .guide .brief p { font-size:15px }
+  #replay { padding:8px }
+}
+.filmBox { position:relative }
+#poster { position:absolute; inset:0; width:100%; height:100%; overflow:hidden; border-radius:20px; background:#95dfff }
+#poster img { width:100%; height:100%; object-fit:cover }
+#poster .ic { position:absolute; left:3%; top:5%; width:clamp(44px,7vw,70px); height:auto; aspect-ratio:1; padding:2%; border-radius:50%; color:white; background:#173467dd; fill:currentColor; border:3px solid white; box-shadow:0 4px 14px #14255933 }
+#poster:hover:enabled .ic { background:var(--blue) }
+#answer.fill .stem { white-space:nowrap }
+#answer.fill input { display:inline-block; min-width:0; width:3.1em; margin:0 2px; padding:3px 5px }
+#answer.fill .verb input { width:9em; max-width:100% }
+
+.filmBox:has(#poster:not([hidden])) .kitchen { aspect-ratio:16/9; min-height:0 }
+#poster[aria-busy] .ic { opacity:.7 }
+.verbGame { display:grid; grid-template-columns:1.12fr 1fr; gap:24px; align-items:start }
+.gameScene canvas { display:block; width:100%; border-radius:20px }
+.verbGame .task h2 { font-family:var(--serif) }
+.verbGame #answer h2 { font-family:inherit; margin-top:20px }
+@media(max-width:860px) {
+  .verbGame { grid-template-columns:100%; max-width:590px; margin:auto; gap:14px }
+  .gameScene canvas { max-height:32vh; object-fit:cover; object-position:50% 65% }
+  .verbGame .task p { margin-top:4px; font-size:15px }
+  .verbGame #answer h2 { margin-top:12px }
+}
+#settings { width:min(430px,94%); padding:22px }
+#settings p { margin:16px 0 }
+#settings .foot { margin-top:16px; flex-wrap:wrap }
+#confirmRestart { color:#874200 }

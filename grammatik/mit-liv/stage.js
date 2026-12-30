@@ -413,6 +413,14 @@ function tick(now){
 function loop(now){requestAnimationFrame(loop);tick(now)}
 requestAnimationFrame(loop);
 return {
+ // Share the fair and its drawing style with the Chapter 2 cooking stand.
+ fairground(ctx,t,paint){
+  const previous=c;c=ctx;
+  try {
+   sky(t);bunting(t);
+   paint({at,back,grad,box,oval,path,line,text,star,shoes,label,person});
+  } finally { c=previous }
+ },
  mount(canvas,id,opts={}){
   cv=canvas;c=cv.getContext('2d');active=true;scene={id,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,...opts};reply=null;stamp=performance.now()-(opts.offset||0)*1000;last=0;
   draw(id,0,null,opts.caption)
