@@ -8,16 +8,16 @@
    `set` and `cast` repeat the file's own `set` and `cast` so the web page can start loading the set and the figures
    before the private file arrives (tests/scene-format.test.cjs checks that they match). `langs`: the versions the scene
    has (default all four; the B2–C1 films have 'de' and 'en'), for the language switch and the feedback form. */
-import { createStage, $, rich, LANG, LANGS, T } from './stage.js?v=21';
-import { createDirector } from './regie.js?v=18';
+import { createStage, $, rich, LANG, LANGS, T } from './stage.js?v=22';
+import { createDirector } from './regie.js?v=19';
 import { createStrip, wheel as makeWheel } from './satzband.js?v=16';
 import { createPractice } from './practice.js?v=16';
 import { createBlase } from './blase.js?v=16';
 import { createTafel } from './tafel.js?v=16';
 import { createLicht } from './licht.js?v=16';
 import { createFx } from './tiere.js?v=8';
-import { sfx, play, unlockSfx } from './sfx.js?v=16';
-import { createKlang } from './klang.js?v=17';
+import { sfx, play, unlockSfx } from './sfx.js?v=17';
+import { createKlang } from './klang.js?v=18';
 import { createHaende } from './haende.js?v=16';
 import { createFilmclip } from './filmclip.js?v=16';
 import { createDetails } from './details.js?v=16';
@@ -29,8 +29,8 @@ import { createRedaktion } from './sets/redaktion.js?v=8';
 // k87: station set
 import { createBahnhof } from './sets/bahnhof.js?v=8';
 import { createKulisse } from './sets/kulisse.js?v=8';
-import { bakeable, preloadFilm, ownArt, M as manifest } from './baked.js?v=16';
-import { createRequisiten } from './requisiten.js?v=16';
+import { bakeable, preloadFilm, ownArt, M as manifest } from './baked.js?v=17';
+import { createRequisiten } from './requisiten.js?v=17';
 
 const SETS = { werkstatt: createWerkstatt, dorf: createVillage, see: createSee, wohnung: createWohnung, redaktion: createRedaktion, /* k87 */ bahnhof: createBahnhof };
 
@@ -66,7 +66,7 @@ function ensure(id, tag, before) {          // the layers every scene may need, 
   return el;
 }
 
-export function playScene({ base, set: setName, sets: more = [], cast, cases = false, feedback, langs = LANGS, hook, minW = 4.3, roomy = false, art = false, z0, edge, clothes = [], corner = false, details = false, makeSet, sceneTag, sprites, onSceneLoad, keepTrying = false }) {
+export function playScene({ base, set: setName, sets: more = [], cast, cases = false, feedback, langs = LANGS, hook, minW = 4.3, roomy = false, art = false, z0, edge, clothes = [], corner = false, details = false, makeSet, sceneTag, sprites, cast3d = null, onSceneLoad, keepTrying = false }) {
   if (art) ownArt(base);                                   // this film's own pictures, things and places (assets/film/<base>/)
   ensure('fxb', 'canvas', 'people'); ensure('fx', 'canvas', 'fg');
   for (const id of ['cards', 'wheel', 'lamps', 'merk']) ensure(id, 'div');
@@ -136,7 +136,7 @@ export function playScene({ base, set: setName, sets: more = [], cast, cases = f
     const s0 = other ? ((manifest('sets/' + name) || {}).state || {}) : (S.lines && S.lines.setStart) || {};
     for (const [k, v] of Object.entries(s0)) s.V[k] = k === 'sign' ? (v ? (B.data('signs')[v] ?? v) : v) : v;
   }
-  const D = createDirector({ B, set, fx, bubble, ani, overlays, hold, chase, props, useSet, klang, haende, filmclip });
+  const D = createDirector({ B, set, fx, bubble, ani, overlays, hold, chase, props, useSet, klang, haende, filmclip, cast3d });
 
   /* ---------- every scene starts clean: overlays closed, the set as the file starts it ---------- */
   function clearAll() {
@@ -234,6 +234,7 @@ export function playScene({ base, set: setName, sets: more = [], cast, cases = f
       const P = stage(), ppl = (P.cast || []).filter((k) => A[k]);
       if (ppl.some((k) => !A[k].clean)) B.caption('elisa', T('wait'));
       await need(...ppl); B.live(gen);
+      if (cast3d && P.clips) { for (const k of ppl) A[k].home?.(); await cast3d.ready(P.clips); B.live(gen); }
       B.cast(...ppl); await D.now(P.start);
       let part = null; const parts = B.data('parts'), items = B.data('practice') || [];
       for (let i = from; i < items.length; i++) {
@@ -283,7 +284,7 @@ export function playScene({ base, set: setName, sets: more = [], cast, cases = f
   const scenes = (lines) => {
     onSceneLoad?.(lines);
     klang.preload();
-    if (roomy) preloadFilm({ a: lines.acts, b: lines.boards, c: lines.practice, d: lines.practiceStage, things: lines.things }, lines.sets || []);
+    if (roomy) preloadFilm({ a: lines.acts, b: lines.boards, c: lines.practice, d: lines.practiceStage, things: lines.things, setItems: lines.setItems }, lines.sets || []);
     for (const [key, kind] of Object.entries(lines.animals || {})) ani[key] = ani[key] || fx.animal(key, kind);
     return D.actsToScenes(lines.acts);
   };

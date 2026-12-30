@@ -270,7 +270,7 @@ export function createStage({ set, priv, tag, keys, onCast = () => {}, z0 = 2.75
       if (!a.r) return;
       if (a.key === 'opa' && set.V.holdOpa !== undefined) setB(a, 'holding', Boolean(set.V.holdOpa));
       const f = set.foot(a.x, a.d), scale = set.V.cam.z * f.k, height = a.C.m * scale;
-      const { x, y, w, h, clip } = set.actorLayout?.(a) ?? {
+      const { x, y, w, h, clip } = (a.layout ? a.layout(f, scale) : set.actorLayout?.(a)) ?? {
         x: f.x - height * .375, y: f.y - ((a.y || 0) + (a.bob || 0)) * scale - height * a.C.g / 2048,
         w: height * .75, h: height,
       };
@@ -290,6 +290,7 @@ export function createStage({ set, priv, tag, keys, onCast = () => {}, z0 = 2.75
     return out;
   }
   function bodyRect(a) {
+    if (a.body) return a.body(set.foot(a.x, a.d), set.V.cam.z);
     const body = set.actorLayout?.(a)?.body;
     if (body) return body;
     const f = set.foot(a.x, a.d), h = a.C.m * set.V.cam.z * f.k * 0.86, hs = S.roomy && a.sit ? h * 0.78 : h; return { x: f.x - h * 0.2, y: f.y - hs - (a.y || 0) * set.V.cam.z * f.k, w: h * 0.4, h: hs }; }
@@ -428,6 +429,7 @@ export function createStage({ set, priv, tag, keys, onCast = () => {}, z0 = 2.75
     const talkers = [...new Set(lns.flatMap(([, l]) => l.who.split('+')))].map((k) => A[k]).filter(Boolean);
     const framed = opt.frame === false ? [] : (opt.frame ? opt.frame.map((k) => A[k]) : talkers).filter(inBase);
     if (S.zoom === false) { /* the camera stays; the spotlight shows who speaks */ } else if (isNarrator(l0.who)) wide(); else if (framed.length && framed.length === (opt.frame || talkers).length) closeUp(framed);
+    S.speaking = id0; S.spoke = S.t;      // (since k417) klang.js: a voice is on its way, the sounds step back before it begins
     const clips = lns.map(([id]) => S.audio.get(id)).filter(Boolean);
     const reading = Math.max(1.2, plain(l0.text).length * 0.068 + 0.5);
     // During a jump, play back the stage actions without fetching or playing each earlier voice.
@@ -467,7 +469,7 @@ export function createStage({ set, priv, tag, keys, onCast = () => {}, z0 = 2.75
         if (current) { current.end = S.t; current.duration = Number.isFinite(player.duration) ? player.duration : player.currentTime; }
       }
       await wait(0.25, gen);
-    } finally { talkers.forEach((a) => setB(a, 'talking', false)); ton.done(); }
+    } finally { if (S.speaking === id0) S.speaking = null; S.spoke = S.t; talkers.forEach((a) => setB(a, 'talking', false)); ton.done(); }
   }
 
   // a scene file may say where a recording pauses (timing, since k88): { line id: [[text share, time share], …] }, one pair per

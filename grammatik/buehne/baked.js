@@ -25,6 +25,8 @@ export async function preloadFilm(data, sets = []) {
   const [B, T] = await Promise.all([ready('bilder'), ready('tiere')]), names = new Set(JSON.stringify(data).match(/"[\w.-]+"/g)?.map((x) => x.slice(1, -1)));
   if (T && data.things) Object.assign(T.things, data.things);      // things that show words of the lesson: images inside the private scene file (since k176)
   for (const [m, k] of [[B && B.pictures, 'file'], [T && T.things, 'file']]) for (const [n, e] of Object.entries(m || {})) if (names.has(n) && e[k]) { image(e[k]); if (e.wheels) image(e.wheels.file); }
+  // (since k417r) parts of a place that show words of the lesson: { place: [[the part they lie under, name, part], …] }
+  for (const [n, parts] of Object.entries(data.setItems || {})) { const m = await ready('sets/' + n); if (m) for (const [before, name, it] of parts) if (!m.items[name]) { const im = new Image(); im.src = it.file; await im.decode().catch(() => {}); imgs[it.file] = im; m.items[name] = it; const at = m.back.indexOf(before); m.back.splice(at < 0 ? m.back.length : at, 0, name); } }
   for (const n of sets) { const m = await ready('sets/' + n); if (m) preload(setFiles(m)); }
 }
 export const ready = (name) => Promise.all([manifest(name), store.own]).then(() => M(name));
@@ -61,7 +63,7 @@ export function cell(c, img, e, i, dx, dy, dw, dh) {
 export function picture(c, name, t, x, y, w, h) {
   const B = M('bilder'), e = B && B.pictures[name]; if (!e) return false;
   const im = image(e.file); if (!im) return false;
-  cell(c, im, { ...e, frame: B.frame }, loopFrame(e, t), x, y, w, h); return true;
+  cell(c, im, { frame: B.frame, ...e }, loopFrame(e, t), x, y, w, h); return true;
 }
 // is there a baked picture of this name? (since the C1 films: pictures may exist only as baked files)
 export const hasPicture = (name) => { const B = M('bilder'); return !!(B && B.pictures[name]); };

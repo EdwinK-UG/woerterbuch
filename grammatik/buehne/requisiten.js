@@ -287,7 +287,8 @@ export function createRequisiten(B) {
     const pw = w + px * 1.2, ph = px * 1.9;
     c.save();
     look = p.look;
-    if (p.look === 'paper') { c.fillStyle = '#fffdf6'; c.shadowColor = 'rgba(0,0,0,.25)'; c.shadowBlur = 6; rounded(c, -pw / 2, -ph / 2, pw, ph, px * 0.2); c.fill(); }
+    if (p.look === 'paint') { /* (since k417) only the letters, painted on what stands behind them */ }
+    else if (p.look === 'paper') { c.fillStyle = '#fffdf6'; c.shadowColor = 'rgba(0,0,0,.25)'; c.shadowBlur = 6; rounded(c, -pw / 2, -ph / 2, pw, ph, px * 0.2); c.fill(); }
     else if (p.look === 'stone') {            // carved in grey stone: reality, solid
       c.fillStyle = '#a9adb2'; rounded(c, -pw / 2, -ph / 2, pw, ph, px * 0.35); c.fill();
       c.fillStyle = 'rgba(255,255,255,.22)'; rounded(c, -pw / 2 + 3, -ph / 2 + 3, pw - 6, ph * 0.4, px * 0.3); c.fill();

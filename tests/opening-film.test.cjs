@@ -25,11 +25,12 @@ test('it comes before the scene, plays inline, and no voice or film lies in the 
   // allows only those its manifest names)
   assert.deepEqual(walk(path.join(ROOT, 'assets', 'film')).filter((f) => !/\.(webp|json|riv)$|(^|\/)snd\/[a-z]+\.mp3$/.test(f)), []);
 });
+// (`cast`: the drawn movements of a film with the 3D cast, since k417r)
 test("a film's own art: every file its manifest names is there, and nothing else", () => {
   const dir = path.join(ROOT, 'assets', 'film');
   for (const base of fs.readdirSync(dir)) {
     if (!fs.existsSync(path.join(dir, base, 'art.json'))) { assert.deepEqual(fs.readdirSync(path.join(dir, base)), ['opening.webp'], base); continue; }   // an opening film alone
-    const a = JSON.parse(fs.readFileSync(path.join(dir, base, 'art.json'), 'utf8')), named = [...Object.values(a.pictures), ...Object.values(a.things), ...Object.values(a.sets).flatMap((s) => Object.values(s.items))].flatMap((e) => [e.file, e.wheels && e.wheels.file]).concat(Object.values(a.clothes || {}), Object.values(a.sounds || {})).filter(Boolean);
+    const a = JSON.parse(fs.readFileSync(path.join(dir, base, 'art.json'), 'utf8')), named = [...Object.values(a.pictures), ...Object.values(a.things), ...Object.values(a.sets).flatMap((s) => Object.values(s.items))].flatMap((e) => [e.file, e.wheels && e.wheels.file]).concat(Object.values(a.clothes || {}), Object.values(a.sounds || {}), Object.values(a.cast || {})).filter(Boolean);
     assert.deepEqual(walk(path.join(dir, base)).filter((f) => !['art.json', 'opening.webp'].includes(f)).sort(), [...new Set(named)].sort(), base);
   }
 });

@@ -295,7 +295,7 @@ const CSS = `
   html:has(iframe[data-hero]) header nav.tabs{display:none!important}
   html:has(iframe[data-hero]) header .bar{padding-block:6px;min-height:52px}
 }
-.gr-parthead{display:flex;gap:.8rem;align-items:flex-start;margin:0 0 .75rem}
+.gr-scene-first{margin-bottom:2rem}.gr-parthead{display:flex;gap:.8rem;align-items:flex-start;margin:0 0 .75rem}
 .gr-parthead h2{font-family:Fraunces,serif;font-weight:600;font-size:1.3rem;line-height:1.15;margin:0}
 .gr-parthead .gr-eyebrow{margin:0 0 .15rem}.gr-parthead p:last-child{margin:.2rem 0 0;color:var(--mut);font-size:.95rem;max-width:44rem}
 .gr-partno{flex:0 0 auto;width:2.1rem;height:2.1rem;border-radius:50%;display:grid;place-items:center;background:var(--ac);color:#fff;font-family:Fraunces,serif;font-weight:700;font-size:1.1rem;margin-top:.1rem}
@@ -1638,8 +1638,15 @@ const c1Films = new Set([
   457, 461, 463, 464, 465, 466, 467, 468, 471, 472, 473, 475, 479, 483, 484, 485, 486, 487, 488,
 ]);
 const c1Players = new WeakMap();
+// Two films on one page: the chapter's 3D film stands first, the film above stays below it. Its own recordings are its
+// publication switch, too (cues of the chapter's manifest under a key of its own).
+const C1_3D = {
+  417: { key: 'k417r', page: 'grammatik/reparaturcafe/index.html?v=1', title: 'Im Reparaturcafé, in 3D', text: 'Anton und Herr Berger reparieren Fahrräder und zeigen dir dabei die Grammatik. Danach übst du selbst.',
+    other: 'Im Reparaturcafé, gezeichnet', otherText: 'Dieselbe Grammatik in einer zweiten Animation, mit eigenen Übungen.' },
+};
+const c1Twice = new WeakSet();
 function prepareC1(c, audio) {
-  c1Players.delete(c);
+  c1Players.delete(c); c1Twice.delete(c);
   if (c.vocab || c.level !== 'C1' || !c1Films.has(c.n) || WERKSTATT[c.n]) return;
   const prefix = 'k' + c.n + '-en-long|';
   try {
@@ -1651,6 +1658,7 @@ function prepareC1(c, audio) {
   const page = c.n === 417 ? 'repair' : 'index';
   c1Players.set(c, { film: [`grammatik/c1/${page}.html?v=3&chapter=${c.n}`, c.title],
     hero: true, inline: true, audio: true, langs: ['en'], btn: ['film'] });
+  if (C1_3D[c.n] && audio[C1_3D[c.n].key + '-en-long|data|-']?.say) c1Twice.add(c);
 }
 
 // The grammar speaking trainer (grammatik/sprechen/, docs/speak-trainer.md): Liv talks with the learner about the
@@ -1939,6 +1947,21 @@ function mountOpening(c) {
   box.pauseOpening = letGo;
   return () => { gone = true; stopStarting(); video.pause(); detach(); release(); };
 }
+const pauseFrame = f => f?.contentWindow?.postMessage({ type: 'werkstatt-pause' }, location.origin);
+// the 3D film above the chapter's other film; `other` is that film's frame: whichever is started, the other one stops
+function mount3d(c, other) {
+  const o = c1Twice.has(c) && C1_3D[c.n], below = other.parentNode; if (!o) return () => {};
+  below.insertAdjacentHTML('beforebegin', `${partHead(1, 'Animation mit Übungen', o.title, o.text)}<div class="gr-scene gr-scene-first" data-film-3d="${c.n}"></div>${partHead(2, 'Animation mit Übungen', o.other, o.otherText)}`);
+  const host = document.querySelector(`[data-film-3d="${c.n}"]`);
+  const f = document.createElement('iframe'); f.title = U(o.title); f.allow = 'autoplay; fullscreen'; f.dataset.hero = '1'; f.className = 'gr-sceneframe'; f.src = o.page + '&hero=1&lang=en&pick=1';
+  const size = () => { if (!f.classList.contains('werk-max')) f.style.height = Math.round(Math.max(180, Math.min(920, (window.visualViewport ? visualViewport.height : innerHeight) - topBar() - bottomBar() - 12))) + 'px'; };
+  host.append(f); size();
+  const off = sceneFrameMessages(c.n, f), observer = new ResizeObserver(size);
+  const started = e => { if (e.origin !== location.origin || e.data?.type !== 'werkstatt-focus') return; if (e.source === f.contentWindow) pauseFrame(other); else if (e.source === other.contentWindow) pauseFrame(f); };
+  addEventListener('message', started); addEventListener('resize', size); window.visualViewport?.addEventListener('resize', size);
+  for (const el of document.querySelectorAll('header, nav.tabs')) observer.observe(el);
+  return () => { off(); observer.disconnect(); removeEventListener('message', started); removeEventListener('resize', size); window.visualViewport?.removeEventListener('resize', size); };
+}
 let heroCleanup = null;
 function mountHero(c) {
   heroCleanup?.(); heroCleanup = null;
@@ -1988,7 +2011,9 @@ function mountHero(c) {
   };
   const queueSize = () => { cancelAnimationFrame(resizeFrame); resizeFrame = requestAnimationFrame(size); };
   const fitHeight = c1Players.has(c) ? h => { contentHeight = Math.min(4000, Math.max(0, h)); queueSize(); } : null;
+  if (c1Twice.has(c)) f.loading = 'lazy';      // the second film of the page loads when the reader comes near it
   host.append(f); size(); queueSize();
+  const off3d = mount3d(c, f);
   const off = sceneFrameMessages(c.n, f, null, fitHeight), observer = new ResizeObserver(queueSize);
   let closeArchive = () => {};
   if (filmEdition && (old?.btn || hasEarlierWatch(c))) {
@@ -2032,7 +2057,7 @@ function mountHero(c) {
   }
   for (const el of document.querySelectorAll('header, nav.tabs')) observer.observe(el);
   addEventListener('resize', queueSize); window.visualViewport?.addEventListener('resize', queueSize);
-  heroCleanup = () => { openingOff(); off(); closeArchive(); observer.disconnect(); cancelAnimationFrame(resizeFrame); removeEventListener('resize', queueSize); window.visualViewport?.removeEventListener('resize', queueSize); };
+  heroCleanup = () => { openingOff(); off3d(); off(); closeArchive(); observer.disconnect(); cancelAnimationFrame(resizeFrame); removeEventListener('resize', queueSize); window.visualViewport?.removeEventListener('resize', queueSize); };
 
 }
 function openWerkstatt(n, kind) {

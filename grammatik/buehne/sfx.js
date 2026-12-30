@@ -2,12 +2,14 @@
    a soft "right" and "not yet". Quiet on purpose; muted together with the voices. */
 let ctx = null, out = null;
 export const sfx = { muted: false };
+const level = globalThis.__sfxLevel || (globalThis.__sfxLevel = { k: 1, outs: [] });      // one level for the page: some files import this module with ?v=…, some without
 function ac() {
-  if (!ctx) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; ctx = new C(); out = ctx.createGain(); out.gain.value = 0.35; out.connect(ctx.destination); }
+  if (!ctx) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; ctx = new C(); out = ctx.createGain(); out.gain.value = 0.35 * level.k; out.connect(ctx.destination); level.outs.push(out); }
   if (ctx.state !== 'running' && ctx.state !== 'closed') ctx.resume().catch(() => {});
   return ctx;
 }
 export function unlockSfx() { ac(); }
+sfx.duck = (x) => { level.k = x; for (const o of level.outs) o.gain.value = 0.35 * x; };      // (since k417) klang.js: softer under a voice
 export const audioContext = ac;      // klang.js: a film's own recordings
 function tone(f0, f1, dur, type = 'sine', vol = 0.5, at = 0) {
   const c = ac(); if (!c || sfx.muted) return; const t = c.currentTime + at, o = c.createOscillator(), g = c.createGain();

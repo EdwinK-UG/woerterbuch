@@ -40,7 +40,7 @@ function setup(t) {
   return w;
 }
 
-async function open(w, n, state) {
+async function open(w, n, state, more = []) {
   const prefix = 'k' + n + '-en-long|';
   const data = {
     format: 'c1-rive-v1',
@@ -49,6 +49,7 @@ async function open(w, n, state) {
     labels: {},
   };
   const cues = [{ id: prefix + 'data|-', say: state === 'legacy' ? 'invalid' : JSON.stringify(data) }];
+  cues.push(...more);
   if (state !== 'incomplete') cues.push({ id: prefix + 'a|voice', url: 'https://media.test/clip', say: '' });
   w.fetch = async (url) =>
     url.startsWith('/lessons?')
@@ -80,4 +81,24 @@ test('C1 loads both players and leaves existing or reserved lessons alone', asyn
   assert.match((await open(w, 415, 'ready')).src, /grammatik\/gartenbahn\//);
   assert.match((await open(w, 417, 'ready')).src, /grammatik\/c1\/repair\.html\?/);
   assert.match((await open(w, 488, 'ready')).src, /grammatik\/c1\/index\.html\?/);
+});
+
+test('C1 chapter 9 shows its 3D film above the other one, and starting one stops the other', async (t) => {
+  const w = setup(t);
+  const other = await open(w, 417, 'ready', [{ id: 'k417r-en-long|data|-', say: '{}' }]);
+  const frames = () => [...w.document.querySelectorAll('iframe[data-hero]')];
+  assert.match(other.src, /grammatik\/reparaturcafe\/index\.html\?.*lang=en/);
+  assert.equal(frames().length, 2);
+  assert.match(frames()[1].src, /grammatik\/c1\/repair\.html\?/);
+  assert.equal(frames()[1].loading, 'lazy');
+  assert.equal(w.document.querySelectorAll('.gr-parthead').length, 2);
+  const told = [[], []];
+  frames().forEach((f, i) => { f.contentWindow.postMessage = (m) => told[i].push(m.type); });
+  const start = (i) => w.dispatchEvent(new w.MessageEvent('message', { data: { type: 'werkstatt-focus' }, origin: w.location.origin, source: frames()[i].contentWindow }));
+  start(0);
+  assert.deepEqual(told, [[], ['werkstatt-pause']]);
+  start(1);
+  assert.deepEqual(told, [['werkstatt-pause'], ['werkstatt-pause']]);
+  await open(w, 418, 'ready');
+  assert.equal(frames().length, 1);
 });

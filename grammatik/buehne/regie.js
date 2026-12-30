@@ -173,11 +173,12 @@ export function createDirector(ctx) {
   const run = async (steps) => { for (const s of steps || []) await beat([s]); };       // a list of steps, one after another
   const now = (steps) => beat(steps || []);                                               // a list of steps as one beat
   function actsToScenes(acts) {
-    return (acts || []).map((act) => ({ name: act.name, async run() {
+    return (acts || []).map((act, i) => ({ name: act.name, async run() {
       if (ctx.useSet && act.set) ctx.useSet(act.set);          // an act in another place (since k439)
       B.cast(...(act.cast || []));
       const ppl = [...new Set([...(act.cast || []), ...(act.need || [])])].filter((k) => B.A[k]);
       if (ppl.length) await B.need(...ppl);
+      if (ctx.cast3d && act.clips) { for (const k of ppl) B.A[k].home?.(); const gen = B.S.gen; await ctx.cast3d.ready(act.clips, (acts[i + 1] || {}).clips || []); B.live(gen); }      // the drawn movements of this scene (cast3d.js)
       B.feedbackReady?.();
       for (const b of act.beats || []) await beat(b);
     } }));
