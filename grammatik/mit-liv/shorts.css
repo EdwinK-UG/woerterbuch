@@ -1,0 +1,92 @@
+/* Liv's screening room */
+.cinema{margin-top:-12px}
+.cinemaNav{margin-bottom:18px}
+.cinemaNav .row{gap:24px}
+.cinema .link{font-size:15px}
+.twoReels{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,31%);gap:26px;align-items:start}
+.watchColumn{min-width:0}
+.reelTitle{margin:0 0 19px 1px}
+.reelTitle .tag{font-size:14px;letter-spacing:.065em;color:#334db9;margin-bottom:6px;overflow-wrap:anywhere;text-transform:none}
+.reelTitle .tag .ic{color:#cb660e;width:20px;height:20px}
+.reelTitle h1{font:740 clamp(32px,3.5vw,46px)/1.1 var(--serif);letter-spacing:-.043em}
+.reelPoster,#opener{width:100%;height:100%;position:absolute;inset:0;object-fit:cover}
+.reelPoster{display:none}
+.unplayed .reelPoster{display:block;z-index:2}
+.unplayed .cover{z-index:3}
+.miniMovie.unplayed .cover .ic{color:white;background:#173467db;border:3px solid #fffffff2;box-shadow:0 4px 15px #12276238;box-sizing:content-box;width:33px;height:33px;padding:18px 16px 18px 20px}
+.miniMovie.unplayed .cover:hover .ic{background:#214dd3;transform:scale(1.05)}
+.miniMovie .controls{padding-bottom:8px}
+.clipFoot{display:flex;align-items:center;justify-content:space-between;gap:18px;margin:24px 0 18px}
+.brief strong{font-size:20px;letter-spacing:-.035em}
+.brief p{font-size:16px;color:#435679;line-height:1.45;margin-top:4px}
+#shortAction{flex:none}
+#shortAction button{margin:0}
+#shortAction .goQuiz{background:#137a5b;box-shadow:0 4px #09543e}
+.watchAction .ic{fill:currentColor;width:17px}
+.belowReel{border-top:1px solid #d7dfef;padding-top:12px;min-height:46px}
+.belowReel>span{display:flex;align-items:center;gap:7px;color:#566989;font-size:14px}
+.reelList{border:1px solid #dce4f1;background:white;border-radius:24px;padding:16px 11px 10px;box-shadow:0 4px 0 #19275109}
+.reelHead{padding:3px 9px 14px}
+.reelHead h2{font-size:22px}
+.reelHead>span{font-size:13px;color:var(--muted);font-weight:600}
+.reelItem{display:grid;grid-template-columns:78px 1fr auto;align-items:center;gap:11px;padding:9px 8px;width:100%;border-radius:15px;border:2px solid transparent;text-align:left}
+.reelItem:hover{background:#f4f7ff}
+.reelItem.selected{border-color:#4265df;background:#eef4ff}
+.reelItem time{font-size:12px;color:#546481;font-variant-numeric:tabular-nums;font-weight:610}
+.reelItem strong,.reelItem small{display:block}
+.reelItem strong{font-size:15px;line-height:1.25;letter-spacing:-.015em}
+.reelItem small{font-size:13px;color:#5a6b8b;line-height:1.25;margin-top:4px}
+.miniStill{position:relative;width:100%;display:block;border-radius:9px;overflow:hidden;aspect-ratio:1.56;background:#caeaff}
+.miniStill img{width:100%;height:100%;object-fit:cover;display:block}
+.miniStill svg{background:#fff;border-radius:50%;position:absolute;bottom:2px;right:2px;color:var(--good);width:20px;height:20px}
+.reelFoot{border-top:1px solid #e0e7f3;display:flex;align-items:center;justify-content:space-around;margin:10px 7px 0;padding-top:9px;gap:8px}
+.reelFoot .link{font-size:13px;gap:6px;min-height:33px}
+.clipProgress{display:flex;align-items:center;gap:9px;margin:0 0 20px}
+.clipProgress button{font-size:14px;background:#fff;border-radius:11px;border:1px solid var(--line);width:38px;height:35px;font-weight:650}
+.clipProgress button.won{background:var(--mint);color:var(--good)}
+.clipProgress button.selected{background:var(--blue);color:white}
+.retryLinks{display:grid;gap:8px;margin-top:13px}
+.retryLinks .shortHelp{padding:13px 9px;background:var(--mist);border-radius:13px;font-size:16px}
+.retryLinks button.primary{margin-top:3px}
+.foot:has(.shortHelp){flex-wrap:wrap}
+@media(min-width:946px) and (max-width:1160px){
+ .twoReels{gap:18px}.reelItem{grid-template-columns:64px 1fr auto;padding:9px 6px;gap:8px}.reelItem strong{font-size:14px}
+}
+@media(max-width:945px){
+ .cinema{max-width:740px;margin:0 auto}.twoReels{grid-template-columns:100%;gap:20px}
+ .reelList{padding:14px 12px}.reelItem{grid-template-columns:93px 1fr auto}.reelItem strong{font-size:16px}
+ .cinemaNav{margin-bottom:11px}.cinemaNav .row{gap:15px}
+}
+@media(max-width:620px){
+ .reelTitle h1{font-size:clamp(25px,7.8vw,34px)}.reelTitle .tag{font-size:13px;margin-bottom:4px}
+ .reelTitle{margin-bottom:13px}.cinemaNav .row{gap:12px}.cinema .link{font-size:13px;gap:5px}
+ .cinema .link .ic{width:16px;height:16px}.clipFoot{display:grid;gap:14px;margin:16px 2px 19px}
+ .brief strong{font-size:18px}.brief p{font-size:15px}#shortAction button{width:100%}
+ .reelList{border-radius:19px;padding:12px 7px}.reelHead{padding:2px 10px 10px}.reelHead h2{font-size:19px}
+ .reelItem{padding:8px;grid-template-columns:76px 1fr auto;gap:9px}.reelItem strong{font-size:14px}
+ .reelItem small{font-size:12px}.miniMovie.unplayed .cover .ic{width:24px;height:24px;padding:12px 10px 12px 14px;border-width:2px}
+ .clipProgress{justify-content:space-between;margin-bottom:12px;gap:6px}.shortHelp{font-size:13px}
+ .belowReel{gap:6px}.belowReel>span{font-size:12px}.belowReel>span .ic{width:16px}.cinemaNav{gap:6px}
+}
+@media(max-width:380px){
+ .cinemaNav .row .link .ic{display:none}.cinemaNav .row{gap:9px}.cinema .link{font-size:12px}
+ .reelFoot .link{font-size:12px}.belowReel>span .ic{display:none}
+}
+@font-face{font-family:inter;font-weight:100 900;src:url(./assets/inter.woff2)}
+@font-face{font-family:fraunces;font-weight:100 900;src:url(./assets/fraunces.woff2)}
+body{min-height:0}
+.bar{height:52px;justify-content:space-between}
+.bar nav{margin:0;gap:20px}
+.bar nav .nav{display:flex;align-items:center}
+.bar #user{gap:8px}
+.bar .avatar{width:30px;height:30px}
+main.limit{padding-top:22px;padding-bottom:36px}
+.cinemaNav{margin:0 0 10px}
+@media(max-width:640px){.bar{height:47px}.bar nav{gap:12px!important}.bar .nav .ic{display:none!important}.bar nav .nav{font-size:13px;display:flex!important}.bar #user .level{display:none}.cinemaNav .row{gap:14px}.cinemaNav .link{font-size:13px}}
+
+@media(max-width:400px){.bar nav{gap:11px!important}.bar nav .nav{font-size:12.5px;padding-inline:0}.bar .profile>.ic{display:none}.bar .profile{padding:0}}
+@media(max-width:360px){.bar nav{gap:7px!important}.bar nav .nav{font-size:11px}}
+.bar .nav:last-child:not(:first-child){flex-shrink:0}
+@media(min-width:1000px) and (max-height:900px){.cinema{max-width:min(1160px,130vh);margin-inline:auto}}
+
+.bar .profile .avatar .ic{display:block;width:17px;height:17px}

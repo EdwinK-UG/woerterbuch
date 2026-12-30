@@ -229,6 +229,17 @@ const chInfo = n => { for (const g of GROUPS) for (const c of g.ch) if (c[0] ===
 
 /* ---------- styles ---------- */
 const CSS = `
+.gr-liv-card{display:flex;align-items:center;gap:1.35rem;padding:1.05rem;border-radius:1.2rem;border:1px solid var(--line);background:var(--card);margin:1rem 0}
+.gr-liv-card img{width:32%;height:auto;border-radius:.9rem;aspect-ratio:16/9;object-fit:cover}
+.gr-liv-card h2{font:700 1.7rem/1.12 Fraunces,serif;margin:.2rem 0}
+.gr-liv-card p{font-size:.94rem;margin:.4rem 0 .8rem;color:var(--mut)}
+.gr-liv-card .row{display:flex;gap:.5rem;flex-wrap:wrap}
+#main:has(.gr-liv-frame){padding-top:0}
+#view:has(>.gr-liv-frame){padding:0;max-width:none}
+.gr-liv-frame{width:100%;height:calc(100vh - 74px);height:calc(100dvh - 74px);min-height:420px;border:0;display:block;background:#f7f9ff}
+.gr-liv-switch{display:flex;align-items:center;flex-wrap:wrap;gap:.7rem;margin:.6rem 0 .9rem}
+@media(max-width:640px){.gr-liv-card{display:block;padding:.85rem}.gr-liv-card img{width:100%;margin-bottom:.55rem}.gr-liv-card h2{font-size:1.42rem}.gr-liv-card .btn{font-size:.87rem}.gr-liv-frame{height:calc(100dvh - 122px)}}
+
 :root{--nom:#b8730a;--nom-s:#fcf0d9;--dat:#7c3aed;--dat-s:#f1eafe;--akk:#0b8579;--akk-s:#dcf3ef;
   --cream:#fbf4e3;--cream-b:#ecdcb8;--cream-ink:#5a4626;--sky1:#fdf1d6;--sky2:#f9e2bd;--sun:#f6b94a;--cloud:#fffaf0;
   --hill1:#a9cf8f;--hill2:#cde3a8;--skin1:#8a5a3c;--skin2:#a86f48;--hair1:#f2efe9;--hair2:#2b1d16;--pants:#3d4656;--ink:#2a2f38;
@@ -1230,7 +1241,7 @@ async function homePlace(el) {
 function featIcon(m) { const t = $(m === 'v' ? 'vkfeat' : 'grfeat'); if (t) t.innerHTML = icn(m === 'v' ? 'book-a' : 'book-open-text'); icons(); }
 function refreshPlaceCard(m) {
   if (location.hash !== '#/' + m && location.hash !== '#/' + m + '/') return;
-  const card = placeCard(m), el = V().querySelector('.gr-feat');
+  const card = placeCard(m), el = V().querySelector('.gr-feat,.gr-liv-place');
   if (!card || !el || el.outerHTML === card) return;
   el.outerHTML = card; featIcon(m);
 }
@@ -1270,8 +1281,9 @@ function overview(m) {
   <section class="gr-top"><div><p class="gr-eyebrow">${T.eye}</p><h1>${T.h}</h1><p>${T.p}</p>
     <div class="gr-stats"><span class="gr-stat"><b>${all}</b>${T.unit}</span><span class="gr-stat"><b>${ready}</b>schon fertig</span><a class="gr-stat" href="#/${m}/fortschritt" style="text-decoration:none"><b>${passedEx}</b>Übungen bestanden →</a></div></div>
     <div class="gr-topart">${T.art}</div></section>
+  ${m==='g' && allowed(1) && (!window.KONTO?.level?.() || KONTO.level()==='A1') ? livCard() : ''}
   ${placeCard(m) || (m === 'v' ? `<a class="gr-feat" href="#/v/201"><span class="th" id="vkfeat"></span><span><span class="gr-lv A1">A1</span> <span class="gr-eyebrow" style="display:inline">Hier anfangen</span><b>Thema 1: Person</b><p>Themen für A1, A2, B1 und C1 – mit Wortliste, Bildern, Aussprache und Übungen. Wählen Sie Wörter aus und machen Sie daraus mit einem Klick Lernkarten.</p></span></a>`
-    : `<a class="gr-feat" href="#/g/1"><span class="th" id="grfeat"></span><span><span class="gr-lv A1">A1</span> <span class="gr-eyebrow" style="display:inline">Hier anfangen</span><b>Kapitel 1: Personalpronomen</b><p>Kapitel von A1 bis C1 – mit Erklärungen, Beispielen, Übungen, Sprechtraining und Spiel. Dazu Verblisten mit Trainer.</p></span></a>`)}
+    : allowed(1) && (!window.KONTO?.level?.() || KONTO.level()==='A1') ? '<div class="gr-liv-place"></div>' : `<a class="gr-feat" href="#/g/1"><span class="th" id="grfeat"></span><span><span class="gr-lv A1">A1</span> <span class="gr-eyebrow" style="display:inline">Hier anfangen</span><b>Kapitel 1: Personalpronomen</b><p>Kapitel von A1 bis C1 – mit Erklärungen, Beispielen, Übungen, Sprechtraining und Spiel. Dazu Verblisten mit Trainer.</p></span></a>`)}
   <div class="gr-filter">${['', ...lv].map(l => `<button class="gr-chip${F.lv === l ? ' on' : ''}" data-lv="${l}">${l && !lvOpen(l) ? icn('lock') : ''}${l || 'Alle'}</button>`).join('')}
     <input id="grq" placeholder="${m === 'v' ? 'Thema suchen, z. B. Familie' : 'Thema suchen, z. B. Perfekt'}" value="${H(F.q)}" autocomplete="off"></div>
   <div class="gr-tocbar"><b>Inhalt</b><span class="spacer"></span><button class="btn sm" data-toc="open">${icn('chevrons-up-down')} Alles aufklappen</button><button class="btn sm" data-toc="close">${icn('chevrons-down-up')} Alles zuklappen</button></div>
@@ -2092,7 +2104,7 @@ function filmAudio(n, edition=''){
   const list=(async()=>{
     const token=acct()||!window.APP_CONFIG?.openAccess?await ACCT.token():null;   // open access: signed-out visitors hear it too
     const r=await fetch(APP_CONFIG.workerUrl+'/film-audio?chapter='+encodeURIComponent(n)+(edition ? '&edition='+encodeURIComponent(edition) : ''),{headers:token?{Authorization:'Bearer '+token}:{},cache:'no-store'});
-    if(!r.ok){if(edition || c1Films.has(n))filmAudioLists.delete(key);return null;}   // not recorded yet or not enrolled: silent
+    if(!r.ok){if(edition || n===livFilm || c1Films.has(n))filmAudioLists.delete(key);return null;}   // not recorded yet or not enrolled: silent
     const d=await r.json();return Object.fromEntries((d.cues||[]).map(c=>[c.id,{url:c.url,seconds:c.seconds,say:c.say}]));
   })().catch(()=>{filmAudioLists.delete(key);return null;});   // network trouble: try again next time
   filmAudioLists.set(key,{at:Date.now(),list});return list;
@@ -2139,7 +2151,117 @@ function jump(anchor) {
   const go = () => { const y = el.getBoundingClientRect().top + window.scrollY - 118; window.scrollTo(0, Math.max(0, y)); };
   setTimeout(go, 60); setTimeout(go, 500);
 }
+// Guided Chapter 1 is a separate route. Keep chapter links, exercises and assignments on the textbook.
+const livRoute = '#/g/1/liv';
+const livFilm = 9101; // Separate A1 recording set, outside the numbered course and archive editions.
+let livSession = null;
+const livKey = () => 'gd_a1_liv_v1:' + (acct()?.id || 'guest');
+function livState() {
+  try { return JSON.parse(localStorage.getItem(livKey())) || null; } catch { return null; }
+}
+function livCard() {
+  css();
+  const english = en(), saved = livState();
+  const label = saved?.start || saved?.clipTime?.[0] || saved?.watched?.[0]
+    ? (english ? 'Continue with Liv' : 'Weiter mit Liv') : (english ? 'Start with Liv' : 'Mit Liv starten');
+  return `<section class="gr-liv-card"><img src="grammatik/mit-liv/short/card0.webp" width="240" height="135" alt="">
+    <div><span class="gr-eyebrow">A1 · ${english?'Chapter':'Kapitel'} 1 · Personalpronomen</span>
+    <h2>${english?'First words with Liv':'Erste Wörter mit Liv'}</h2>
+    <p>${english?'Watch a short film, then try a game. Start with ich, du and wir.':'Kurze Filme und Spiele auf Englisch und Deutsch. Los geht’s mit ich, du und wir.'}</p>
+    <div class="row"><a class="btn primary" href="${livRoute}">${icn('play')} ${label}</a>
+    <a class="btn" href="#/g/1">${icn('book-open')} ${english?'Course content':'Kursinhalt'}</a></div></div></section>`;
+}
+window.addEventListener('acct:in', closeLiv);
+window.addEventListener('acct:out', closeLiv);
+function closeLiv() {
+  if (!livSession) return;
+  const active = livSession;
+  livSession = null;
+  clearTimeout(active.timer);
+  active.frame?.remove();
+}
+// Grade the learner's first answers against the authorized lesson, using its per-gap rules.
+// Only Üben sets count. Watching and practising with hints never generates course credit.
+function recordLivSet(chapter, id, rows) {
+  const x = chapter.exercises.find(ex => ex.id === id);
+  if (!x || !Array.isArray(rows) || rows.length !== x.items.length || !['fill','choice'].includes(x.type)) return false;
+  let score = 0, total = 0;
+  const ans = [];
+  for (const [i, item] of x.items.entries()) {
+    const keys = Array.from(item.matchAll(/\[\[(.*?)\]\]|\(\((.*?)\)\)/g), m => m[1] ?? m[2].split('|')[0]);
+    const row = rows[i];
+    if (!keys.length || !Array.isArray(row) || row.length !== keys.length ||
+        row.some(v => typeof v !== 'string' || v.length > 256)) return false;
+    const given = row.map(v => v.trim());
+    const right = keys.filter((k,j) => given[j] === k ||
+      (x.type === 'fill' && !x.strictCase && given[j].toLowerCase() === k.toLowerCase())).length;
+    score += x.perGap ? right : Number(right === keys.length);
+    total += x.perGap ? keys.length : 1;
+    ans.push(given.join('|'));
+  }
+  if (!total) return false;
+  record({ch:1,ex:x.id,score,total,passed:score/total>=PASS,at:Date.now(),ans});
+  return true;
+}
+async function openLiv() {
+  closeLiv();
+  const user = acct()?.id, epoch = lessonEpoch, key = livKey(), session = livSession = {};
+  const active = () => livSession === session && location.hash === livRoute && epoch === lessonEpoch &&
+    user === acct()?.id && allowed(1);
+  const fallback = () => {
+    if (!active()) return;
+    closeLiv();
+    filmAudioLists.delete(livFilm);
+    V().innerHTML = `<div class="empty"><p>${en()?'Liv couldn’t load. You can still open the chapter.':'Liv konnte nicht geladen werden. Du kannst das Kapitel trotzdem öffnen.'}</p>
+      <button class="btn" id="liv-retry">${en()?'Try again':'Erneut versuchen'}</button>
+      <a class="btn primary" href="#/g/1">${en()?'Course content':'Kursinhalt'}</a></div>`;
+    $('liv-retry').onclick = () => view('1/liv','g');
+  };
+  V().innerHTML = `<div class="loading"><div class="spin"></div>${en()?'Getting Liv ready …':'Liv macht sich bereit …'}</div>
+    <a class="btn" href="#/g/1">${en()?'Course content':'Kursinhalt'}</a>`;
+  session.timer = setTimeout(fallback,30000);
+  try {
+    const cues = await filmAudio(livFilm);
+    if (!active()) return;
+    if (!cues?.['a1-liv|data|-'] || !cues.intro) return fallback();
+    const frame = session.frame = document.createElement('iframe');
+    frame.className = 'gr-liv-frame';
+    frame.title = en()?'First words with Liv':'Erste Wörter mit Liv';
+    frame.allow = 'fullscreen; autoplay';
+    frame.referrerPolicy = 'no-referrer';
+    frame.src = 'grammatik/mit-liv/index.html?v=1';
+    frame.style.visibility='hidden';
+    frame.onload = async () => {
+      if (!active()) return;
+      try {
+        const chapter = CH[1];
+        const profile = window.KONTO?.profile?.();
+        const firstName = profile?.display_name?.trim().split(/\s+/)[0] || '';
+        await frame.contentWindow.startLiv({
+          firstName, cues, state:livState(),
+          lesson:{examples:chapter.examples,exercises:chapter.exercises},
+          save(state) {
+            if (!active()) return;
+            try { localStorage.setItem(key,JSON.stringify(state)); } catch {}
+          },
+          submit:(id,rows) => active() && recordLivSet(chapter,id,rows),
+          content:() => { if (active()) location.hash='#/g/1'; },
+          level:() => { if (active()) location.hash=user?'#/kurs/A1':'#/g'; }
+        });
+        if (!active()) return;
+        clearTimeout(session.timer);
+        V().querySelectorAll(':scope > :not(iframe)').forEach(el=>el.remove());
+        frame.style.visibility='visible';
+        document.title=frame.title+' · Deutschklinik';
+      } catch { fallback(); }
+    };
+    V().append(frame);
+  } catch { fallback(); }
+}
+
 async function chapter(n, anchor) {
+  const guided = n===1 && anchor==='liv' && location.hash===livRoute;
+  if(guided){ lessonFilm?.dispose();lessonFilm=null;cur=null;curView=null; }
   const back = `<div class="row" style="margin-bottom:.6rem"><a class="btn sm" href="#/${isV(n) ? 'v' : 'g'}">${icn('arrow-left')} ${isV(n) ? 'Wortschatz' : 'Grammatik'}</a></div>`;
   if (READY[n] && !allowed(n)) { const l = chLevel(n); V().innerHTML = `${back}<div class="empty"><span class="em">${icn('lock')}</span><h1 class="page">${en() ? 'Level' : 'Niveau'} ${H(l)} ${en() ? 'is locked' : 'ist gesperrt'}</h1><p class="sub">${window.KONTO && KONTO.org() ? (en() ? 'Your teacher unlocks new levels for you.' : 'Neue Niveaus schaltet deine Lehrkraft für dich frei.') : (en() ? `Enroll in ${l} to open this ${isV(n) ? 'topic' : 'chapter'}.` : `Schreib dich für ${l} ein, um dieses ${isV(n) ? 'Thema' : 'Kapitel'} zu öffnen.`)}</p><p>${lockBtn(l)}</p></div>`; icons(); return; }
   if (!READY[n]) { V().innerHTML = `${back}<div class="empty"><span class="em">${icn('hourglass')}</span><h1 class="page">${isV(n) ? 'Dieses Thema' : 'Kapitel ' + n} kommt bald</h1><p class="sub">Daran wird gerade gearbeitet.</p></div>`; icons(); return; }
@@ -2147,19 +2269,21 @@ async function chapter(n, anchor) {
   const c1 = c1Films.has(n) && !WERKSTATT[n] && (acct() || window.APP_CONFIG?.openAccess)
     ? Promise.race([filmAudio(n), new Promise(resolve => setTimeout(() => resolve(null), 4000))]) : null;
   try { await loadChapter(n); } catch (e) {
-    if (!onCh(n)) return;
+    if (!onCh(n) || (n===1 && guided!==(location.hash===livRoute))) return;
     V().innerHTML = `${back}<div class="empty"><span class="em">⚠️</span>${e.status === 401 || e.status === 403
       ? (en() ? 'Sign in and enrol in this level to open the lesson.' : 'Bitte anmelden und für dieses Niveau einschreiben.')
       : (en() ? 'The lesson could not be loaded. Please check your connection and try again.' : 'Das Kapitel konnte nicht geladen werden. Bitte prüfe die Verbindung und versuche es erneut.')}</div>`;
     return;
   }
-  if (!onCh(n)) return;
+  if (!onCh(n) || (n===1 && guided!==(location.hash===livRoute))) return;
+  if (guided) return openLiv();
   if (c1) {
     const audio = await c1;
     if (!onCh(n) || !CH[n]) return;
     prepareC1(CH[n], audio);
   }
   if (helpLang() !== 'de' && HL()?.eligible(CH[n])) { await loadHelp(CH[n], helpLang()); if (!onCh(n) || !CH[n]) return; }
+  if(n===1 && location.hash===livRoute)return;
   if (cur !== CH[n] || !V().querySelector(CH[n].vocabularyVersion === 2 ? '.vw-studio' : '.gr-ch')) render(CH[n], anchor);
   jump(anchor);
   notePlace(n, /^(ue-[\w-]+|grs-[a-z])$/.test(anchor || '') ? anchor : null);
@@ -2190,6 +2314,7 @@ function render(c, anchor) {
   const ttl = v.title !== c.title ? `<p class="gr-tt">${H(v.title)}</p>` : '';
   const onTop = heroOf(c) || !!openingOf(c);   // the title stands above the scene or the opening film, not beside the picture
   const html = `<div class="row gr-top" style="margin-bottom:.6rem"><a class="btn sm" href="#/g">${icn('arrow-left')} ${U('Grammatik')}</a>${picker}</div>${helpMiss}
+  ${c.n===1 && !c.vocab ? `<nav class="gr-liv-switch" aria-label="A1"><a class="btn sm primary" href="${livRoute}">${icn('play')} ${en()?'Learn with Liv':'Mit Liv lernen'}</a><strong aria-current="page">${icn('book-open')} ${en()?'Course content':'Kursinhalt'}</strong></nav>` : ''}
   <article lang="de" class="gr-ch">
    ${onTop ? `<div class="gr-scenehead"><p class="gr-eyebrow">${U('Kapitel')} ${gNo(c.n)} · ${H(v.group)} · <span class="gr-lv ${c.level}">${c.level}</span></p><h1>${H(c.title)}</h1>${ttl}</div>${openingHTML(c)}${heroOf(c) ? `<div class="gr-scene" data-werk-hero="${c.n}"></div>` : ''}` : ''}
    <div class="gr-hero${heroOf(c) ? ' gr-hero-after' : ''}"><div>
@@ -3114,6 +3239,7 @@ function speakHTML(s, t = s) {
 
 /* ---------- entry point ---------- */
 function view(arg, m) {
+  closeLiv();
   css(); closePop(); m = m === 'v' ? 'v' : 'g'; mode = m;
   const [a0, anchor] = String(arg || '').split('/');
   if (!a0) { cur = null; overview(m);
@@ -3125,7 +3251,7 @@ function view(arg, m) {
   if (isV(n) !== (m === 'v')) { location.replace(hashOf(n) + (anchor ? '/' + anchor : '')); return; }
   chapter(n, anchor);
 }
-function leave() { window.C1_VOCAB?.leave();closePop(); cur = null; }
+function leave() { closeLiv(); window.C1_VOCAB?.leave();closePop(); cur = null; }
 document.addEventListener('click', onClick);
 document.addEventListener('toggle', e => { const d = e.target; if (d && d.classList && d.classList.contains('gr-acc')) { const st = tocState(); st[d.dataset.k] = d.open ? 1 : 0; tocSave(st); } }, true);
 document.addEventListener('input', e => { const t = e.target; if (!t.closest || !t.closest('.gr-ue')) return; const S = cur && exState[t.closest('.gr-ue').dataset.ex]; if (S && S.shown) return; if (t.classList.contains('gr-fill')) t.classList.remove('right', 'wrong'); const it = t.closest('.gr-it'); if (it) clearMark(t); });
@@ -3235,7 +3361,7 @@ const VKIT = {
     return out;
   }
 };
-window.GRAM = { kit: VKIT, view, leave, base, quiz, list: chapterList, practice, homePlace, lessonEpoch: () => lessonEpoch, add(c) { CH[c.n] = c; }, filmVisual(n, v) { if (Number.isInteger(n) && v && typeof v === 'object') filmVisuals.set(n, v); }, allowed, chLevel,
+window.GRAM = { livCard, kit: VKIT, view, leave, base, quiz, list: chapterList, practice, homePlace, lessonEpoch: () => lessonEpoch, add(c) { CH[c.n] = c; }, filmVisual(n, v) { if (Number.isInteger(n) && v && typeof v === 'object') filmVisuals.set(n, v); }, allowed, chLevel,
   chapters: () => GROUPS.flatMap(g => g.ch.filter(c => READY[c[0]]).map(c => ({ n: c[0], title: c[1], kick: c[2], level: c[3], vocab: !!g.vocab, ref: !!g.ref, group: g.t, no: g.vocab ? topicNo(c[0]) : gNo(c[0]) })))
     .sort((a, b) => (a.vocab === b.vocab ? 0 : a.vocab ? -1 : 1) || (a.vocab ? LVS.indexOf(a.level) - LVS.indexOf(b.level) || a.n - b.n : 0)),   // grammar keeps the table-of-contents (learning) order
   requiredExercises: n => (LESSON_EXERCISES[n] || []).filter(row => !(row[2] & 2)).map(row => row[0]),
