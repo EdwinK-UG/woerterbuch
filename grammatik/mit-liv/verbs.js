@@ -8,8 +8,7 @@ const icon = name => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fil
 const button = (act, label, cls='link', attrs='') => `<button type="button" class="${cls}" data-act="${act}" ${attrs}>${label}</button>`;
 const next = (act,label) => button(act,label+icon('ArrowRight'),'primary');
 const plain = t => t.replace(/\{\w+:([^}]+)\}/g,'$1');
-const tag = 'a1-k2-en-long';
-const dataKey = tag+'|data|-';
+let lessonId=2, chapter=2, tag, dataKey, unit;
 let host, lesson, film, lines, clips, state, player;
 const fresh = () => ({
   part:0, view:'cinema', watched:{}, positions:{}, games:{}, practice:{}, reported:{},
@@ -86,12 +85,24 @@ window.startLiv = opts => {
   if (window===parent || host) throw Error('Open the lesson from the course');
   host=opts;
   lesson=host.lesson;
+  lessonId=host.lessonId;
+  tag='a1-k'+lessonId+'-en-long';
+  dataKey=tag+'|data|-';
   film=JSON.parse(host.cues[dataKey].say);
   lines=Object.fromEntries(Object.entries(host.cues).filter(([id])=>id.startsWith(tag+'|') && id!==dataKey)
     .map(([id,line])=>[id.split('|')[1],line]));
-  if (film.world!=='kitchen' || film.practice.length!==10 ||
+  chapter=film.appChapter;
+  unit=LIV_UNITS[chapter];
+  if (film.world!==(chapter===2?'kitchen':unit?.world) || film.practice.length!==(unit?unit.review.split(' ').length:10) ||
       film.acts.some(a=>a.beats.some(b=>cueOf(b) && !lines[cueOf(b)]?.url))) throw Error('Incomplete A1 film');
-  clips=sequence();
+  if (chapter===2) stageKitchen(film);
+  clips=unit?lessonSequence(unit, chapter, film, lines):sequence();
+  const select=$('chapters');
+  select.innerHTML=host.chapters.map(({number,title})=>
+    `<option value="${number}">${number} · ${esc(title)}</option>`).join('');
+  select.value=chapter;
+  $('current').textContent='A1 · '+chapter;
+  select.onchange=()=>host.openChapter(+select.value);
   state={...fresh(),name:opts.firstName,...opts.state};
   render();
 };
@@ -102,7 +113,7 @@ function mountFilm(container, acts, key, ended) {
   const frame = document.createElement('iframe');
   frame.title = acts[0].name;
   frame.allow='autoplay; fullscreen';
-  frame.src='../a1/index.html?chapter=2&hero=1&lang=en';
+  frame.src='../a1/index.html?chapter='+lessonId+'&hero=1&lang=en';
   frame.className='kitchen';
   const instance = player = {frame,acts,key,ended};
   container.replaceChildren(frame);
@@ -140,7 +151,10 @@ window.addEventListener('message',async e=>{
     current.api=api;
     const poster=key==null?null:$('poster');
     const pos=key==null?null:state.positions[key];
-    festivalSet(api);
+    if (chapter===2) festivalSet(api);
+    else stageJourney(api);
+    const spotlight=B.$("stage").querySelector(".spot");
+    if (spotlight) spotlight.style.opacity=".52";
     for (const id of ['goTry','try']) B.$(id).style.display='none';
     const control=$('prompt')?.querySelector('[data-act="watch"]');
     B.$('goWatch').textContent=key==null?'▶ Replay':'▶ Watch';
@@ -205,42 +219,56 @@ function animateLiv() {
 const gameKey = (k,i) => k+'-'+i;
 const pending = k => clips[k].tasks.findIndex((_,i)=>!state.games[gameKey(k,i)]?.ok);
 const complete = k => state.watched[k] && pending(k)<0;
+function still(k, mini=false) {
+  if (!unit) return `<img alt="" src="short/kitchen${k||''}.webp?v=2">`;
+  return `<canvas width="${mini?208:1040}" height="${mini?117:585}" data-still="${k}" aria-hidden="true"></canvas>`;
+}
+function paintStills(scope) {
+  for (const canvas of scope.querySelectorAll('[data-still]')) {
+    const ctx=canvas.getContext('2d');
+    ctx.scale(canvas.width/1040,canvas.height/585);
+    journeyScene(ctx,chapter,+canvas.dataset.still,.85,false);
+  }
+}
 function clipList() {
   const list=clips.map((c,k)=>{
     const time=Math.floor(c.seconds/60)+':'+String(c.seconds%60).padStart(2,'0');
     const selected=k===state.part;
-    return button('clip:'+k,`<span class="miniStill"><img alt="" src="short/kitchen${k||''}.webp">${complete(k)?icon('CircleCheck'):''}</span>
-      <span><strong>${k?k+'. ':''}${c.title}</strong><small>${c.sub}</small></span><time>${time}</time>`,
+    return button('clip:'+k,`<span class="miniStill">${still(k,true)}${complete(k)?icon('CircleCheck'):''}</span>
+      <span><strong>${k?k+'. ':''}${esc(c.title)}</strong><small>${esc(c.sub)}</small></span><time>${time}</time>`,
       'reelItem'+(selected?' selected':''),selected?'aria-current="step"':'');
   }).join('');
   return `<aside class="reelList"><div class="between reelHead"><h2>Your clips</h2>
-    <span>${clips.slice(1).filter((_,i)=>complete(i+1)).length} / 7 games</span></div>${list}
+    <span>${clips.slice(1).filter((_,i)=>complete(i+1)).length} / ${clips.length-1} games</span></div>${list}
     <div class="reelFoot">${button('full',icon('Clapperboard')+'Full story')}${button('packs',icon('PencilLine')+'Üben')}</div></aside>`;
 }
 function cinema() {
   const k=state.part, c=clips[k], name=state.name?', '+state.name:'';
   root.innerHTML=`<div class="cinema"><div class="twoReels"><section class="watchColumn">
-    <div class="reelTitle"><div class="tag">${icon('Clapperboard')}A1 · Chapter 2 · ${k?'Clip '+k+' of 7':'Verb endings with Liv'}</div>
-    <h1>${c.title}</h1></div>
+    <div class="reelTitle"><div class="tag">${icon('Clapperboard')}A1 · Chapter ${chapter} · ${k?'Clip '+k+' of '+(clips.length-1):'Learn with Liv'}</div>
+    <h1>${esc(c.title)}</h1>
+    ${unit?`<p class="target"${k?'':' lang="de"'}>${esc(k?c.sub:unit.example)}</p>`:''}</div>
     <div class="filmBox"><div id="screen"></div>
     <button id="poster" aria-busy="true" data-act="watch" aria-label="Play ${esc(c.title)}" disabled>
-      <img src="short/kitchen${k||''}.webp" alt="">${icon('Play')}</button></div><div class="clipFoot" id="prompt"></div>
-    <div class="between belowReel">${button('examples',icon('BookOpen')+'Verb examples')}
+      ${still(k)}${icon('Play')}</button></div><div class="clipFoot" id="prompt"></div>
+    <div class="between belowReel">${button('examples',icon('BookOpen')+'Examples')}
     ${button('speak',icon('Mic')+'Sprechen')}</div></section>${clipList()}</div></div>`;
   function prompt() {
     const seen=state.watched[k];
-    const action=!k?next('clip:1','Start clip 1'):next('game',complete(k)?'Play again':k===7?'Play along':'Your turn');
+    const action=!k?next('clip:1','Start clip 1'):next('game',complete(k)?'Play again':k===clips.length-1?'Play along':'Your turn');
     $('prompt').innerHTML=guide(!k?'Hallo'+name+'!':seen?'Ready to play?':'Listen with Liv',c.tip,!k?'wave':seen?'thumb':'present')+
       (seen?action:button('watch',icon('Play')+(state.positions[k]?'Continue':'Watch clip'),'primary watchAction','disabled'));
     animateLiv();
   }
   prompt();
+  paintStills(root);
   mountFilm($('screen'),c.acts,k,()=>{
     state.start=true;
     state.watched[k]=true;
     save();
     prompt();
     root.querySelector('.reelList').outerHTML=clipList();
+    paintStills(root.querySelector('.reelList'));
     $('prompt').querySelector('button').focus({preventScroll:true});
   });
 }
@@ -267,28 +295,31 @@ function packs() {
       <span class="total">${count}/${p.items.length}</span>${icon('ChevronRight')}`,'pack');
   }).join('');
   const done=lesson.exercises.every(p=>state.reported[p.id]);
-  root.innerHTML=`<div class="reelTitle"><div class="tag">Chapter 2 · Üben</div><h1>${done?'Geschafft!':'Pick a challenge'}</h1></div>
+  root.innerHTML=`<div class="reelTitle"><div class="tag">Chapter ${chapter} · Üben</div><h1>${done?'Geschafft!':'Pick a challenge'}</h1></div>
     <div class="packlist">${sets}</div><div class="extras">${button('speak',icon('Mic')+'Sprechen')}${button('examples',icon('BookOpen')+'Examples')}</div>`;
 }
 
+function speakingPrompt(item) {
+  return item.cue.map(c=>c[2]).filter(Boolean).map(plain).join(' · ');
+}
 function languageCards() {
   const speak=state.view==='speak';
   const list=speak?lesson.speak.items:lesson.examples;
   const i=state.say, item=list[i];
-  const text=speak?item.cue[0][2]:plain(item);
-  const title=speak?item.cue.at(-1).at(-1):'Listen for the ending';
-  const body=speak?`<details><summary>Check your answer</summary>${esc(item.say)} ${button('hearAnswer',icon('Volume2'),'ib','aria-label="Hear the answer"')}</details>`
-    :esc(item).replace(/\{e:([^}]+)\}/g,'<mark>$1</mark>');
+  const text=speak?speakingPrompt(item):plain(item);
+  const title=speak?(unit?.speaking||'Say it about yourself.'):(unit?.topic||'Listen for the ending');
+  const body=speak?`<details><summary>Check your answer</summary>${esc(plain(item.say))} ${item.alt?`<p>${esc(plain(item.alt))}</p>`:''} ${button('hearAnswer',icon('Volume2'),'ib','aria-label="Hear the answer"')}</details>`
+    :esc(item).replace(/\{\w+:([^}]+)\}/g,'<mark>$1</mark>');
   root.innerHTML=`<div class="exerciseWrap"><section class="panel task">
     <div class="tag">${speak?'Sprechen':'Examples'} · ${i+1} of ${list.length}</div>
-    ${guide(title,speak?'Say your answer aloud, then check it.':'Say the sentence with Liv. Which person does the ending fit?')}
+    ${guide(title,speak?'Say your answer aloud, then check it.':(unit?.goal||'Say the sentence with Liv. Which person does the ending fit?'))}
     <div class="exercise" lang="de">${speak?esc(text):body} ${button('hear',icon('Volume2'),'ib','aria-label="Hear the sentence"')}</div>
     ${speak?body:''}<div class="between foot">${button(i?'prevCard':'home','Previous')}${i+1<list.length?next('nextCard','Next'):next('packs','Üben')}</div></section></div>`;
   animateLiv();
 }
 function pronounce(answer) {
   const item=lesson.speak.items[state.say];
-  const text=state.view==='examples'?plain(lesson.examples[state.say]):answer?item.say:item.cue[0][2];
+  const text=state.view==='examples'?plain(lesson.examples[state.say]):answer?plain(item.say):speakingPrompt(item);
   if (!window.speechSynthesis) return notice('Speech isn’t available on this device.');
   const msg=new SpeechSynthesisUtterance(text);
   msg.lang='de-DE';
@@ -307,11 +338,17 @@ function gameScene(canvas,part,rec) {
   function draw(now) {
     if (!canvas.isConnected) return;
     const t=reduced?1:(now-start)/1000;
+    if (unit) {
+      journeyScene(ctx,chapter,part,t,rec.ok);
+      if (!reduced && t<3) requestAnimationFrame(draw);
+      return;
+    }
     kitchen(ctx,t,rec.ok?'dance':focus);
     const i=Math.min(19,Math.floor(t*10));
     if (img.naturalWidth) ctx.drawImage(img,i%5*474,Math.floor(i/5)*345,474,345,-180,72,742,540);
     if (!reduced && img.naturalWidth && t<3) requestAnimationFrame(draw);
   }
+  if (unit) return draw(start);
   img.onload=()=>draw(performance.now());
   img.src=MOVES[rec.ok?'thumb':rec.wrong?'explain':'present'];
   draw(start);
@@ -329,6 +366,7 @@ function currentTask() {
   return {game,pack,items,i,rec,item,kind:game?item.kind:pack.type};
 }
 function ruleFor({kind,item,pack}) {
+  if (unit) return unit.rules[pack.id]||unit.review.split(' ')[0];
   if (kind==='order' || kind==='match') return 'e09';
   if (pack.id==='t1' || pack.id==='t2') return 'e21';
   const text=typeof item==='string'?item:item.q;
@@ -342,12 +380,41 @@ function ruleFor({kind,item,pack}) {
 function answerForm({pack,kind,item,rec}) {
   const input=j=>`<input type="text" aria-label="Answer ${j+1}" data-field="${j}" maxlength="256" spellcheck="false" autocomplete="off" autocapitalize="none" value="${esc(rec.values[j]||'')}" ${rec.ok?'disabled':''}>`;
   const box=t=>`<div class="exercise" lang="de">${t}</div>`;
+  // A learner can resume on any question, including the middle of a dialogue.
+  // Keep the reading passage, role card or word bank beside every prompt.
+  const cards=pack?.before?.type==='cards' ? pack.before.items.map(card=>
+    `<div class="answerBox" lang="de"><strong>${esc(card.t)}</strong><p>${esc(card.p)}</p></div>`).join('') : '';
+  const context=cards+(pack?.bank?`<p lang="de"><strong>${esc(pack.bank.join(' · '))}</strong></p>`:'')+
+    (pack?.subject?`<h2 lang="de">${esc(pack.subject)}</h2>`:'');
   if (kind==='fill') {
     let j=0;
-    return box(esc(item).replace(/([\p{L}]*)\[\[.*?\]\]/gu,(_,stem)=>
-      `<span class="${stem?'stem':'verb'}">${stem}${input(j++)}</span>`));
+    // Article drills can put four gaps on a single line. Pick the width for
+    // the entire set so a field's size never gives away an individual answer.
+    const short=pack?.items?.every(text=>Array.from(text.matchAll(/\[\[(.*?)\]\]/g),
+      m=>m[1].split('|').every(word=>word.length<=3)).every(Boolean));
+    return context+box(esc(item).replace(/([\p{L}]*)\[\[.*?\]\]/gu,(_,stem)=>
+      `<span class="${stem||short?'stem':'verb'}">${stem}${input(j++)}</span>`));
   }
-  const prompt=item.q||item.l ? `<h2>${esc(item.q||item.l)}</h2>` : '';
+  // Course choices have one or more gaps in a sentence. Film games instead
+  // supply a single question object and a separate options list.
+  if (kind==='choice' && typeof item==='string') {
+    const groups=[];
+    const sentence=item.replace(/\(\((.*?)\)\)/g,(_,options)=>{
+      const j=groups.length;
+      groups.push(options.split('|').sort((a,b)=>a.localeCompare(b,'de')));
+      return rec.values[j]||'___';
+    });
+    const whole=groups.length===1 && item.startsWith('((') && item.endsWith('))');
+    return context+(whole?'':`<h2 lang="de">${esc(sentence)}</h2>`)+groups.map((opts,j)=>{
+      const buttons=opts.map((v,k)=>{
+        const picked=rec.values[j]===v;
+        return button('gap:'+j+':'+k,esc(v),picked?'selected':'',
+          `data-value="${esc(v)}" aria-pressed="${picked}" ${rec.ok?'disabled':''}`);
+      }).join('');
+      return `${groups.length>1?`<p>Gap ${j+1}</p>`:''}<div lang="de" class="choices ${opts.some(v=>v.length>18)?'stack':''}">${buttons}</div>`;
+    }).join('');
+  }
+  const prompt=context+(item.q||item.l ? `<h2>${esc(item.q||item.l)}</h2>` : '');
   if (kind==='type') return prompt+box(esc(item.pre||'')+' '+input(0)+esc(item.end||''));
   if (kind==='order') {
     const tiles=rec.order.map((k,j)=>button('undo:'+j,esc(item.tiles[k]),'tileWord',rec.ok?'disabled':'')).join('');
@@ -362,8 +429,12 @@ function answerForm({pack,kind,item,rec}) {
   }).join('')}</div>`;
 }
 function answerText({item,kind}) {
-  if (kind==='fill') return item.replace(/\[\[(.*?)\]\]/g,'$1');
-  if (kind==='choice') return item.q.replace('___',item.options[item.right]);
+  if (kind==='fill') return item.replace(/\[\[(.*?)\]\]/g,(_,keys)=>keys.split('|')[0]);
+  if (kind==='choice' && typeof item==='string') return item.replace(/\(\((.*?)\)\)/g,(_,opts)=>opts.split('|')[0]);
+  if (kind==='choice') {
+    const value=item.options[item.right];
+    return item.q.includes('___')?item.q.replace('___',value):value;
+  }
   if (kind==='match') return item.r;
   if (kind==='select') return item.ok.join(' · ');
   return ((item.pre||'')+' '+item.ok[0]+(item.end||'')).trim();
@@ -373,7 +444,7 @@ function task() {
   const cue=game?item.cue:ruleFor(ctx);
   const hint=lines[item.react?.[0]];
   const title=pack.title;
-  const instruction=game?({order:'Tap the words in order. Tap again to undo.',choice:'Pick the missing ending or verb.',type:'Type the missing verb.'})[kind]:host.trans?.[pack.instr]||pack.instr;
+  const instruction=game?({order:'Tap the words in order. Tap again to undo.',choice:'Choose the correct answer.',type:'Type your answer.'})[kind]:host.trans?.[pack.instr]||pack.instr;
   const tip=rec.wrong && hint?plain(hint.say):instruction;
   const firstRight=game && rec.ok && !rec.missed;
   const feedback=rec.ok?`<div class="answerBox yes" role="status"><strong>${firstRight?'Richtig! First try!':'Richtig!'}</strong><p>${esc(answerText(ctx))}</p></div>
@@ -382,7 +453,7 @@ function task() {
        <details><summary>Show answer</summary>${esc(answerText(ctx))}</details></div>`:''}
      <button class="primary full">Check answer</button>`;
   root.innerHTML=`<div class="${game?'verbGame':'exerciseWrap'}">
-    ${game?`<div class="gameScene"><canvas width="1040" height="585" aria-label="Liv at the festival kitchen" role="img"></canvas></div>`:''}
+    ${game?`<div class="gameScene"><canvas width="1040" height="585" aria-label="Liv · ${esc(film.start.title)}" role="img"></canvas></div>`:''}
     <section class="panel task">
     <div class="between"><div class="tag">${game?'Game':'Üben'} · ${i+1} of ${items.length}</div>
     ${button(game?'home':'packs',icon('ListChecks')+(game?'Your clips':'All exercises'))}</div>
@@ -414,11 +485,13 @@ function check({game,kind,pack,items,item,i,rec}) {
     row=[rec.order.map(k=>item.tiles[k]).join(' ')];
   }
   if (kind==='fill' || kind==='type') row=Array.from(root.querySelectorAll('[data-field]'),el=>el.value.trim());
+  if (!game && kind==='choice') row=Array.from(item.matchAll(/\(\((.*?)\)\)/g),(_,j)=>rec.values[j]);
   if (!row.length || row.some(v=>!v)) return notice('Complete your answer first.');
   voice.pause();
   if (game) {
+    const clean=s=>s.normalize('NFC').toLowerCase().replace(/[.,!?;:„“"'»«]/g,' ').replace(/\s+/g,' ').trim();
     rec.ok=kind==='choice'?row[0]===item.options[item.right]:
-      item.ok.some(a=>a.toLowerCase()===row[0].replace(/[.?!]$/,'').toLowerCase());
+      item.ok.some(a=>clean(a)===clean(row[0]));
   } else {
     const result=host.check(state.pack,i,row);
     if (!result) return notice('Please reopen the chapter.');
@@ -443,7 +516,7 @@ function results() {
   const misses=c.tasks.filter((_,i)=>state.games[gameKey(k,i)].missed);
   const more=k+1<clips.length;
   root.innerHTML=`<div class="exerciseWrap"><section class="panel pad">
-    <div class="tag">${c.title}</div>
+    <div class="tag">${esc(c.title)}</div>
     ${guide('Gut gemacht!',`You got ${c.tasks.length-misses.length} of ${c.tasks.length} right on your first try.`,'thumb')}
     ${misses.length?button('replay:'+misses[0].cue,icon('RotateCcw')+'Review a tricky part'):''}
     <div class="between foot">${button('game','Play again')}${more?next('clip:'+(k+1),'Next clip'):next('packs','Start Üben')}</div>
@@ -545,6 +618,7 @@ document.addEventListener('click',e=>{
   }
   if (act==='word') rec.order.push(n);
   if (act==='undo') rec.order.splice(n,1);
+  if (act==='gap') rec.values[n]=el.dataset.value;
   if (act==='pick') {
     const value=kind==='match'?pack.items.map(it=>it.r).sort()[n]:item.options[n];
     rec.values=kind!=='select'?[value]:rec.values.includes(value)?rec.values.filter(v=>v!==value):[...rec.values,value];

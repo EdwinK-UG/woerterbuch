@@ -20,7 +20,8 @@ function setup(n=1) {
     css(){},icn:()=>'',en:()=>true,
     localStorage:{getItem:key=>local.get(key),setItem:(key,value)=>local.set(key,value)}
   });
-  vm.runInContext(normalization+host,context);
+  const numbering=engine.slice(engine.indexOf('const A1B1_NO ='),engine.indexOf('\n',engine.indexOf('const gNo =')));
+  vm.runInContext(numbering+'\n'+normalization+host,context);
   return {context,attempts,events,local};
 }
 
@@ -41,7 +42,7 @@ test("chapter 2 offers both routes and isolates progress from chapter 1 and othe
   assert.match(html,/href="#\/g\/1\/liv"/);
   assert.match(html,/href="#\/g\/2\/liv"/);
   assert.match(html,/href="#\/g\/2">.*Course content/);
-  assert.equal(vm.runInContext("livRoute(3)",context),null);
+  assert.equal(vm.runInContext("livRoute(5)",context),null);
   local.set(vm.runInContext("livKey(2)",context),JSON.stringify({start:true}));
   assert.match(context.livCard(2),/Continue with Liv/);
   assert.match(context.livCard(1),/Start with Liv/);
@@ -215,4 +216,62 @@ test("no recording or private manifest ships with the browser player",()=>{
   const files=fs.readdirSync('grammatik/mit-liv',{recursive:true});
   assert.ok(files.some(f=>f.endsWith('meet-liv.mp4')));
   assert.deepEqual(files.filter(f=>/\.(mp3|wav|m4a|json)$/i.test(f)),[]);
+});
+
+test("chapters 3–10 follow course order and keep progress by lesson and learner",async()=>{
+  const ids=[1,2,3,4,10,11,12,14,49,15];
+  const {context,local}=setup(49);
+  const html=context.livCards();
+  const links=[...html.matchAll(/href="#\/g\/(\d+)\/liv"/g)].map(match=>+match[1]);
+  assert.deepEqual(links,ids);
+  for(const n of ids) local.set(vm.runInContext('livKey('+n+')',context),JSON.stringify({id:n}));
+  assert.equal(local.size,10);
+  assert.equal(context.livState(49).id,49);
+  context.account={id:'other'};
+  assert.equal(context.livState(49),null);
+  let options;
+  const frame={style:{},remove(){},contentWindow:{startLiv:o=>{options=o}}};
+  context.document.createElement=()=>frame;
+  context.view={append(){},querySelectorAll:()=>[]};
+  context.filmAudio=async(n,edition)=>({n,edition});
+  await context.openLiv(49);
+  await frame.onload();
+  assert.equal(options.lessonId,49);
+  assert.deepEqual(options.cues,{n:49,edition:'a1'});
+  context.allowed=n=>n!==15;
+  options.openChapter(10);
+  assert.equal(context.location.hash,'#/g/49/liv');
+  options.openChapter(8);
+  assert.equal(context.location.hash,'#/g/14/liv');
+});
+
+test("each guided chapter starts with a goal and example, keeps scene setup and ends with the edition game",()=>{
+  const ctx=player();
+  const catalog=fs.readFileSync('grammatik/a1/catalog.js','utf8').replace('export const','const');
+  vm.runInContext(catalog+'\n'+fs.readFileSync('grammatik/mit-liv/units.js','utf8'),ctx);
+  for(let n=3;n<=10;n++) {
+    const unit=vm.runInContext('LIV_UNITS['+n+']',ctx);
+    const film=vm.runInContext('Object.values(A1_FILMS).find(f=>f.chapter==='+n+')',ctx);
+    assert.equal(unit.world,film.world);
+    assert.ok(unit.goal && unit.example && unit.speaking);
+    const cues=[unit.opening,...unit.clips.map(c=>c[2]),unit.closing].flatMap(s=>s.split(' '));
+    const lines=Object.fromEntries(cues.map(id=>[id,{seconds:1}]));
+    const setup=[{place:'stage'}];
+    const edition={acts:[{beats:[setup,...cues.map(id=>[{say:{id}}])]}],
+      start:{title:film.title},practice:Array.from({length:film.rounds},()=>({kind:'type'}))};
+    const clips=ctx.lessonSequence(unit,n,edition,lines);
+    assert.equal(clips.length,9);
+    assert.equal(clips[0].tip,unit.goal);
+    assert.equal(clips.at(-1).tasks.length,film.rounds);
+    assert.equal(unit.review.split(' ').length,film.rounds);
+    assert.ok(clips.every(c=>c.acts[0].beats[0]===setup && c.seconds>0));
+    clips.slice(1,-1).forEach((c,i)=>{
+      const [question]=c.tasks;
+      assert.equal(question.options[question.right],unit.clips[i][5].split('|')[0]);
+      assert.equal(new Set(question.options).size,3);
+      assert.ok(question.cue && question.q.includes('___'));
+    });
+    assert.throws(()=>ctx.lessonSequence({...unit,opening:'missing'},n,edition,lines));
+    assert.ok(!edition.practice[0].cue);
+  }
 });

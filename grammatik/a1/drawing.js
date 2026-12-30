@@ -1166,7 +1166,11 @@ function createA1Studio(background,foreground) {
     c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,background.width,background.height);
     c.save();c.setTransform(z,0,0,z,x,y);
     const d=a1Art(c);
-    if(indoors)a1Indoor(d,V,stageFrame,world);else a1Outdoor(d,V,stageFrame,world);
+    // The guided player can supply its own scenery underneath the same
+    // timed props, camera moves, characters and teaching boards.
+    if (original.drawBackdrop) original.drawBackdrop(d,V,stageFrame,world);
+    else if(indoors)a1Indoor(d,V,stageFrame,world);
+    else a1Outdoor(d,V,stageFrame,world);
     A1_WORLDS[world](d,V,stageFrame);
     c.restore();
     const f=foreground.getContext('2d');

@@ -51,3 +51,17 @@
 #settings p { margin:16px 0 }
 #settings .foot { margin-top:16px; flex-wrap:wrap }
 #confirmRestart { color:#874200 }
+.miniStill canvas, #poster canvas { width:100%; height:100%; display:block; object-fit:cover }
+.reelTitle .target { color:#294bb9; font-weight:650; margin-top:7px; line-height:1.35 }
+.chapterMenu { position:relative; display:inline-flex; gap:6px; align-items:center; color:#2446b4; font-size:14px; font-weight:700; background:var(--mist); padding:8px 12px; border-radius:18px; white-space:nowrap }
+.chapterMenu select { cursor:pointer; position:absolute; inset:0; width:100%; opacity:0 }
+.chapterMenu:focus-within { outline:2px solid var(--blue) }
+@media(max-width:680px) {
+  .chapterMenu { font-size:12px; gap:3px; padding:7px }
+  .bar #user { gap:5px }
+  .reelTitle .target { font-size:15px }
+}
+@media(max-width:380px) {
+  .bar nav .nav:last-child { font-size:0; gap:0 }
+  .bar nav .nav:last-child .ic { display:block!important; width:19px; height:19px }
+}

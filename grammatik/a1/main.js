@@ -1,6 +1,6 @@
 import { playScene } from '../buehne/szene.js?v=22';
 import { A1_FILMS } from './catalog.js?v=1';
-import { a1Stage, prepareArt } from './drawing.js?v=2';
+import { a1Stage, prepareArt } from './drawing.js?v=3';
 import { makeMiaSprites } from './mia.js?v=1';
 import { stageLesson, layoutPlayer } from './player.js?v=1';
 
