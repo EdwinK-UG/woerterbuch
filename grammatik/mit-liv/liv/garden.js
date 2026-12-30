@@ -355,7 +355,7 @@ function mouthAt(word,progress){
 
 let prepare;
 function init(canvas,fail){
- if(!prepare)prepare=LIVENGINE.startsWith('./')?import(LIVENGINE):import(URL.createObjectURL(new Blob([Uint8Array.from(atob(LIVENGINE),a=>a.charCodeAt(0))],{type:'text/javascript'})));
+ if(!prepare)prepare=import('./renderer.mjs');
  return prepare.then(engine=>{T=engine;return createStage(canvas,LIVMODEL,fail)})
 }
 return {init,firstName,hills,mouthAt};

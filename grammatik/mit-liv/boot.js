@@ -1,6 +1,6 @@
 // The site loads the lesson and recordings after checking the current learner.
 // This frame has its own player and dialogs. It never receives a login token.
-const LIVENGINE='./liv/renderer.mjs', LIVMODEL='../liv/liv.vrm';
+const LIVMODEL=new URL('../liv/liv.vrm',document.baseURI).href;
 let MOVIE, CLIPS, COURSE, PATH, TIMES, SOUND, stops, tiny, moments, gameScenes, gameKeys,
     gameAudio, gameTips, exampleEN, speakCue, askCue, journey;
 window.startLiv = async function(opts) {
