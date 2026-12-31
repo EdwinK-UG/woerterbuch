@@ -30,12 +30,14 @@ function go(to,autoplay=false){
  if(to==='play'&&!readyFor(8))return routeToClip(8);
  if(to==='cinema'){s.current='cinema';s.path='cinema';s.inIntro=false}
  if(to!=='first'&&view==='first')s.backToPart=null;
+ LivReader.leave();
  stopSequence();
  if(dialog.open)returnFromFilm();if(book.open)book.close();if(settings.open)settings.close();
  clearIntro();unmount();Stage.pause();view=to;$('toast').hidden=true;let i=routes.indexOf(to);
  if(i>=0){s.path=to;s.current=to;s.start=true;s.inIntro=false}
+ s.readerOpen=to==='reader';
  save();renderHeader();root.innerHTML='';document.title='Deutschklinik · A1 · '+(labels[i]||'Photo day');
- ({home,cinema:()=>cinema(autoplay),first:showIntro,learn,review,film:()=>watch(autoplay),play,practice,packs,speaking,examples,finish,guide,report}[to])();
+ ({home,reader:()=>LivReader.mount(1,root,s,save,routeToClip),cinema:()=>cinema(autoplay),first:showIntro,learn,review,film:()=>watch(autoplay),play,practice,packs,speaking,examples,finish,guide,report}[to])();
  root.focus({preventScroll:true});scrollTo(0,0)
 }
 function head(i,title,lead=''){
@@ -55,7 +57,7 @@ function home(){
  const lead={cinema:'Watch one little scene at a time. Then try the game that goes with it.',learn:'You’re on question '+(s.mini+1)+' of 16. You can always replay the clue.',review:'Your photos are ready. Try changing who’s talking.',film:'One coin and two photo booths. Will the family get their picture?',play:'Help the family earn ten photo prints.',practice:'Your last answer is waiting.',finish:'You finished Chapter 1!'};
  root.innerHTML='<div class="welcome between"><h1>'+(s.start?'Welcome back':'Hallo')+(s.name?', '+esc(s.name):'')+'! <span class="sunny">✳</span></h1>'+btn('contents','<strong>Chapter 1 <span>of 30</span></strong><progress max="30" value="'+(s.done.length===5?1:0)+'" aria-label="Chapters complete"></progress>','progress')+'</div>'+
  '<section class="hero"><div class="copy"><div class="tag">'+icon('Camera')+' Chapter 1 &nbsp;·&nbsp; Personalpronomen</div><h2>Who’s in<br><em>the photo?</em></h2><p>'+lead[s.current]+'</p>'+next('continuePath',cta)+'<div class="quiet">'+icon('Clock')+(s.start?'Pick up where you left off':'Start with one minute of German')+'</div></div><div class="world">'+scene('home','Mia, Opa and Lena at the photo booth',ib('greet','Volume2','Hear Mia say hello','greet')+'<div id="welcomeCC" hidden>Hallo, ich bin Mia. Machst du mit?</div>')+'</div></section>'+
- '<div class="between stripTitle"><h2>Today’s adventure</h2><span>'+s.done.length+' of 5 steps complete</span></div>'+photoTiles()+'<div class="mapExtras">'+btn('watchPath',icon('Clapperboard')+'Short clips','link')+btn('introResume',icon('Sun')+(s.introDone?'Revisit first words':'Keep learning with Liv'),'link')+btn('shelf',icon('BookOpen')+'My words','link')+'</div>'+
+ '<div class="between stripTitle"><h2>Today’s adventure</h2><span>'+s.done.length+' of 5 steps complete</span></div>'+photoTiles()+LivReader.links(1,0)+'<div class="mapExtras">'+btn('watchPath',icon('Clapperboard')+'Short clips','link')+btn('introResume',icon('Sun')+(s.introDone?'Revisit first words':'Keep learning with Liv'),'link')+btn('shelf',icon('BookOpen')+'My words','link')+'</div>'+
  '<div class="extras">'+btn('guide',icon('BookOpen')+'Word guide','link')+btn('examples',icon('Quote')+'Examples','link')+btn('speaking',icon('Mic')+'Sprechen','link')+'</div>';
  mount('home')
 }
@@ -175,13 +177,14 @@ function report(){
  const count=s.game.filter(x=>x?.ok&&!x.miss).length;
  const order=s.game.map((x,i)=>[x?.miss||0,i]).sort((a,b)=>b[0]-a[0]);
  root.innerHTML=head(3,'Everyone made it!')+'<div class="split game">'+scene('done','Mia, Lena and Opa celebrate')+'<div><div class="panel pad"><div class="tag">10 of 10 photos</div><h2>Gut gemacht!</h2><p>You got '+count+' on the first try. '+(count<6?'Give the film another watch.':count<10?'Try the short replay below to hear the trickiest part again.':'Ready for a new challenge?')+'</p>'+next('packs','Choose an exercise','full')+btn('againPlay','Play again','link full')+'</div>'+help(count===10?'e18':gameKeys[order[0][1]],count<6?3:1)+'</div></div>';
+ root.insertAdjacentHTML('beforeend',LivReader.links(1,8));
  mount('done');speak('d57')
 }
 function packs(){
  root.innerHTML=head(4,'Pick a challenge','The exercises from Chapter 1. Take them one at a time.')+'<div class="packlist">'+lesson.exercises.map((p,i)=>{
  let count=p.items.filter((_,j)=>s.practice[i+'-'+j]?.ok).length;
  return btn('pack:'+i,'<span class="sticker c'+(i%5)+'">'+(p.items.length===count?icon('Check'):i+1)+'</span><span><strong>'+esc(p.title)+'</strong><small>'+esc(trans[p.title])+'</small><progress max="'+p.items.length+'" value="'+count+'"></progress></span><span class="total">'+count+'/'+p.items.length+'</span>'+icon('ChevronRight'),'pack')
- }).join('')+'</div><div class="extras">'+btn('speaking',icon('Mic')+'Sprechen','link')+btn('examples',icon('Quote')+'Examples','link')+'</div>'
+ }).join('')+'</div><div class="extras">'+btn('speaking',icon('Mic')+'Sprechen','link')+btn('examples',icon('Quote')+'Examples','link')+'</div>'+LivReader.links(1,8)
 }
 const practiceRec=()=>s.practice[s.pack+'-'+s.index]??={values:[],miss:0,ok:false,wrong:false};
 function promptParts(){
@@ -305,9 +308,9 @@ function speaking(){
  bookScene(['sheBook','heBook','theyBook','baby','mia','bookWe','lamp','example-formal2'][i])
 }
 function finish(){
- root.innerHTML=head(4,'Chapter 1 complete!')+'<div class="split game">'+scene('done','Family portrait')+'<div class="panel pad"><h2>Geschafft'+(s.name?', '+esc(s.name):'')+'!</h2><p>All 59 tasks are done. Tell someone one thing you learned.</p>'+next('speaking','Practise speaking')+btn('contents','Open course content','link full')+'</div></div>';mount('done')
+ root.innerHTML=head(4,'Chapter 1 complete!')+'<div class="split game">'+scene('done','Family portrait')+'<div class="panel pad"><h2>Geschafft'+(s.name?', '+esc(s.name):'')+'!</h2><p>All 59 tasks are done. Tell someone one thing you learned.</p>'+next('speaking','Practise speaking')+btn('contents','Open course content','link full')+'</div></div>'+LivReader.links(1,8);mount('done')
 }
-function pauseMenu(){pauseIntro();if(video?.run)toggle();else stopVoice();Stage.pause();save()}
+function pauseMenu(){LivReader.pause();pauseIntro();if(video?.run)toggle();else stopVoice();Stage.pause();save()}
 function profile(){
  pauseMenu();settings.innerHTML='<div class="between"><h2>My settings</h2>'+closeButton+'</div><p>This device remembers your place. Your name here only changes Liv’s greeting.</p><p class="voiceNote">Liv · '+tone('w0')+'<br>Film · '+(TIMES.e01.cloud?'Google Chirp 3 HD':availableVoice('en-us')&&availableVoice('de')?'Google browser voices':'Offline preview')+'</p><form id="setName"><label>First name<input id="name" type="text" maxlength="18" value="'+esc(s.name)+'" required></label><div class="between foot">'+btn('reset','Restart chapter','link')+'<button class="primary">Save</button></div></form>';
  settings.showModal();$('setName').onsubmit=e=>{e.preventDefault();s.name=Garden.firstName($('name').value)||'';s.customName=true;save();settings.close();renderHeader();if(['home','finish','first','cinema'].includes(view))go(view)}
@@ -317,6 +320,7 @@ document.addEventListener('click',e=>{
  const [key,arg]=el.dataset.act.split(':'),i=+arg;
  if(['home','learn','review','play','film','practice','packs','guide','examples','speaking','finish'].includes(key)){go(key);return}
  switch(key){
+ case 'study': LivReader.select(1,s,arg);s.start=true;go('reader');break;
  case 'contents':pauseMenu();journey.content();break;
  case 'level':pauseMenu();journey.level();break;
  case 'profile':profile();break;
@@ -371,5 +375,7 @@ document.addEventListener('keydown',e=>{
  if(e.code==='Space'){e.preventDefault();toggle()}if(e.code==='ArrowRight'||e.code==='ArrowLeft'){e.preventDefault();seek(video.t+(e.code==='ArrowRight'?5:-5),video.run)}
 });
 document.addEventListener('visibilitychange',()=>{if(document.hidden){save();if(video?.run)toggle();stopVoice()}});
-window.addEventListener('pagehide',save);go(s.inIntro?'first':[...routes,'cinema'].includes(s.current)?s.current:'home');
+window.addEventListener('pagehide',save);
+if(journey.practice) LivReader.select(1,s,journey.practice);
+go(journey.practice||s.readerOpen?'reader':s.inIntro?'first':[...routes,'cinema'].includes(s.current)?s.current:'home');
 window.livReady();

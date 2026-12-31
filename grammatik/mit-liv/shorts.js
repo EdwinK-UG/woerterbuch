@@ -36,7 +36,7 @@ function cinema(run=false){
  playerHTML(!i)+
  '<div class="clipFoot"><div class="brief"><strong id="briefTitle">'+(i?'Look and listen':'Your first minute of German')+'</strong><p id="briefWords">'+esc(c.tip)+'</p></div><div id="shortAction">'+mainAction(i)+'</div></div>'+
  '<div class="between belowReel">'+btn('warmup:'+i,icon(i?'BookOpen':'Cat')+(i?'Explore these words':'Play with Liv and Minka'),'link')+
- (readyFor(i)?btn('startOver',icon('RotateCcw')+'Watch again','link'):'<span>'+icon('Headphones')+'Sound '+(s.mute?'off':'on')+'</span>')+'</div></section>'+clipIndex()+'</div></div>';
+ (readyFor(i)?btn('startOver',icon('RotateCcw')+'Watch again','link'):'<span>'+icon('Headphones')+'Sound '+(s.mute?'off':'on')+'</span>')+'</div>'+LivReader.links(1,i)+'</section>'+clipIndex()+'</div></div>';
  const holder=$('player');holder.classList.add('miniMovie');
  if(!run&&!at)holder.classList.add('unplayed');
  if(i){
