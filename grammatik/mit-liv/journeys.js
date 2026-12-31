@@ -10,8 +10,8 @@ window.journeyScene = (() => {
     lilac='#9b65db', rose='#ff87ad';
   const colors=[red,gold,blue,mint,rose,lilac,orange];
 
-  function scene(ctx,chapter,index=0,t=0,won=false) {
-    const pose=won?'thumb':['wave','present','cat','present','present','cat','wave','present'][index%8];
+  function scene(ctx,chapter,index=0,t=0,won=false,choice) {
+    const pose=won?'thumb':chapter===11 && index===1?'sleep':chapter>=11 && index?'present':['wave','present','cat','present','present','cat','wave','present'][index%8];
     if (!sheets.has(pose)) {
       const sprite=new Image();
       sprite.src=new URL(MOVES[pose],base);
@@ -34,7 +34,7 @@ window.journeyScene = (() => {
         img.addEventListener('load',ready,{once:true});
         img.addEventListener('error',ready,{once:true});
       }
-      pending.set(ctx,{matrix:ctx.getTransform(),args:[chapter,index,t,won]});
+      pending.set(ctx,{matrix:ctx.getTransform(),args:[chapter,index,t,won,choice]});
     } else pending.delete(ctx);
 
     ctx.save();
@@ -474,12 +474,13 @@ window.journeyScene = (() => {
       }
 
       // Alternate camera angles leave Liv room to point towards each exhibit.
-      const flip=index%2;
+      const flip=chapter<11 && index%2;
       if(flip){ctx.translate(1040,0);ctx.scale(-1,1)}
-      at(644,292,index%3===2 ? 1.09 : index%3===1 ? .95 : 1);
+      at(644,292,chapter>=11 ? 1 : index%3===2 ? 1.09 : index%3===1 ? .95 : 1);
       ctx.translate(-644,-292);
       const draw=[breakfast,bicycle,station,ferry,piano,picnic,lost,cloakroom][chapter-3];
-      draw();
+      if (chapter>=11) journeyScene.exhibit(ctx,art,chapter,index,t,won,choice);
+      else draw();
       back();
       if(img.naturalWidth) {
         const i=Math.min(19,Math.floor(t*10));

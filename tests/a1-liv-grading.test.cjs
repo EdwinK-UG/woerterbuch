@@ -94,3 +94,50 @@ test("film choices and typed alternatives work independently of course grading",
   assert.ok(q(".yes"));
   assert.equal(attempts.length, 0);
 });
+
+test("case labels survive a retry and report the original attempt in textbook order",()=>{
+  const {context,attempts,q}=player({
+    id:"tags", type:"cases", title:"Cases", items:["{n:Ich} gebe {d:dir} {a:das Foto}."]
+  });
+  context.task();
+  const choose=(i,key)=>{
+    const field=q('select[data-field="'+i+'"]');
+    field.value=key;
+    field.oninput();
+  };
+  const submit=()=>q("#answer").requestSubmit();
+  choose(0,"n"); choose(1,"a"); submit();
+  assert.equal(context.currentTask().rec.first,undefined);
+  choose(2,"a"); submit();
+  assert.ok(q(".again"));
+  assert.equal(q('[data-field="1"]').value,"a");
+  assert.match(q(".again details").textContent,/dir \(Dativ\)/);
+  assert.equal(attempts.length,0);
+  choose(1,"d"); submit();
+  assert.ok(q(".yes"));
+  assert.equal(attempts.length,1);
+  assert.equal(attempts[0].score,0);
+  assert.equal(attempts[0].ans[0],"naa");
+  const score=row=>context.gradeLivRow(context.fixture.exercises[0],0,row)?.score;
+  assert.equal(score(["n","d","a"]),1);
+  assert.equal(score(["n","d"]),undefined);
+  assert.equal(score(["n","x","a"]),undefined);
+});
+
+test("guided chapters keep the answer and give a specific clue before a replay",()=>{
+  const {context,q,attempts}=player({});
+  vm.runInContext(`
+    chapter=11;
+    state={view:"game",part:1,round:0,games:{}};
+    clips=[{}, {title:"Try",tip:"Listen to the ending.", tasks:[
+      {kind:"choice",q:"Choose.",options:["A","B"],right:1,cue:"e07"}
+    ]},{}];
+    task()
+  `,context);
+  q('[data-act="pick:0"]').click();
+  q("#answer").requestSubmit();
+  assert.equal(q(".task > p").textContent,"Listen to the ending.");
+  assert.equal(q(".choices .selected").textContent,"A");
+  assert.ok(q('[data-act="replay:e07"]'));
+  assert.equal(attempts.length,0);
+});

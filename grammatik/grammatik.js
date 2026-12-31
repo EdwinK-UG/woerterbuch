@@ -2161,14 +2161,34 @@ function jump(anchor) {
 // Guided chapters have separate routes. Keep chapter links, exercises and assignments on the textbook.
 const livRoute = n => livIds.includes(n) ? '#/g/' + n + '/liv' : null;
 const livFilm = 9101; // Chapter 1 has its own recording set. Later chapters use the A1 edition.
-const livIds = Object.keys(A1B1_NO).map(Number).filter(n=>A1B1_NO[n]<=10).sort((a,b)=>gNo(a)-gNo(b));
+const livIds = Object.keys(A1B1_NO).map(Number).filter(n=>A1B1_NO[n]<=30).sort((a,b)=>gNo(a)-gNo(b));
 const livTopics = [
   ['Personal pronouns','Personalpronomen'],['Verb endings','Verbendungen'],
   ['Sein, haben and other special verbs','Sein, haben und andere besondere Verben'],
   ['Vowel changes','Verben mit Vokalwechsel'],['W-questions','W-Fragen'],
   ['Yes/no questions','Ja/Nein-Fragen'],['The verb in second position','Das Verb auf Position 2'],
   ['Plural nouns','Plural der Nomen'],['Der, die or das?','Der, die oder das?'],
-  ['Definite, indefinite or no article','Bestimmter, unbestimmter oder kein Artikel']
+  ['Definite, indefinite or no article','Bestimmter, unbestimmter oder kein Artikel'],
+  ['Nicht or kein?','Verneinung'],
+  ['Two words, one sign','Zusammengesetzte Nomen'],
+  ['Who drew whom?','Der Akkusativ'],
+  ['Who gets the scarf?','Der Dativ'],
+  ['Whose clothes?','Possessivartikel'],
+  ['Which bus? This one!','Fragen und zeigen'],
+  ['Find the soloist','Personalpronomen im Akkusativ und Dativ'],
+  ['Two verbs on stage','Modalverben und Satzklammer'],
+  ['A seat at the concert','Können, wollen und möchten'],
+  ['A museum sleepover','Müssen, dürfen und sollen'],
+  ['Wake up the village','Trennbare Verben'],
+  ['Is the cinema open?','an, aus, auf, zu, da, weg'],
+  ['Rescue the kite','Imperativ'],
+  ['When does the bakery open?','Wann? Präpositionen der Zeit'],
+  ['The travelling postcard','Immer Dativ'],
+  ['A dog on a mission','Immer Akkusativ'],
+  ['Where is the cat?','Wo? Ortsangaben mit Dativ'],
+  ['Back at the pool','Präteritum von sein und haben'],
+  ['Yesterday’s pizza','Vergangenes erzählen'],
+  ['One last photo','Konjunktionen auf Position 0']
 ];
 const livTopic = (n, english) => livTopics[gNo(n)-1][english?0:1];
 let livSession = null;
@@ -2189,9 +2209,11 @@ function livCards() {
 }
 function livMenu() {
   css();
-  const links=livIds.filter(n=>n>2 && allowed(n)).map(n=>livCard(n)).join('');
-  return links?`<details class="gr-liv-more"><summary>${en()?'Learn with Liv · Chapters 3–10':'Mit Liv lernen · Kapitel 3–10'}</summary>
-    <div class="gr-liv-grid">${links}</div></details>`:'';
+  return [[3,10],[11,20],[21,30]].map(([first,last])=>{
+    const links=livIds.filter(n=>gNo(n)>=first && gNo(n)<=last && allowed(n)).map(n=>livCard(n)).join('');
+    return links?`<details class="gr-liv-more"><summary>${en()?'Learn with Liv · Chapters':'Mit Liv lernen · Kapitel'} ${first}–${last}</summary>
+      <div class="gr-liv-grid">${links}</div></details>`:'';
+  }).join('');
 }
 function livCard(n=1) {
   css();
@@ -2238,6 +2260,11 @@ function gradeLivRow(x, i, row) {
     const right = keys.filter((options,j) => options.some(k=>values[j]===k ||
       (x.type==='fill' && !x.strictCase && values[j].toLowerCase()===k.toLowerCase()))).length;
     return {score:x.perGap ? right : Number(right === keys.length), total:x.perGap ? keys.length : 1, given:values.join('|')};
+  }
+  if (x.type === 'cases') {
+    const keys=Array.from(item.matchAll(/\{([nda]):[^}]*\}/g), m=>m[1]);
+    if (!keys.length || values.length!==keys.length || values.some(v=>!/^[nda]$/.test(v))) return null;
+    return {score:Number(keys.every((key,j)=>values[j]===key)),total:1,given:values.join('')};
   }
   if (x.type === 'select') {
     if (new Set(values).size !== values.length || values.some(v=>!item.options.includes(v))) return null;
@@ -2298,7 +2325,7 @@ async function openLiv(n=1) {
     frame.title = livTitle(n,en());
     frame.allow = 'fullscreen; autoplay';
     frame.referrerPolicy = 'no-referrer';
-    frame.src = 'grammatik/mit-liv/' + (n===1 ? 'index.html?v=1' : 'verbs.html?v=2');
+    frame.src = 'grammatik/mit-liv/' + (n===1 ? 'index.html?v=1' : 'verbs.html?v=3');
     frame.style.visibility='hidden';
     frame.onload = async () => {
       if (!active()) return;

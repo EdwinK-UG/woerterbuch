@@ -42,7 +42,7 @@ test("chapter 2 offers both routes and isolates progress from chapter 1 and othe
   assert.match(html,/href="#\/g\/1\/liv"/);
   assert.match(html,/href="#\/g\/2\/liv"/);
   assert.match(html,/href="#\/g\/2">.*Course content/);
-  assert.equal(vm.runInContext("livRoute(5)",context),null);
+  assert.equal(vm.runInContext("livRoute(13)",context),null);
   local.set(vm.runInContext("livKey(2)",context),JSON.stringify({start:true}));
   assert.match(context.livCard(2),/Continue with Liv/);
   assert.match(context.livCard(1),/Start with Liv/);
@@ -218,14 +218,14 @@ test("no recording or private manifest ships with the browser player",()=>{
   assert.deepEqual(files.filter(f=>/\.(mp3|wav|m4a|json)$/i.test(f)),[]);
 });
 
-test("chapters 3–10 follow course order and keep progress by lesson and learner",async()=>{
-  const ids=[1,2,3,4,10,11,12,14,49,15];
+test("chapters 3–30 follow course order and keep progress by lesson and learner",async()=>{
+  const ids=[1,2,3,4,10,11,12,14,49,15,16,47,17,18,19,20,21,5,6,7,8,48,9,32,33,34,35,25,26,44];
   const {context,local}=setup(49);
   const html=context.livCards();
   const links=[...html.matchAll(/href="#\/g\/(\d+)\/liv"/g)].map(match=>+match[1]);
   assert.deepEqual(links,ids);
   for(const n of ids) local.set(vm.runInContext('livKey('+n+')',context),JSON.stringify({id:n}));
-  assert.equal(local.size,10);
+  assert.equal(local.size,30);
   assert.equal(context.livState(49).id,49);
   context.account={id:'other'};
   assert.equal(context.livState(49),null);
@@ -249,7 +249,7 @@ test("each guided chapter starts with a goal and example, keeps scene setup and 
   const ctx=player();
   const catalog=fs.readFileSync('grammatik/a1/catalog.js','utf8').replace('export const','const');
   vm.runInContext(catalog+'\n'+fs.readFileSync('grammatik/mit-liv/units.js','utf8'),ctx);
-  for(let n=3;n<=10;n++) {
+  for(let n=3;n<=30;n++) {
     const unit=vm.runInContext('LIV_UNITS['+n+']',ctx);
     const film=vm.runInContext('Object.values(A1_FILMS).find(f=>f.chapter==='+n+')',ctx);
     assert.equal(unit.world,film.world);
@@ -270,6 +270,11 @@ test("each guided chapter starts with a goal and example, keeps scene setup and 
       assert.equal(question.options[question.right],unit.clips[i][5].split('|')[0]);
       assert.equal(new Set(question.options).size,3);
       assert.ok(question.cue && question.q.includes('___'));
+      if(n>=11) {
+        assert.ok(unit.clips[i][2].split(' ').includes(question.cue));
+        assert.ok(c.tip && c.sub.split(' · ').length===2);
+        assert.ok(fs.existsSync('grammatik/mit-liv/short/journey'+n+'.webp'));
+      }
     });
     assert.throws(()=>ctx.lessonSequence({...unit,opening:'missing'},n,edition,lines));
     assert.ok(!edition.practice[0].cue);

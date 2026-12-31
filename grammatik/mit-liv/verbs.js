@@ -81,7 +81,7 @@ function sequence() {
   });
 }
 
-window.startLiv = opts => {
+window.startLiv = async opts => {
   if (window===parent || host) throw Error('Open the lesson from the course');
   host=opts;
   lesson=host.lesson;
@@ -95,6 +95,11 @@ window.startLiv = opts => {
   unit=LIV_UNITS[chapter];
   if (film.world!==(chapter===2?'kitchen':unit?.world) || film.practice.length!==(unit?unit.review.split(' ').length:10) ||
       film.acts.some(a=>a.beats.some(b=>cueOf(b) && !lines[cueOf(b)]?.url))) throw Error('Incomplete A1 film');
+  if (chapter>=11) {
+    const art=await import('./exhibits.js?v=1');
+    journeyScene.exhibit=art.exhibit;
+    journeyScene.discoveries=art.discoveries;
+  }
   if (chapter===2) stageKitchen(film);
   clips=unit?lessonSequence(unit, chapter, film, lines):sequence();
   const select=$('chapters');
@@ -151,8 +156,13 @@ window.addEventListener('message',async e=>{
     current.api=api;
     const poster=key==null?null:$('poster');
     const pos=key==null?null:state.positions[key];
+    if (chapter>=11) {
+      const sound=B.$('sound');
+      if (state.muted && !S.muted) sound.click();
+      sound.addEventListener('click',()=>{state.muted=S.muted;save()});
+    }
     if (chapter===2) festivalSet(api);
-    else stageJourney(api);
+    else if (chapter<=10) stageJourney(api);
     const spotlight=B.$("stage").querySelector(".spot");
     if (spotlight) spotlight.style.opacity=".52";
     for (const id of ['goTry','try']) B.$(id).style.display='none';
@@ -162,7 +172,11 @@ window.addEventListener('message',async e=>{
       poster.disabled=false;
       poster.removeAttribute('aria-busy');
       B.$('start').style.visibility='hidden';
-      B.$('goWatch').addEventListener('click',()=>{poster.hidden=true});
+      B.$('goWatch').addEventListener('click',()=>{
+        poster.hidden=true;
+        const discover=root.querySelector('.discover');
+        if (discover) discover.hidden=true;
+      });
     }
     S.onEnd=()=>{
       if (player!==current) return;
@@ -171,6 +185,8 @@ window.addEventListener('message',async e=>{
       B.$('goWatch').textContent='▶ Watch again';
       if (frame.contentDocument.fullscreenElement) frame.contentDocument.exitFullscreen().catch(()=>{});
       if (poster) poster.hidden=false;
+      const discover=root.querySelector('.discover');
+      if (discover) discover.hidden=false;
       ended();
     };
     let last=-1;
@@ -185,10 +201,13 @@ window.addEventListener('message',async e=>{
       const pos=B.feedbackPosition();
       if (pos) { state.positions[key]=pos; state.start=true; save(); }
     });
+    if (current.phrase) B.$('goWatch').click();
     if (pos && pos.index<=acts.length && pos.index>0) {
       poster.hidden=true;
+      const discover=root.querySelector('.discover');
+      if (discover) discover.hidden=true;
       B.$('start').style.display='none';
-      B.watch(pos.index-1,pos); // the stage restores the picture and pauses for a tap
+      B.watch(pos.index-1,chapter>=11?{...pos,muted:!!state.muted}:pos); // the stage restores the picture and pauses for a tap
     }
   } catch { filmError(current); }
 });
@@ -227,7 +246,7 @@ function paintStills(scope) {
   for (const canvas of scope.querySelectorAll('[data-still]')) {
     const ctx=canvas.getContext('2d');
     ctx.scale(canvas.width/1040,canvas.height/585);
-    journeyScene(ctx,chapter,+canvas.dataset.still,.85,false);
+    journeyScene(ctx,chapter,+canvas.dataset.still,chapter>=11?1.5:.85,false);
   }
 }
 function clipList() {
@@ -242,6 +261,36 @@ function clipList() {
     <span>${clips.slice(1).filter((_,i)=>complete(i+1)).length} / ${clips.length-1} games</span></div>${list}
     <div class="reelFoot">${button('full',icon('Clapperboard')+'Full story')}${button('packs',icon('PencilLine')+'Üben')}</div></aside>`;
 }
+// A child can explore the dialogue without first passing a game. Use the
+// signed German takes and translations from the very same film as the clip.
+function phrases(k) {
+  if (chapter<11) return '';
+  const ids=Object.keys(film.glosses).filter(id=>film.glosses[id] && lines[id]?.url &&
+    (!k || clips[k].acts.some(a=>a.beats.some(b=>cueOf(b)===id))));
+  if (!ids.length) return '';
+  const rows=ids.map(id=>button('phrase:'+id,icon('Volume2')+
+    '<span><strong lang="de">'+esc(plain(lines[id].say))+'</strong><small>'+esc(film.glosses[id])+'</small></span>','phrase')).join('');
+  return '<details class="phrases"><summary>Hear the words in the story</summary>'+rows+'</details>';
+}
+function discovery() {
+  if (chapter<11 || state.part===clips.length-1) return '';
+  if (state.part) {
+    const clip=clips[state.part];
+    const [word,gloss]=clip.sub.split(' · ');
+    // Prefer the actor's own line when the word occurs there. A grammar
+    // explanation models the form in context when the clip has no dialogue.
+    const matches=id=>plain(lines[id].say).toLowerCase().includes(word.toLowerCase());
+    const ids=clip.acts.flatMap(a=>a.beats.map(cueOf).filter(Boolean));
+    const cue=ids.find(id=>film.glosses[id] && matches(id)) || ids.find(matches) || clip.tasks[0].cue;
+    return button('listen:'+cue,icon('Volume2')+'<span lang="de">'+esc(word)+'</span> · '+esc(gloss)+
+      '<small>Hear in context</small>','wordModel');
+  }
+  const words=journeyScene.discoveries[chapter];
+  return `<div class="discover" role="group" aria-label="Try both pictures">
+    ${[0,1].map(i=>button('discover:'+i,
+      '<strong lang="de">'+esc(words[i*2])+'</strong><small>'+esc(words[i*2+1])+'</small>',
+      'explore','aria-pressed="'+!i+'"')).join('')}</div>`;
+}
 function cinema() {
   const k=state.part, c=clips[k], name=state.name?', '+state.name:'';
   root.innerHTML=`<div class="cinema"><div class="twoReels"><section class="watchColumn">
@@ -250,8 +299,8 @@ function cinema() {
     ${unit?`<p class="target"${k?'':' lang="de"'}>${esc(k?c.sub:unit.example)}</p>`:''}</div>
     <div class="filmBox"><div id="screen"></div>
     <button id="poster" aria-busy="true" data-act="watch" aria-label="Play ${esc(c.title)}" disabled>
-      ${still(k)}${icon('Play')}</button></div><div class="clipFoot" id="prompt"></div>
-    <div class="between belowReel">${button('examples',icon('BookOpen')+'Examples')}
+      ${still(k)}${icon('Play')}</button></div>${discovery()}<div class="clipFoot" id="prompt"></div>
+    ${phrases(k)}<div class="between belowReel">${button('examples',icon('BookOpen')+'Examples')}
     ${button('speak',icon('Mic')+'Sprechen')}</div></section>${clipList()}</div></div>`;
   function prompt() {
     const seen=state.watched[k];
@@ -262,6 +311,7 @@ function cinema() {
   }
   prompt();
   paintStills(root);
+  if (chapter>=11) gameScene($('poster').querySelector('canvas'),k,{choice:k?undefined:0});
   mountFilm($('screen'),c.acts,k,()=>{
     state.start=true;
     state.watched[k]=true;
@@ -273,13 +323,14 @@ function cinema() {
   });
 }
 
-function openReplay(cue) {
+function openReplay(cue,phrase=false) {
   voice.pause();
   stopFilm();
   const full=!cue;
-  replay.innerHTML=`<div class="between"><h2>${full?'Full story':'Listen again'}</h2>${button('close',icon('X')+' Back')}</div><div id="snippet"></div>`;
+  replay.innerHTML=`<div class="between"><h2>${full?'Full story':phrase?esc(film.glosses[cue]||clips[state.part].sub):'Listen again'}</h2>${button('close',icon('X')+' Back')}</div><div id="snippet"></div>`;
   replay.showModal();
   mountFilm($('snippet'),full?film.acts:excerpt(film.acts,cue,cue),null,()=>replay.querySelector('button').focus());
+  player.phrase=phrase;
 }
 replay.onclose=()=>{
   stopFilm();
@@ -320,9 +371,18 @@ function languageCards() {
 function pronounce(answer) {
   const item=lesson.speak.items[state.say];
   const text=state.view==='examples'?plain(lesson.examples[state.say]):answer?plain(item.say):speakingPrompt(item);
+  if (chapter>=11) {
+    const cue=Object.keys(film.glosses).find(id=>lines[id]?.url && plain(lines[id].say)===text);
+    if (cue) return openReplay(cue,true);
+  }
   if (!window.speechSynthesis) return notice('Speech isn’t available on this device.');
   const msg=new SpeechSynthesisUtterance(text);
   msg.lang='de-DE';
+  if (chapter>=11) {
+    const de=speechSynthesis.getVoices().filter(v=>/^de[-_]DE$/i.test(v.lang));
+    const preferred=de.find(v=>/Google/i.test(v.name))||de[0];
+    if (preferred) msg.voice=preferred;
+  }
   msg.rate=.88;
   msg.onerror=e=>{if (e.error!=='interrupted' && e.error!=='canceled') notice('German speech isn’t available on this device.')};
   speechSynthesis.cancel();
@@ -335,11 +395,12 @@ function gameScene(canvas,part,rec) {
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
   const focus=['pot','carrot','apron','question','clock','shoe','drum','ticket'][part];
   const start=performance.now();
+  const token=canvas.animation=Symbol();
   function draw(now) {
-    if (!canvas.isConnected) return;
-    const t=reduced?1:(now-start)/1000;
+    if (!canvas.isConnected || token!==canvas.animation) return;
+    const t=reduced?(chapter>=11?2:1):(now-start)/1000;
     if (unit) {
-      journeyScene(ctx,chapter,part,t,rec.ok);
+      journeyScene(ctx,chapter,part,t,rec.ok,rec.choice);
       if (!reduced && t<3) requestAnimationFrame(draw);
       return;
     }
@@ -377,6 +438,7 @@ function ruleFor({kind,item,pack}) {
   if (/\b(ihr|wir|sie)\b/i.test(text)) return 'e07';
   return 'e04';
 }
+const caseNames={n:'Nominativ',a:'Akkusativ',d:'Dativ'};
 function answerForm({pack,kind,item,rec}) {
   const input=j=>`<input type="text" aria-label="Answer ${j+1}" data-field="${j}" maxlength="256" spellcheck="false" autocomplete="off" autocapitalize="none" value="${esc(rec.values[j]||'')}" ${rec.ok?'disabled':''}>`;
   const box=t=>`<div class="exercise" lang="de">${t}</div>`;
@@ -386,6 +448,16 @@ function answerForm({pack,kind,item,rec}) {
     `<div class="answerBox" lang="de"><strong>${esc(card.t)}</strong><p>${esc(card.p)}</p></div>`).join('') : '';
   const context=cards+(pack?.bank?`<p lang="de"><strong>${esc(pack.bank.join(' · '))}</strong></p>`:'')+
     (pack?.subject?`<h2 lang="de">${esc(pack.subject)}</h2>`:'');
+  if (kind==='cases') {
+    let j=0;
+    const keys=chapter===13?['n','a']:['n','a','d'];
+    return box(esc(item).replace(/\{[nda]:([^}]*)\}/g,(_,text)=>{
+      const i=j++;
+      return `<label class="caseWord">${text}<select data-field="${i}" ${rec.ok?'disabled':''}>
+        <option value="">?</option>${keys.map(key=>`<option value="${key}" ${rec.values[i]===key?'selected':''}>${caseNames[key]}</option>`).join('')}
+        </select></label>`;
+    }));
+  }
   if (kind==='fill') {
     let j=0;
     // Article drills can put four gaps on a single line. Pick the width for
@@ -429,6 +501,7 @@ function answerForm({pack,kind,item,rec}) {
   }).join('')}</div>`;
 }
 function answerText({item,kind}) {
+  if (kind==='cases') return item.replace(/\{([nda]):([^}]*)\}/g,(_,key,text)=>text+' ('+caseNames[key]+')');
   if (kind==='fill') return item.replace(/\[\[(.*?)\]\]/g,(_,keys)=>keys.split('|')[0]);
   if (kind==='choice' && typeof item==='string') return item.replace(/\(\((.*?)\)\)/g,(_,opts)=>opts.split('|')[0]);
   if (kind==='choice') {
@@ -444,8 +517,9 @@ function task() {
   const cue=game?item.cue:ruleFor(ctx);
   const hint=lines[item.react?.[0]];
   const title=pack.title;
-  const instruction=game?({order:'Tap the words in order. Tap again to undo.',choice:'Choose the correct answer.',type:'Type your answer.'})[kind]:host.trans?.[pack.instr]||pack.instr;
-  const tip=rec.wrong && hint?plain(hint.say):instruction;
+  const instruction=kind==='cases'?'Choose a case for each marked group of words.':game?({order:'Tap the words in order. Tap again to undo.',choice:'Choose the correct answer.',type:'Type your answer.'})[kind]:host.trans?.[pack.instr]||pack.instr;
+  const clue=game && chapter>=11 && state.part<clips.length-1 ? pack.tip : '';
+  const tip=rec.wrong ? (hint?plain(hint.say):clue||instruction) : instruction;
   const firstRight=game && rec.ok && !rec.missed;
   const feedback=rec.ok?`<div class="answerBox yes" role="status"><strong>${firstRight?'Richtig! First try!':'Richtig!'}</strong><p>${esc(answerText(ctx))}</p></div>
      ${button('advance',(i+1<items.length?'Next question':game?'See results':'Finish this set')+icon('ArrowRight'),'primary full')}`:
@@ -485,8 +559,9 @@ function check({game,kind,pack,items,item,i,rec}) {
     row=[rec.order.map(k=>item.tiles[k]).join(' ')];
   }
   if (kind==='fill' || kind==='type') row=Array.from(root.querySelectorAll('[data-field]'),el=>el.value.trim());
+  if (kind==='cases') row=Array.from(root.querySelectorAll('[data-field]'),el=>el.value);
   if (!game && kind==='choice') row=Array.from(item.matchAll(/\(\((.*?)\)\)/g),(_,j)=>rec.values[j]);
-  if (!row.length || row.some(v=>!v)) return notice('Complete your answer first.');
+  if (!row.length || Array.from(row).some(v=>!v)) return notice('Complete your answer first.');
   voice.pause();
   if (game) {
     const clean=s=>s.normalize('NFC').toLowerCase().replace(/[.,!?;:„“"'»«]/g,' ').replace(/\s+/g,' ').trim();
@@ -580,6 +655,13 @@ document.addEventListener('click',e=>{
     case 'retry': if (replay.open) replay.close(); else render(); return;
     case 'home': return go('cinema');
     case 'clip': return go('cinema',{part:n});
+    case 'discover': {
+      const poster=$('poster');
+      if (!poster || poster.hidden) return;
+      root.querySelectorAll('.explore').forEach(btn=>btn.setAttribute('aria-pressed',String(btn===el)));
+      gameScene(poster.querySelector('canvas'),0,{choice:n});
+      return;
+    }
     case 'watch': {
       const B=player?.api?.B;
       if (B) B.$(B.S.mode==='watch'?'play':'goWatch').click();
@@ -587,6 +669,7 @@ document.addEventListener('click',e=>{
     }
     case 'close': return replay.close();
     case 'full': return openReplay();
+    case 'phrase': case 'listen': return openReplay(arg,true);
     case 'replay': return openReplay(arg);
     case 'examples': case 'speak': return go(act,{say:0});
     case 'hear': case 'hearAnswer': return pronounce(act==='hearAnswer');
