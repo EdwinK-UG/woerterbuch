@@ -305,7 +305,9 @@ export function createStage({ set, priv, tag, keys, onCast = () => {}, z0 = 2.75
   let drawn = false;
   function aim() {
     const half = set.V.W / (2 * S.Z0 * S.cam.k), lim = edge ? Math.max(0, edge - half) : 1e9;
-    set.setCam(Math.max(-lim, Math.min(lim, S.cam.x)), S.Z0 * S.cam.k, S.cam.ty + S.tilt);
+    // films with the 3D cast: their places end 0.8 m below the feet, and a tall phone must not show what is under that
+    const Z = S.Z0 * S.cam.k, under = high ? 0.2 * set.V.H / Z - 0.79 : -9;
+    set.setCam(Math.max(-lim, Math.min(lim, S.cam.x)), Z, Math.max(under, S.cam.ty + S.tilt));
   }
   // the scene's own (wide) framing; ty lifts the view in metres (cross-sections, high shelves)
   function cam(x, k = 1, dur = 1.2, ty = 0) {
