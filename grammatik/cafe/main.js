@@ -1,3 +1,3 @@
-import { playScene } from '../buehne/szene.js?v=23';
+import { playScene } from '../buehne/szene.js?v=24';
 
 playScene({ base: 'k165', set: 'wohnung', cast: ['huber', 'anton', 'lena'], cases: false, langs: ['en'], hook: '__cafe' });
