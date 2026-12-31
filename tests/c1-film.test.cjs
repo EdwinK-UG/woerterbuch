@@ -77,7 +77,8 @@ test('C1 keeps the lesson available without a complete recording and retries a m
 
 test('C1 loads both players and leaves existing or reserved lessons alone', async (t) => {
   const w = setup(t);
-  for (const n of [413, 414]) assert.equal(await open(w, n, 'ready'), null);
+  assert.equal(await open(w, 413, 'ready'), null);
+  assert.match((await open(w, 414, 'ready')).src, /grammatik\/dorfwelle\/index\.html\?.*lang=en/);      // its own film with the 3D cast
   assert.match((await open(w, 415, 'ready')).src, /grammatik\/gartenbahn\//);
   assert.match((await open(w, 417, 'ready')).src, /grammatik\/c1\/repair\.html\?/);
   assert.match((await open(w, 488, 'ready')).src, /grammatik\/c1\/index\.html\?/);

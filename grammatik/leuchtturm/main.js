@@ -1,3 +1,3 @@
-import { playScene } from '../buehne/szene.js?v=22';
+import { playScene } from '../buehne/szene.js?v=23';
 
 playScene({ base: 'k151', set: 'see', cast: ['opa', 'lena'], cases: false, langs: ['en'], hook: '__leuchtturm' });

@@ -1555,6 +1555,9 @@ const WERKSTATT = {
     opening: { poster: 'assets/film/k412/opening.webp', title: 'Der große Schirm', text: 'Lena kommt zu spät, Herr Berger denkt an Regen, und Frau Huber grillt weiter. Achte auf die Sätze mit „selbst wenn“ und „auch wenn“.', seconds: 35,
       next: 'Frau Huber bleibt dabei', nextText: 'Derselbe Garten, jetzt Schritt für Schritt: Wie du mit „selbst wenn“ und „auch wenn“ widersprichst. Danach übst du selbst.' },
     btn: ['grillfest', 'users', 'Frau Huber bleibt dabei'], card: ['Frau Huber bleibt dabei', 'Beim Grillen hat Herr Berger viele gute Ideen, und Frau Huber bleibt bei ihrer Meinung. Dabei siehst du, wie „selbst wenn“ und „auch wenn“ funktionieren. Erklärt auf Englisch, mit Ton. Danach übst du selbst.', [['grillfest', 'Animation starten', 'play']]] },
+  // the 3D cast (30 Dec 2026): no opening film, the storm's story starts in the scene itself
+  414: { dorfwelle: ['grammatik/dorfwelle/index.html?v=1', 'Radio Dorfwelle – Passiv: früher, nur gedacht, berichtet'], inline: true, audio: true, hero: true, langs: ['en'],
+    btn: ['dorfwelle', 'users', 'Radio Dorfwelle'], card: ['Radio Dorfwelle', 'Der Morgen nach dem Sturm: Frau Adler fragt Opa Sepp und Anton, was passiert ist. Dabei siehst du, wann „war“, „wäre“ und „sei“ vor „worden“ gehört. Erklärt auf Englisch, mit Ton. Danach übst du selbst.', [['dorfwelle', 'Animation starten', 'play']]] },
   // An entry can also have only an opening: the film then stands alone under the title, and the chapter's own page follows.
   415: { gartenbahn: ['grammatik/gartenbahn/index.html?v=18', 'Die Gartenbahn – Modalpassiv'], inline: true, audio: true, hero: true, langs: ['en'],
     opening: { poster: 'assets/film/k415/opening.webp', title: 'Der traurige Zaun', text: 'Lena hat ihren ersten Garten, und ihr Zaun braucht dringend Farbe. Achte darauf, womit die Sätze enden.', seconds: 23,

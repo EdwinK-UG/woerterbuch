@@ -335,12 +335,13 @@ export function createStage({ set, priv, tag, keys, onCast = () => {}, z0 = 2.75
   // the picture moves down a little (the camera looks up) while a board or a bubble would hide a face: S.over = the boxes
   // the board and the bubble take ({ x, w, b: the lower edge }), S.low = the lowest word in the picture (metres, y up)
   S.over = {}; S.tilt = 0; S.low = null; S.high = [];
+  const high = Object.keys(sprites).length > 0;      // (since k414) the places of the 3D cast's films reach higher: the picture may move further down
   function stepTilt(dt) {
     const Z = S.Z0 * S.cam.k, H = set.V.H; let want = 0;
     if (!S.close) {
       const faces = [...Object.values(A).filter((a) => a.show && a.clean).map(bodyRect), ...S.high.map((q) => ({ x: set.foot(q.x, 0).x - q.w / 2 * Z, w: q.w * Z, y: set.V.gy - q.top * Z }))];
       for (const o of Object.values(S.over)) if (o) for (const f of faces) if (f.x < o.x + o.w && f.x + f.w > o.x) want = Math.max(want, (o.b + 7 - f.y) / Z + S.tilt);
-      const most = Math.max(0, Math.min(0.6, (0.2 * H - 8) / Z, S.low == null ? 9 : 0.2 * H / Z + S.low - 0.02, 3.88 - 0.8 * H / Z - S.cam.ty));
+      const most = Math.max(0, Math.min(high ? 0.7 : 0.6, (0.2 * H - 8) / Z, S.low == null ? 9 : 0.2 * H / Z + S.low - 0.02, (high ? 4.2 : 3.88) - 0.8 * H / Z - S.cam.ty));
       want = Math.max(0, Math.min(want, most)); S.room4 = Math.max(0, (most - S.tilt) * Z);      // how far the faces could still move down (px)
     } else S.room4 = 0;
     if (S.paused) return;
