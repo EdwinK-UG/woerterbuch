@@ -1,0 +1,6 @@
+1|Drei kurze Wege|zum · in die · nach|Ich gehe zum Arzt. Dann gehe ich in die Apotheke. Am Abend fahre ich nach Köln.|Wohin geht es am Abend?|Nach Köln|Zum Arzt|In die Apotheke
+2|Ferien am Wasser|an den · auf die|Wir fahren an den See. Dort steigen wir ins Boot. Wir fahren auf die kleine Insel.|Was ist das Ziel der Bootsfahrt?|Die Insel|Der Hafen|Die Stadt
+5|Abfahrt in Basel|in die Schweiz · nach Italien|Mein Bruder fährt in die Schweiz. Ich fahre nach Italien. Im Herbst reisen wir zusammen in die Türkei.|Wohin fahren beide im Herbst?|In die Türkei|In die Schweiz|Nach Italien
+Zu Besuch|Heute gehe ich zu meiner Tante. Zusammen gehen wir auf den Markt. Danach lädt sie mich ins Café ein.|Wen besuche ich?|Meine Tante.|Meine Oma.|Meine Freundin.|Wohin gehen wir vor dem Café?|Auf den Markt.|Ins Kino.|In den Park.
+Nach dem Unterricht|Amir fährt mit dem Rad zur Schule. Danach geht er zu Fuß zum Sport. Sein Vater bringt ihn nach Hause.|Wie kommt Amir zur Schule?|Mit dem Rad.|Zu Fuß.|Mit dem Auto.|Wer bringt ihn nach Hause?|Sein Vater.|Sein Trainer.|Sein Freund.
+Ein Wochenende in Hamburg|Wir fahren zuerst ans Meer. Am Sonntag gehen wir ins Museum. Zum Schluss fahren wir zum Bahnhof.|Wann geht es ins Museum?|Am Sonntag.|Am Samstag.|Am Freitag.|Was ist das letzte Ziel?|Der Bahnhof.|Das Museum.|Das Meer.

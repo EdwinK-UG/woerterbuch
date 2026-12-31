@@ -1,0 +1,6 @@
+1|Am Morgen|danach gehe ich|Ich frühstücke um sieben. Danach gehe ich zum Bäcker. Dort wartet mein Bruder.|Wer wartet beim Bäcker?|Mein Bruder|Mein Vater|Mein Sohn
+2|Die dunkle Straße|sonst siehst du|Es ist schon dunkel. Mach das Licht an, sonst siehst du das Loch nicht. Fahr bitte langsam!|Was ist auf der Straße?|Ein Loch|Ein Ball|Ein Rad
+7|Auf dem Dach|trotzdem bleibt er|Es regnet heute. Trotzdem bleibt Amir auf dem Dach. Er muss noch ein Fenster schließen.|Warum bleibt Amir oben?|Ein Fenster ist offen.|Die Tür ist zu.|Die Sonne scheint.
+Der Ausflug|Zuerst fahren wir mit dem Zug. Dann nehmen wir ein Boot. Zum Schluss gehen wir zu Fuß zum See.|Wie beginnt die Reise?|Wir fahren mit dem Zug.|Wir fahren mit dem Bus.|Wir fahren mit dem Auto.|Wohin gehen wir zu Fuß?|Wir gehen zum See.|Wir gehen zum Bahnhof.|Wir gehen zum Park.
+Ein kalter Tag|Der Wind ist stark. Deshalb trägt Lina eine Mütze. Trotzdem friert sie an den Händen.|Was trägt Lina auf dem Kopf?|Sie trägt eine Mütze.|Sie trägt einen Hut.|Sie trägt ein Tuch.|Wo friert sie?|An den Händen.|An den Füßen.|An den Ohren.
+Post für Nora|Die Post schließt bald. Deshalb läuft Kai zur Post. Danach trinkt er bei Nora Tee.|Warum läuft Kai?|Die Post schließt bald.|Der Zug fährt ab.|Die Schule beginnt.|Was trinkt er danach?|Er trinkt Tee.|Er trinkt Wasser.|Er trinkt Saft.

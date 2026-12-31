@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Read and listen · Deutschklinik</title>
+<link rel="icon" href="../../favicon.svg">
+<link rel="stylesheet" href="../mit-liv/style.css">
+<link rel="stylesheet" href="../mit-liv/shorts.css">
+<link rel="stylesheet" href="../mit-liv/reader.css?v=4">
+<link rel="stylesheet" href="course.css">
+</head>
+<body>
+<header>
+  <div class="practice-header">
+    <a id="brand" href="https://deutschklinik.com/" target="_top"><img alt="" src="../../favicon.svg">Deutschklinik</a>
+    <div id="picker" hidden>
+      <label><select aria-label="Language level" id="level"></select></label>
+      <label><select aria-label="Grammar chapter" id="chapter" lang="de"></select></label>
+    </div>
+    <strong id="topic" lang="de"></strong>
+    <nav aria-label="Practice">
+      <button data-mode="read">Read &amp; listen</button>
+      <button data-mode="listen">Listen &amp; speak</button>
+    </nav>
+  </div>
+</header>
+<main class="limit" id="app" tabindex="-1">
+  <div class="load" role="status">Loading practice…</div>
+</main>
+<script src="../mit-liv/art.js"></script>
+<script src="course.js?v=2"></script>
+<script src="timing.js?v=2"></script>
+<script src="setup.js"></script>
+<script src="../mit-liv/reader.js?v=4"></script>
+<script type="module" src="player.mjs?v=2"></script>
+</body>
+</html>

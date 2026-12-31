@@ -1,0 +1,6 @@
+1|Ein Gruß aus Berlin|schickt der Oma eine Karte|Nils kauft eine Karte. Er schickt sie seiner Oma. Oma zeigt die Karte ihrem Nachbarn.|Wem schickt Nils die Karte?|Seiner Oma|Dem Nachbarn|Seinem Vater
+4|Das erste Heft|gibt dem Kind ein Heft|Die Lehrerin öffnet die Tür. Sie gibt dem Kind ein Heft. Auf der ersten Seite steht schon sein Name.|Was bekommt das Kind?|Ein Heft|Einen Stift|Ein Buch
+8|Meine Gitarre|leihe sie dir|Du brauchst eine Gitarre? Ich leihe sie dir gern. Bring sie mir am Montag zurück.|Wann soll die Gitarre zurück sein?|Am Montag|Am Mittwoch|Am Sonntag
+Ein kleiner Umweg|Eva zeigt ihrem Bruder den Weg. Sie erklärt ihm auch den Plan. Er fährt mit dem Rad zur Schule.|Wem hilft Eva?|Ihrem Bruder.|Ihrem Sohn.|Ihrem Vater.|Wohin fährt er?|Zur Schule.|Zum Markt.|Zum Bahnhof.
+Der neue Ball|Opa schenkt Tim einen Ball. Tim wirft ihn seiner Schwester zu. Sie fängt ihn mit einer Hand.|Wer schenkt Tim den Ball?|Opa schenkt ihn ihm.|Mama schenkt ihn ihm.|Papa schenkt ihn ihm.|Wer fängt ihn?|Seine Schwester.|Seine Freundin.|Seine Mutter.
+Im Restaurant|Der Kellner bringt mir die Karte. Ich bestelle Fisch. Zum Fisch empfiehlt er mir einen Salat.|Was bringt er zuerst?|Die Karte.|Den Fisch.|Das Brot.|Was empfiehlt er dazu?|Einen Salat.|Eine Suppe.|Einen Wein.

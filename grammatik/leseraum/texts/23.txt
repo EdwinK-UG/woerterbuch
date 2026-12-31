@@ -1,0 +1,6 @@
+1|Ein guter Anfang|hilft der Nachbarin|Im Flur steht ein Schrank. Ali hilft der Nachbarin. Sie dankt ihm mit einem Kuchen.|Wer bekommt den Kuchen?|Ali|Die Nachbarin|Der Hausmeister
+4|Ein Lied im Radio|gefällt mir|Mir gefällt das Lied im Radio. Meinem Vater ist es zu laut. Ich hole meine Kopfhörer.|Wem ist das Lied zu laut?|Meinem Vater|Mir|Meiner Mutter
+6|Eine Frage der Größe|steht mir · passt mir|Die blaue Jacke steht mir gut. Leider passt sie mir nicht. Die Ärmel sind zu kurz.|Was ist zu kurz?|Die Ärmel|Der Rock|Die Hose
+Das Paket|Ein Paket liegt auf der Treppe. Es gehört Frau Klein. Ihr Sohn hilft ihr beim Tragen.|Wem gehört das Paket?|Frau Klein.|Ihrem Sohn.|Dem Briefträger.|Wo liegt es zuerst?|Auf der Treppe.|Vor dem Haus.|Im Keller.
+Das gemeinsame Essen|Uns schmeckt die Suppe. Nur Leo mag sie nicht. Ihm schmeckt das Brot besser.|Wem schmeckt die Suppe nicht?|Leo schmeckt sie nicht.|Lara schmeckt sie nicht.|Papa schmeckt sie nicht.|Was mag Leo lieber?|Das Brot.|Den Reis.|Den Fisch.
+Beim Schneider|Das Kleid passt Tina gut. Die Farbe gefällt ihr aber nicht. Der Schneider zeigt ihr ein grünes Kleid.|Was stört Tina?|Die Farbe.|Die Länge.|Der Preis.|Welche Farbe hat das zweite Kleid?|Es ist grün.|Es ist weiß.|Es ist gelb.

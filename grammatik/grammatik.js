@@ -241,6 +241,8 @@ const CSS = `
 .gr-liv-card h2{font:700 1.7rem/1.12 Fraunces,serif;margin:.2rem 0}
 .gr-liv-card p{font-size:.94rem;margin:.4rem 0 .8rem;color:var(--mut)}
 .gr-liv-card .row{display:flex;gap:.5rem;flex-wrap:wrap}
+.gr-reading{margin:-.15rem 0 1.15rem}
+.gr-reading .btn{white-space:normal;text-align:left;height:auto;min-height:42px}
 #main:has(.gr-liv-frame){padding-top:0}
 #view:has(>.gr-liv-frame){padding:0;max-width:none}
 .gr-liv-frame{width:100%;height:calc(100vh - 74px);height:calc(100dvh - 74px);min-height:420px;border:0;display:block;background:#f7f9ff}
@@ -2332,7 +2334,7 @@ async function openLiv(n=1) {
     frame.title = livTitle(n,en());
     frame.allow = n<=2 ? 'fullscreen; autoplay; microphone' : 'fullscreen; autoplay';
     frame.referrerPolicy = 'no-referrer';
-    frame.src = 'grammatik/mit-liv/' + (n===1 ? 'index.html?v=7' : 'verbs.html?v=4');
+    frame.src = 'grammatik/mit-liv/' + (n===1 ? 'index.html?v=8' : 'verbs.html?v=6');
     frame.style.visibility='hidden';
     frame.onload = async () => {
       if (!active()) return;
@@ -2367,31 +2369,89 @@ async function openLiv(n=1) {
   } catch { fallback(); }
 }
 
+// Use the normal lesson access checks and keep listening progress separate
+// from exercise attempts. The child never receives account credentials.
+function openPractice(n, anchor) {
+  const path=location.hash, user=acct()?.id, epoch=lessonEpoch;
+  const key='gd_grammar_practice_v1:'+n+':'+(user||'guest');
+  const frame=document.createElement('iframe');
+  const session={frame};
+  const active=()=>livSession===session && frame.isConnected && location.hash===path &&
+    user===acct()?.id && epoch===lessonEpoch && allowed(n);
+  const fallback=()=>{
+    if(!active())return;
+    closeLiv();
+    V().innerHTML=`<div role="alert" class="empty">
+      <p>${en()?'Practice couldn’t load.':'Die Übung konnte nicht geladen werden.'}</p>
+      <button class="btn" id="practice-retry">${en()?'Try again':'Erneut versuchen'}</button>
+      <a class="btn primary" href="${hashOf(n)}">${en()?'Back to chapter':'Zum Kapitel'}</a></div>`;
+    $('practice-retry').onclick=()=>view(n+'/'+anchor,'g');
+  };
+  const title=window.GRAM_PRACTICE[n].title;
+  frame.className='gr-liv-frame';
+  frame.title=title+(en()?' · Read and listen':' · Lesen und Hören');
+  frame.allow='autoplay; microphone';
+  frame.referrerPolicy='no-referrer';
+  frame.src='grammatik/leseraum/index.html?v=2';
+  frame.onerror=fallback;
+  frame.onload=async()=>{
+    if(!active())return;
+    let state;
+    try { state=JSON.parse(localStorage.getItem(key)); } catch {}
+    try {
+      await frame.contentWindow.startPractice({
+        id:n,lang:en()?'en':'de',mode:anchor==='hoeren'?'listen':anchor==='lesen'?'read':'r'+anchor.slice(-1),
+        state, save(value){
+          if(active())try { localStorage.setItem(key,JSON.stringify(value)); } catch {}
+        },
+        exit(part){
+          if(active())location.hash=hashOf(n)+'/'+(part?'reading-'+part:'listening');
+        }
+      });
+      clearTimeout(session.timer);
+    } catch { fallback(); }
+  };
+  lessonFilm?.dispose();lessonFilm=null;cur=curView=null;
+  livSession=session;
+  session.timer=setTimeout(fallback,25000);
+  V().replaceChildren(frame);
+  document.title=frame.title+' · Deutschklinik';
+}
+
 async function chapter(n, anchor) {
+  const route=location.hash, study=/^(lesen[123]?|hoeren)$/.test(anchor);
   const guided = !!livRoute(n) && anchor==='liv' && location.hash===livRoute(n);
   if(guided){ lessonFilm?.dispose();lessonFilm=null;cur=null;curView=null; }
   const back = `<div class="row" style="margin-bottom:.6rem"><a class="btn sm" href="#/${isV(n) ? 'v' : 'g'}">${icn('arrow-left')} ${isV(n) ? 'Wortschatz' : 'Grammatik'}</a></div>`;
   if (READY[n] && !allowed(n)) { const l = chLevel(n); V().innerHTML = `${back}<div class="empty"><span class="em">${icn('lock')}</span><h1 class="page">${en() ? 'Level' : 'Niveau'} ${H(l)} ${en() ? 'is locked' : 'ist gesperrt'}</h1><p class="sub">${window.KONTO && KONTO.org() ? (en() ? 'Your teacher unlocks new levels for you.' : 'Neue Niveaus schaltet deine Lehrkraft für dich frei.') : (en() ? `Enroll in ${l} to open this ${isV(n) ? 'topic' : 'chapter'}.` : `Schreib dich für ${l} ein, um dieses ${isV(n) ? 'Thema' : 'Kapitel'} zu öffnen.`)}</p><p>${lockBtn(l)}</p></div>`; icons(); return; }
   if (!READY[n]) { V().innerHTML = `${back}<div class="empty"><span class="em">${icn('hourglass')}</span><h1 class="page">${isV(n) ? 'Dieses Thema' : 'Kapitel ' + n} kommt bald</h1><p class="sub">Daran wird gerade gearbeitet.</p></div>`; icons(); return; }
   V().innerHTML = `<div class="loading"><div class="spin"></div>${en() ? 'Loading lesson …' : 'Kapitel wird geladen …'}</div>`;
-  const c1 = c1Films.has(n) && !WERKSTATT[n] && (acct() || window.APP_CONFIG?.openAccess)
+  const c1 = !study && c1Films.has(n) && !WERKSTATT[n] && (acct() || window.APP_CONFIG?.openAccess)
     ? Promise.race([filmAudio(n), new Promise(resolve => setTimeout(() => resolve(null), 4000))]) : null;
   try { await loadChapter(n); } catch (e) {
-    if (!onCh(n) || (livRoute(n) && guided!==(location.hash===livRoute(n)))) return;
+    if (location.hash!==route || !onCh(n) || (livRoute(n) && guided!==(location.hash===livRoute(n)))) return;
     V().innerHTML = `${back}<div class="empty"><span class="em">⚠️</span>${e.status === 401 || e.status === 403
       ? (en() ? 'Sign in and enrol in this level to open the lesson.' : 'Bitte anmelden und für dieses Niveau einschreiben.')
       : (en() ? 'The lesson could not be loaded. Please check your connection and try again.' : 'Das Kapitel konnte nicht geladen werden. Bitte prüfe die Verbindung und versuche es erneut.')}</div>`;
     return;
   }
-  if (!onCh(n) || (livRoute(n) && guided!==(location.hash===livRoute(n)))) return;
+  if (location.hash!==route || !onCh(n) || (livRoute(n) && guided!==(location.hash===livRoute(n)))) return;
   if (guided) return openLiv(n);
+  if (['A2','B1','B2','C1'].includes(CH[n].level) && !CH[n].vocab && !isRef(n)) {
+    if(!window.GRAM_PRACTICE) {
+      try { await import('./leseraum/course.js?v=2'); }
+      catch { console.warn('Reading activities are temporarily unavailable.'); }
+    }
+    if (location.hash!==route || !CH[n] || !allowed(n)) return;
+    if (window.GRAM_PRACTICE?.[n] && study) return openPractice(n,anchor);
+  }
   if (c1) {
     const audio = await c1;
     if (!onCh(n) || !CH[n]) return;
     prepareC1(CH[n], audio);
   }
   if (helpLang() !== 'de' && HL()?.eligible(CH[n])) { await loadHelp(CH[n], helpLang()); if (!onCh(n) || !CH[n]) return; }
-  if(location.hash===livRoute(n))return;
+  if(location.hash!==route || location.hash===livRoute(n))return;
   if (cur !== CH[n] || !V().querySelector(CH[n].vocabularyVersion === 2 ? '.vw-studio' : '.gr-ch')) render(CH[n], anchor);
   jump(anchor);
   notePlace(n, /^(ue-[\w-]+|grs-[a-z])$/.test(anchor || '') ? anchor : null);
@@ -2415,7 +2475,15 @@ function render(c, anchor) {
   // v: the same chapter with its explanation texts in the chosen language (c itself in German). Exercises are drawn from
   // c's own exercise objects; v only supplies their titles and instructions.
   const v = hmap ? HL().view(c, hmap) : c; curView = v;
-  const blocks = v.understand.map(block).join('');
+  const practice=window.GRAM_PRACTICE?.[c.n];
+  const studyLink=(part,label)=>`<a class="btn sm" href="${hashOf(c.n)}/${part}">${icn(part==='hoeren'?'headphones':'book-open')}${H(label)}</a>`;
+  const practiceLinks=practice?studyLink('lesen',en()?'Read & listen':'Lesen & hören')+studyLink('hoeren',en()?'Listen & speak':'Hören & sprechen'):'';
+  const blocks = v.understand.map((b,i)=>{
+    const part=practice?.sections.indexOf(i+1)??-1;
+    if(part<0)return block(b);
+    return block(b)+`<div class="row gr-reading" id="reading-${part+1}">${studyLink('lesen'+(part+1),
+      (en()?'Read & listen':'Lesen & hören')+' · '+practice.readings[part])}</div>`;
+  }).join('');
   const picker = helpOn ? `<label class="gr-hl" title="${H(U('Sprache der Erklärungen'))}">${icn('languages')}<select data-help-lang aria-label="${H(U('Sprache der Erklärungen'))}">${['de', ...HL().LANGS].map(l => `<option value="${l}"${l === hl ? ' selected' : ''}>${l === 'de' ? 'Deutsch' : HL().NAMES[l]}</option>`).join('')}</select></label>` : '';
   const helpMiss = hl !== 'de' && !hmap ? `<p class="gr-tip">${icn('info')} ${U('Die Übersetzung konnte nicht geladen werden. Die Erklärungen stehen auf Deutsch da.')}</p>` : '';
   const hasExamples=!!c.examples?.length,hasSpeak=!!c.speak?.items?.length;
@@ -2429,7 +2497,7 @@ function render(c, anchor) {
      ${onTop ? '' : `<p class="gr-eyebrow">${isRef(c.n) ? U('Nachschlagen und trainieren') : `${U('Kapitel')} ${gNo(c.n)} · ${H(v.group)}`} · <span class="gr-lv ${c.level}">${c.level}</span></p>
      <h1>${H(c.title)}</h1>${ttl}`}<p class="gr-kick">${H(c.kicker)}</p><p class="gr-intro">${rich(v.intro)}</p>
      <div class="gr-prog" id="grprog">${progHTML(pr)}</div>
-     <div class="row" style="margin-top:.8rem">${watchBtn(c)}${werkBtn(c)}<button class="btn sm" onclick="GRAM.practice('solo')">${icn('gamepad-2')} ${U('Im Spiel üben')}</button></div></div>
+     <div class="row" style="margin-top:.8rem">${watchBtn(c)}${werkBtn(c)}${practiceLinks}<button class="btn sm" onclick="GRAM.practice('solo')">${icn('gamepad-2')} ${U('Im Spiel üben')}</button></div></div>
      ${heroOf(c) ? '' : `<figure class="gr-art">${chapterStill(c)}<figcaption><span>${fmt(c.hero)}</span>${sayBtn(c.hero)}</figcaption></figure>`}
    </div>
    <nav class="gr-toc"><a href="#grs-v" data-jump>${icn('lightbulb')} ${U('Verstehen')}</a>${hasExamples?`<a href="#grs-b" data-jump>${icn('quote')} ${U('Beispiele')}</a>`:''}<a href="#grs-u" data-jump>${icn('pencil')} ${U('Üben')}</a>${hasSpeak?`<a href="#grs-s" data-jump>${icn('mic')} ${U('Sprechen')}</a>`:''}${secAllBtn()}</nav>
@@ -2444,6 +2512,7 @@ function render(c, anchor) {
      ${c.exercisePaging?`<div class="gr-round-nav"><label>${U('Trainingsrunde')} <select data-round-select aria-label="${H(U('Trainingsrunde'))}">${v.exercises.map((x,i)=>`<option value="${i}">${H(x.title)}</option>`).join('')}</select></label><button class="btn sm" data-round-step="-1" aria-label="${H(U('Vorherige Trainingsrunde'))}">←</button><button class="btn sm" data-round-step="1" aria-label="${H(U('Nächste Trainingsrunde'))}">→</button><span data-round-status aria-live="polite"></span></div>`:''}
      ${c.exercises.map((x, i) => exHTML(x, i + 1, v.exercises[i])).join('')}</section>
    ${hasSpeak?`<section class="gr-sec" id="grs-s"><h2><span class="gr-sn">${hasExamples?4:3}</span>${U('Sprechen')}</h2>${SPEAK[c.n]?`<div data-speak-host="${c.n}"></div>`:''}${speakHTML(c.speak, v.speak)}</section>`:''}
+   ${practice?`<div class="gr-play" id="listening"><strong>${en()?'Three listening stories · Six spoken questions':'Drei Hörtexte · Sechs Fragen zum Sprechen'}</strong>${studyLink('hoeren',en()?'Listen & speak':'Hören & sprechen')}</div>`:''}
   </article>`;
   V().innerHTML = HL() ? HL().marks(html, uiLang) : html;
   const pick = V().querySelector('[data-help-lang]'); if (pick) pick.onchange = () => setHelpLang(pick.value);

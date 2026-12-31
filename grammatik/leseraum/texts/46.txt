@@ -1,0 +1,6 @@
+2|Das leere Regal|weil … fehlt|Wir backen heute nicht, weil das Mehl fehlt. Papa geht einkaufen. Morgen gibt es Kuchen.|Was fehlt heute?|Mehl|Milch|Zucker
+3|Ein Brief aus Bonn|dass … kommt|Anna schreibt, dass sie am Freitag kommt. Sie bleibt zwei Tage. Ich mache das Zimmer fertig.|Wie lange bleibt Anna?|Zwei Tage|Eine Woche|Drei Tage
+5|Ein Platz im Schatten|wenn … ist, gehen …|Wenn es heiß ist, gehen wir in den Wald. Dort ist es kühl. Wir essen unter einem Baum.|Wann gehen wir in den Wald?|Bei Hitze|Bei Regen|Bei Schnee
+Vor dem Spiel|Luis sagt, dass er heute zuschaut. Er spielt nicht mit, weil sein Fuß wehtut. Seine Schwester steht im Tor.|Warum spielt Luis nicht?|Sein Fuß tut weh.|Sein Kopf tut weh.|Sein Arm tut weh.|Wer steht im Tor?|Seine Schwester steht im Tor.|Sein Vater steht im Tor.|Sein Bruder steht im Tor.
+Am Fenster|Wenn der Bus kommt, winkt Mia. Oma weiß dann, dass es Zeit ist. Sie geht mit der Tasche zur Tür.|Was macht Mia, wenn der Bus kommt?|Sie winkt.|Sie singt.|Sie schläft.|Was nimmt Oma mit?|Sie nimmt die Tasche mit.|Sie nimmt den Korb mit.|Sie nimmt den Koffer mit.
+Im Garten|Wir machen Salat, weil die Tomaten jetzt rot sind. Wenn Ben kommt, essen wir zusammen. Ben bringt Käse mit.|Welche Farbe haben die Tomaten?|Sie sind rot.|Sie sind grün.|Sie sind gelb.|Was bringt Ben mit?|Er bringt Käse mit.|Er bringt Brot mit.|Er bringt Öl mit.

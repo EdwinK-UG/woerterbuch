@@ -1,0 +1,6 @@
+1|Zwei Wege|kürzer · schneller|Der Weg am Fluss ist kürzer. Auf der Straße bin ich aber schneller. Dort kann ich Rad fahren.|Welcher Weg ist kürzer?|Der am Fluss|Der auf der Straße|Beide sind gleich lang
+3|Die Zwillinge|so groß wie · älter als|Jana ist so groß wie Ella. Ella ist zehn Minuten älter als Jana. Sie feiern zusammen Geburtstag.|Wer ist älter?|Ella|Jana|Beide sind gleich alt
+7|Zwei Sportarten|besser · lieber|Ich spiele besser Tennis als Fußball. Aber ich spiele lieber Fußball. Dort sind alle meine Freunde.|Was mache ich lieber?|Fußball spielen|Tennis spielen|Zuschauen
+Auf Reisen|Unser alter Koffer ist größer als der neue. Der neue ist leichter. Für den Flug nehmen wir den neuen mit.|Welcher Koffer ist größer?|Der alte Koffer.|Der neue Koffer.|Beide sind gleich groß.|Welcher fliegt mit?|Der neue Koffer.|Der alte Koffer.|Beide Koffer.
+Der Marktpreis|Hier sind die Äpfel teurer als gestern. Die Birnen kosten genauso viel wie gestern. Ich nehme lieber Birnen.|Was ist heute teurer?|Die Äpfel.|Die Birnen.|Beides.|Was kauft die Person?|Birnen.|Äpfel.|Bananen.
+Das Konzert|Die Halle ist voller als im Mai. Die Musik ist leiser als damals. Mir gefällt sie heute besser.|Was ist heute leiser?|Die Musik.|Das Publikum.|Die Ansage.|Wann gefällt die Musik besser?|Heute.|Im Mai.|Beide Male gleich gut.

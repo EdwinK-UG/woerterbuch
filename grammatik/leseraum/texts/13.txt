@@ -1,0 +1,6 @@
+1|Die erste Schicht|muss … öffnen|Ich muss heute den Laden öffnen. Der Schlüssel ist bei Tom. Ich muss ihn schnell anrufen.|Wer hat den Schlüssel?|Tom|Die Chefin|Ein Kunde
+3|Nach dem Markt|bringt … mit|Lea kauft am Markt ein. Sie bringt frische Bohnen mit. Zu Hause kocht sie Suppe.|Was bringt Lea mit?|Bohnen|Brot|Milch
+5|Vor dem Kino|kannst … holen|Kannst du die Karten holen? Ich kaufe das Wasser. Warte bitte an der Tür auf mich!|Wo soll die andere Person warten?|An der Tür|Am Bus|Im Saal
+Ein freier Tag|Lara will heute baden gehen. Ihr Bruder muss arbeiten. Sie nimmt ihre Freundin Eva mit.|Was will Lara machen?|Sie will baden gehen.|Sie will arbeiten.|Sie will laufen gehen.|Wer kommt mit?|Eva kommt mit.|Ihr Bruder kommt mit.|Ihr Vater kommt mit.
+Im Hof|Jan baut das Zelt auf. Er kann die Lampe nicht finden. Papa bringt sie aus der Küche.|Was baut Jan auf?|Er baut das Zelt auf.|Er baut das Regal auf.|Er baut das Bett auf.|Wo war die Lampe?|Sie war in der Küche.|Sie war im Bad.|Sie war im Keller.
+Der letzte Bus|Wir müssen um zehn losfahren. Der Bus fährt am Markt ab. Ich möchte vorne sitzen.|Wann müsst ihr losfahren?|Wir müssen um zehn losfahren.|Wir müssen um neun losfahren.|Wir müssen um elf losfahren.|Wo fährt der Bus ab?|Er fährt am Markt ab.|Er fährt am Park ab.|Er fährt am Kino ab.

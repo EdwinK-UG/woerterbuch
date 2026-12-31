@@ -1,0 +1,6 @@
+1|Ein kalter Morgen|ich wasche mich|Ich wasche mich mit kaltem Wasser. Dann ziehe ich mich an. Im Flur treffen wir uns zum Joggen.|Wo trifft sich die Gruppe?|Im Flur|Im Park|Im Bad
+5|Endlich zu Hause|ruht sich aus|Nach der Arbeit ruht sich Amir aus. Er setzt sich aufs Sofa. Seine Katze legt sich neben ihn.|Wo sitzt Amir?|Auf dem Sofa|Am Tisch|Im Garten
+6|Die erste Runde|haben uns getroffen|Wir haben uns um acht getroffen. Dann haben wir uns warm gemacht. Kurz vor neun hat das Spiel begonnen.|Was kam zuerst?|Das Treffen|Das Spiel|Das Aufwärmen
+Ein neues Hobby|Mila interessiert sich für Musik. Sie meldet sich zum Tanzkurs an. Am Freitag geht es los.|Wofür meldet sie sich an?|Für einen Tanzkurs.|Für einen Malkurs.|Für einen Kochkurs.|Wann beginnt der Kurs?|Am Freitag.|Am Dienstag.|Am Montag.
+Die Einladung|Ich freue mich auf die Feier. Meine Schwester zieht sich gerade um. Wir treffen uns mit Paul am Brunnen.|Wer zieht sich um?|Meine Schwester.|Mein Bruder.|Mein Freund.|Wo trefft ihr Paul?|Am Brunnen.|Am Bahnhof.|Am Kino.
+Die falsche Tür|Tom hat sich im Stockwerk geirrt. Er hat sich bei der Nachbarin entschuldigt. Jetzt steigt er eine Treppe höher.|Was war falsch?|Das Stockwerk.|Die Straße.|Die Uhrzeit.|Bei wem hat er sich entschuldigt?|Bei der Nachbarin.|Beim Hausmeister.|Bei der Freundin.

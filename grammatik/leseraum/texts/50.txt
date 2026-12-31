@@ -1,0 +1,6 @@
+1|Eine neue Frisur|wo warst du denn|Wo warst du denn, Leo? Deine Haare sind ja kurz! Ich war gerade beim Friseur.|Was fällt auf?|Leos kurze Haare|Leos neue Schuhe|Leos rote Jacke
+2|Ein Stuhl am Fenster|nimm doch|Du bist sicher müde. Nimm doch den Stuhl am Fenster! Ich hole dir einen Tee.|Was bekommt die Person zu trinken?|Einen Tee|Einen Kaffee|Ein Glas Wasser
+3|Das alte Radio|hör mal|Hör mal, das ist unser Lied! Weißt du noch? Wir waren im Sommer zusammen am Meer.|Wo waren die beiden im Sommer?|Am Meer|In den Bergen|Auf dem Land
+Ein Geräusch|Was ist denn da unten los? Schau mal in den Garten! Der Hund spielt ja mit dem Ball.|Wo ist der Hund?|Er ist im Garten.|Er ist im Flur.|Er ist im Keller.|Womit spielt er?|Mit einem Ball.|Mit einem Stock.|Mit einem Schuh.
+Komm doch vorbei|Hast du denn morgen Zeit? Komm doch um vier vorbei! Ich möchte dir mal meine Bilder zeigen.|Wann ist der Besuch geplant?|Morgen um vier.|Heute um vier.|Morgen um acht.|Was gibt es zu sehen?|Es gibt Bilder zu sehen.|Es gibt Bücher zu sehen.|Es gibt Filme zu sehen.
+An der Kasse|Wo ist denn mein Geld? Sieh mal in deiner Jacke nach! Ach ja, hier sind noch fünf Euro.|Wo ist das Geld?|In der Jacke.|In der Hose.|In der Tasche am Rad.|Wie viel ist noch da?|Fünf Euro sind noch da.|Drei Euro sind noch da.|Zehn Euro sind noch da.

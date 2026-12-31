@@ -1,0 +1,6 @@
+1|Mein neuer Tisch|auf den · auf dem|Ich stelle die Lampe auf den Tisch. Jetzt steht sie auf dem Tisch. Endlich kann ich hier lesen.|Wo steht die Lampe jetzt?|Auf dem Tisch|Am Boden|Auf dem Regal
+4|Vor dem Essen|in die · in der|Tina legt den Käse in die Schüssel. In der Schüssel sind schon Tomaten. Der Salat ist fertig.|Was war zuerst in der Schüssel?|Tomaten|Käse|Öl
+7|Ein heller Platz|zwischen zwei Fenstern|Zwischen zwei Fenstern ist Platz. Ich schiebe den Schreibtisch zwischen die Fenster. Jetzt habe ich Licht von beiden Seiten.|Was steht zwischen den Fenstern?|Der Schreibtisch|Das Bett|Ein Stuhl
+Nach dem Umzug|Lia hängt ein Bild an die Wand. Unter dem Bild steht eine Bank. Auf die Bank legt sie ein Kissen.|Was hängt an der Wand?|Ein Bild.|Eine Uhr.|Ein Spiegel.|Was liegt auf der Bank?|Ein Kissen.|Eine Jacke.|Eine Decke.
+Kleine Pfoten|Die Katze springt auf das Sofa. Dort liegt schon der Hund. Sie legt sich neben ihn.|Wohin springt die Katze?|Auf das Sofa.|Auf den Tisch.|Auf die Bank.|Wer ist schon da?|Der Hund.|Ein Kind.|Ein Vogel.
+Im Kinderzimmer|Ben stellt die Kiste unter das Bett. Er legt die Autos in die Kiste. Ein Auto bleibt auf dem Teppich.|Wo steht die Kiste?|Unter dem Bett.|Neben dem Bett.|Hinter dem Bett.|Was bleibt auf dem Teppich?|Ein Auto.|Ein Ball.|Ein Buch.

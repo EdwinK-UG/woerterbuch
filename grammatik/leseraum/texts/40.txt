@@ -1,0 +1,6 @@
+1|Die erste Ernte|rot · rote|Die Erdbeeren sind rot. Ich pflücke die roten Erdbeeren. Die grünen lasse ich noch hängen.|Welche Erdbeeren bleiben hängen?|Die grünen|Die roten|Alle
+2|Ein neues Zuhause|ein kleiner Hund|Ein kleiner Hund wartet vor der Tür. Er trägt ein rotes Halsband. Auf dem Band steht seine Adresse.|Wo steht die Adresse?|Auf dem Halsband|An der Tür|Auf dem Boden
+6|Die Suche im Schrank|einen langen blauen Schal|Mona sucht einen langen blauen Schal. Sie findet nur eine kurze gelbe Jacke. Der Schal liegt draußen im Schnee.|Welche Farbe hat die Jacke?|Gelb|Blau|Rot
+Zum Frühstück|Ich kaufe frische Brötchen. Meine Tochter möchte ein weiches Ei. Dazu trinken wir kalte Milch.|Was möchte die Tochter?|Ein weiches Ei.|Ein hartes Ei.|Ein süßes Brot.|Wie ist die Milch?|Sie ist kalt.|Sie ist warm.|Sie ist heiß.
+Ein neues Fahrrad|Paul möchte ein leichtes Fahrrad. Im Laden sieht er ein altes rotes Rad. Er kauft das leichte schwarze Rad.|Wie soll das Fahrrad sein?|Leicht.|Groß.|Bunt.|Welche Farbe wählt Paul?|Schwarz.|Rot.|Weiß.
+Die erste Nacht|Wir haben ein kleines Zimmer. Es hat einen großen Balkon. Die erste Nacht ist sehr ruhig.|Was ist groß?|Der Balkon.|Das Zimmer.|Das Bad.|Wie ist die Nacht?|Sehr ruhig.|Sehr laut.|Sehr kurz.

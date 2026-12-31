@@ -1,0 +1,6 @@
+1|Die neue Arbeit|ins Büro · im Büro|Ich gehe ins Büro. Im Büro wartet mein Team. Wir sitzen zusammen am Fenster.|Wo wartet das Team?|Im Büro|Auf der Straße|Im Bus
+3|Morgens am Fluss|am · im · auf dem Wasser|Am Wasser sitzt ein Mann. Im Wasser schwimmen Kinder. Auf dem Wasser fährt ein Boot.|Wer schwimmt?|Die Kinder|Der Mann|Ein Hund
+5|Ein ruhiger Abend|zu Hause|Heute bleiben wir zu Hause. Papa ist in der Küche. Ich sitze auf dem Balkon und lese.|Wer ist in der Küche?|Papa|Ich|Mama
+Das kleine Café|Unser Café liegt am Bahnhof. Im Sommer sitzen wir gern draußen. Bei Regen sitzen wir am Fenster.|Wo liegt das Café?|Am Bahnhof.|Am Rathaus.|Am See.|Wo sitzt die Gruppe bei Regen?|Am Fenster.|Am Eingang.|Im Garten.
+In der Pause|Jonas ist beim Zahnarzt. Seine Mutter wartet im Auto. Sein Bruder ist noch in der Schule.|Wo ist Jonas?|Beim Zahnarzt.|In der Schule.|Im Auto.|Wer wartet draußen im Auto?|Seine Mutter.|Sein Bruder.|Sein Vater.
+Die Verabredung|Wir sind auf dem Markt. Mia steht beim Bäcker. Ich bin am Blumenstand und winke ihr zu.|Wo steht Mia?|Beim Bäcker.|Am Blumenstand.|Beim Metzger.|Wie macht die andere Person auf sich aufmerksam?|Sie winkt.|Sie ruft laut.|Sie klatscht.
