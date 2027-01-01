@@ -98,7 +98,7 @@ async function start() {
   const film = JSON.parse(audio?.[prefix + 'data|-']?.say || 'null');
   if (film?.id !== chapter || film.format !== 'c1-rive-v1') throw Error('Wrong lesson');
   const [{ mount }] = await Promise.all([
-    chapter === 417 ? import('./repair.js?v=3') : import('./stage.js?v=3'),
+    chapter === 417 ? import('./repair.js?v=4') : import('./stage.js?v=4'),
     cast(film),
     loadRecordings(film, audio),
   ]);

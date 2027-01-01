@@ -9,7 +9,8 @@
    muting also closes the box. */
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-export const LIMITS = { stuck: 4000, slow: 6000, still: 8000, off: 400, again: 500, idle: 4000 };   // milliseconds
+export const LIMITS = { stuck: 4000, slow: 6000, still: 8000, off: 400, again: 500, idle: 4000, wait: 2500 };   // milliseconds
+export const AHEAD = 4;   // recordings kept ready
 
 // Private cue dictionaries can be in a different order from the film. Use the
 // director's say and line steps to find the first recording and its successors.
@@ -51,29 +52,36 @@ export function createTon({ box, text, paused, setPaused, muted, mute, session =
     const free = players.filter((pl) => !playing.includes(pl)); for (const pl of free) pl.src = silent;
     ready = Promise.race([Promise.all(free.map((pl) => pl.play().catch(() => {}))), sleep(1000)]); rest();
   }
-  // A media element can issue a second (range) request even after fetch completed.
-  // Keep just the next recording in memory. Never wait for a speculative fetch.
-  let next = null, activeUrl = null;
-  async function prepare(url) {
-    if (!url || url === next?.url) return;
-    next?.controller.abort();
-    const entry = next = { url, controller: new AbortController() };
-    try {
-      const response = await fetch(url, { signal: entry.controller.signal });
-      if (!response.ok) throw Error('audio ' + response.status);
-      entry.blob = await response.blob();
-    } catch {
-      if (next === entry) next = null;    // play directly, including on hosts without CORS
-    }
+  // A voice that is played while it still downloads stops in the middle of a word when the network is slow. So the
+  // next few recordings are kept in memory whole, in the film's order, and a line that is nearly here is waited for
+  // (limits.wait at most) instead of being downloaded a second time.
+  const kept = new Map(); let active = [];
+  function prepare(list) {
+    const want = (Array.isArray(list) ? list : [list]).filter(Boolean);
+    for (const [url, entry] of kept) if (!want.includes(url)) { entry.controller.abort(); kept.delete(url); }
+    return Promise.all(want.map((url) => (kept.get(url) || keep(url)).ready));
+  }
+  function keep(url) {
+    const entry = { controller: new AbortController(), blob: null }; kept.set(url, entry);
+    entry.ready = (async () => {
+      try {
+        const response = await fetch(url, { signal: entry.controller.signal });
+        if (!response.ok) throw Error('audio ' + response.status);
+        entry.blob = await response.blob();
+      } catch {
+        if (kept.get(url) === entry) kept.delete(url);    // play directly, including on hosts without CORS
+      }
+    })();
+    return entry;
   }
   function release() {
-    if (activeUrl) URL.revokeObjectURL(activeUrl);
-    activeUrl = null;
+    for (const url of active) if (url) URL.revokeObjectURL(url);
+    active = [];
   }
   function load() {
     playing.forEach((pl, i) => {
-      pl.src = (i === 0 && activeUrl) || urls[i];
-      pl.currentTime = startAt;
+      pl.src = active[i] || urls[i];
+      if (pl.currentTime !== startAt) pl.currentTime = startAt;      // (a seek to where it already is makes some phones stop for a moment)
     });
   }
   // starts one player: '' when it plays, else why not. A start that never answers counts too: with the sound already
@@ -91,9 +99,10 @@ export function createTon({ box, text, paused, setPaused, muted, mute, session =
     stop(); await ready; live(); hold();
     startAt = offset;
     urls = list.slice(0, players.length); const mine = playing = players.slice(0, urls.length);
-    if (next?.url === urls[0] && next.blob?.size) activeUrl = URL.createObjectURL(next.blob);
-    next?.controller.abort();
-    next = null;
+    const near = mine.map((_, i) => kept.get(urls[i]));
+    if (near.some((e) => e && !e.blob)) { await Promise.race([Promise.all(near.map((e) => e?.ready)), sleep(limits.wait || 0)]); live(); if (playing !== mine) return []; }
+    active = near.map((e) => (e?.blob?.size ? URL.createObjectURL(e.blob) : null));
+    near.forEach((e, i) => { if (e) { e.controller.abort(); kept.delete(urls[i]); } });
     load();
     for (let tries = 0; ; tries++) {
       const res = await Promise.all(mine.map(begin)); live();

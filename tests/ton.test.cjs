@@ -6,7 +6,7 @@ const { test: run } = require('node:test'), assert = require('node:assert/strict
 const ROOT = path.join(__dirname, '..'), read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 const test = (name, fn) => run(name, { timeout: 5000 }, fn);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const LIMITS = { stuck: 60, slow: 200, still: 60, off: 20, again: 5, idle: 30 };
+const LIMITS = { stuck: 60, slow: 200, still: 60, off: 20, again: 5, idle: 30, wait: 60 };
 class Jump extends Error {}
 
 // phone(pl, tap): what play() does: '' plays, 'hang' never answers, else the name of the error. tap: inside a tap
@@ -196,7 +196,7 @@ test('a prepared voice plays from its bytes once, and a jump releases its URL', 
   assert.deepEqual(t.revoked, ['blob:a.mp3']);
 });
 
-test('a hanging prefetch never holds up play, and a rejected blob retries the original URL', async () => {
+test('a hanging prefetch holds up play only for a moment, and a rejected blob retries the original URL', async () => {
   let pending;
   const t = setup({
     phone: pl => pl.src === 'blob:bad' ? 'NotSupportedError' : '',
@@ -216,4 +216,20 @@ test('a hanging prefetch never holds up play, and a rejected blob retries the or
   assert.equal(next.src, 'retry');
   assert.deepEqual(t.revoked, ['blob:bad']);
   t.ton.stop();
+});
+
+test('a line that is nearly here is waited for, not downloaded a second time; the next ones stay ready', async () => {
+  const asked = [], open = new Map();
+  const t = setup({ phone: iphone, fetch: (url, { signal }) => {
+    asked.push(url); signal.addEventListener('abort', () => asked.push('no ' + url));
+    return new Promise((ok) => open.set(url, () => ok({ ok: true, blob: async () => ({ size: 4, url: 'blob:' + url }) })));
+  } });
+  const ready = t.ton.prepare(['a', 'b', 'c']); open.get('b')(); t.start();
+  const line = t.say('a'); await sleep(15); assert.equal(t.ton.playing[0].src, 'silence', 'not played half loaded');
+  open.get('a')(); await sleep(10); assert.equal(t.ton.playing[0].src, 'blob:a');
+  t.ton.prepare(['b', 'c', 'd']); assert.deepEqual(asked.slice(0, 3), ['a', 'b', 'c']); assert.equal(asked.filter((x) => x === 'b').length, 1, 'once');
+  t.ton.playing[0].ends(); assert.equal(await line, 'heard');
+  const next = t.say('b'); await sleep(10); assert.equal(t.ton.playing[0].src, 'blob:b'); t.ton.playing[0].ends(); assert.equal(await next, 'heard');
+  t.ton.prepare(['x']); assert.ok(asked.includes('no c') && asked.includes('no d'), 'a jump lets go of the others');
+  open.get('c')(); open.get('x')(); await ready;
 });

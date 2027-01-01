@@ -10,7 +10,7 @@
    (?local, from the git-ignored .local/scenes/<chapter>/) or, embedded, from the lesson page. */
 
 import { createFiguren, makeRive } from './figuren.js?v=20';
-import { createTon, recordingOrder } from './ton.js?v=3';
+import { createTon, recordingOrder, AHEAD } from './ton.js?v=4';
 import { feedbackPosition, readFeedbackPosition } from './feedback-position.mjs';
 
 const qs = new URLSearchParams(location.search);
@@ -214,13 +214,14 @@ export function createStage({ set, priv, tag, keys, onCast = () => {}, z0 = 2.75
   const ton = createTon({ box: $('stage'), text: { msg: T('noSound'), on: T('soundGo'), without: T('soundNo') }, paused: () => S.paused, setPaused: (p) => setPaused(p),
     muted: () => S.muted, mute: () => $('sound').click(), session: tag !== 'speak' });
   let order = [], cursor = 0;
+  const soon = (i) => order.slice(i, i + AHEAD).map((id) => S.audio.get(id));
   function preloadAudio(lines) {
     for (const [id, line] of Object.entries(lines.lines)) {
       const url = audioUrl(line);
       if (url) S.audio.set(id, url);
     }
     order = recordingOrder(lines.acts, S.audio);
-    ton.prepare(S.audio.get(order[0]));
+    ton.prepare(soon(0));
   }
 
   /* ---------- clock, waits, tweens ---------- */
@@ -443,7 +444,7 @@ export function createStage({ set, priv, tag, keys, onCast = () => {}, z0 = 2.75
       const active = await ton.play(clips, { live: () => live(gen), resumed: () => until(() => true, gen), offset });
       if (S.mode === 'watch' && !S.muted) {
         const index = order.indexOf(id0, cursor);
-        if (index >= 0) { cursor = index + 1; ton.prepare(S.audio.get(order[cursor])); }
+        if (index >= 0) { cursor = index + 1; ton.prepare(soon(cursor)); }
       }
       return active[0] || null;
     };
@@ -499,7 +500,7 @@ export function createStage({ set, priv, tag, keys, onCast = () => {}, z0 = 2.75
     seek = feedbackTarget; S.feedbackSeeking = !!seek;
     cursor = 0;
     order = recordingOrder(S.lines.acts?.slice(from), S.audio);
-    if (!seek && !S.muted) ton.prepare(S.audio.get(order[0]));
+    if (!seek && !S.muted) ton.prepare(soon(0));
     try {
       for (let i = from; i < S.scenes.length; i++) {
         S.scene = i; markDot(); for (const h of resetHooks) h('scene'); S.cutAt = S.t;

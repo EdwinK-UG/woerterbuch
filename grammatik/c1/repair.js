@@ -1,5 +1,6 @@
 import { createHaende } from './haende.js';
-import { ahead, clipTime, viewingTime } from './pace.js';
+import { viewingTime } from './pace.js';
+import { createVoice } from './voice.js?v=4';
 
 // The private lesson supplies all speech, text, practice and drawing labels.
 export async function mount(film, listen) {
@@ -1711,41 +1712,18 @@ export async function mount(film, listen) {
     poster = true,
     lastCap = '',
     context;
-  const voice = new Audio();
-  let current = '';
-  // The picture waits for a clip to start, at most two seconds (see stage.js).
-  let starting = 0;
-  function begin() {
-    const asked = (starting = performance.now());
-    const ready = () => {
-      if (starting === asked) starting = 0;
-    };
-    return voice.play().then(ready, (e) => {
-      ready();
-      throw e;
-    });
-  }
-  function stopVoice() {
-    voice.pause();
-    current = '';
-    starting = 0;
-  }
-  function cue(id, t, playing) {
-    if (!playing || t < 0 || t >= L[id].dur) {
-      if (current) stopVoice();
-      return;
-    }
-    const at = clipTime(L[id], t);
-    if (id === current && Math.abs(voice.currentTime - at) < 0.35) return;
-    if (current !== id) {
-      voice.src = L[id].sound;
-      current = id;
-    }
-    voice.currentTime = at;
-    if (voice.paused)
-      begin().catch((e) => {
+  // the recording leads and the picture follows it (voice.js)
+  const sound = createVoice({
+      refused: (e) => {
         if (e.name === 'NotAllowedError') $('notice').textContent = 'Tap the sound button to enable audio.';
-      });
+      },
+    }),
+    voice = sound.element,
+    stopVoice = sound.stop;
+  for (const [id, line] of Object.entries(L)) line.id ??= id;
+  function cue(id, t, playing) {
+    if (playing) sound.say(L[id], t);
+    else if (sound.current) stopVoice();
   }
   function enableSfx() {
     if (!context && window.AudioContext) context = new AudioContext();
@@ -2072,16 +2050,23 @@ export async function mount(film, listen) {
     const elapsed = Math.max(0, (now - prev) / 1000);
     prev = lastFrame = now;
     clockDt = Math.min(elapsed, 0.1);
-    if (starting && now - starting < 2000) return;
     if (mode === 'game') {
+      if (sound.interrupted) sound.giveUp();
       const step = Math.min(elapsed, 0.2);
-      timeInGame += heard ? ahead(heard.l, heard.t, step) - heard.t : step;
+      timeInGame += heard ? sound.step(heard.l, heard.t, step) - heard.t : step;
       gameFrame();
       return;
     }
     if (!run) return;
+    if (sound.interrupted) {
+      // a call or unplugged headphones: the film waits for the viewer
+      run = false;
+      stopVoice();
+      hero();
+      return;
+    }
     const { id, start } = locate(pos);
-    pos = Math.min(duration, start + ahead(L[id], pos - start, elapsed));
+    pos = Math.min(duration, start + sound.step(L[id], pos - start, elapsed));
     if (pos >= duration) {
       run = false;
       hero();

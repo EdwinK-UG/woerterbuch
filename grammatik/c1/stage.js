@@ -1,5 +1,6 @@
 import { createHaende } from './haende.js';
-import { ahead, clipTime, viewingTime } from './pace.js';
+import { viewingTime } from './pace.js';
+import { createVoice } from './voice.js?v=4';
 
 // The private lesson supplies all speech, text, practice and drawing labels.
 export async function mount(film, listen) {
@@ -5145,50 +5146,21 @@ export async function mount(film, listen) {
   const seq = Object.values(L).filter((l) => l.start !== undefined),
     duration = film.duration,
     viewed = viewingTime(seq, seq);
-  const voice = new Audio();
+  // the recording leads and the picture follows it (voice.js)
+  const sound = createVoice({
+      refused: (e) => {
+        if (e.name === 'NotAllowedError') $('notice').textContent = 'Tap Play to enable sound.';
+      },
+    }),
+    voice = sound.element,
+    stop = sound.stop;
   let pos = 0,
     run = false,
-    current = '',
     poster = true,
     mode = 'film',
     last = performance.now();
   const find = (t) => seq.find((l) => l.end > t) || seq.at(-1);
   const startOf = (s) => seq.find((l) => l.act === s).start;
-  // A phone can need a moment to start a clip. The picture waits for it, at most two
-  // seconds, so that the first words are not skipped and the clip is not restarted.
-  let starting = 0;
-  function begin() {
-    const asked = (starting = performance.now());
-    const ready = () => {
-      if (starting === asked) starting = 0;
-    };
-    return voice.play().then(ready, (e) => {
-      ready();
-      throw e;
-    });
-  }
-  function stop() {
-    voice.pause();
-    current = '';
-    starting = 0;
-  }
-  function say(l, t, play) {
-    if (!play || !l || t < 0 || t >= l.dur) {
-      if (current) stop();
-      return;
-    }
-    const at = clipTime(l, t);
-    if (current === l.id && Math.abs(voice.currentTime - at) < 0.32) return;
-    if (current !== l.id) {
-      voice.src = l.sound;
-      current = l.id;
-    }
-    voice.currentTime = at;
-    if (voice.paused)
-      begin().catch((e) => {
-        if (e.name === 'NotAllowedError') $('notice').textContent = 'Tap Play to enable sound.';
-      });
-  }
   function playButton() {
     $('play').innerHTML = svg(run ? 'pause' : 'play');
     $('play').ariaLabel = run ? 'Pause' : 'Play';
@@ -5202,7 +5174,8 @@ export async function mount(film, listen) {
     else {
       filmScene(l, t, time);
       if (time < duration) caption(l, t);
-      say(l, t, run);
+      if (run) sound.say(l, t);
+      else if (sound.current) stop();
     }
     $('time').textContent = fmt(viewed(time)) + ' / ' + fmt(viewed(duration));
     $('scrub').value = time;
@@ -5275,10 +5248,10 @@ export async function mount(film, listen) {
     stage.S.t = timeGame;
     storyScene(l, t, timeGame, state, chosen, games[n], rt);
     if (l) {
-      say(l, rt, true);
+      sound.say(l, rt);
       caption(l, rt);
     } else {
-      if (current) stop();
+      if (sound.current) stop();
       if (spokenLast) {
         spokenLast = null;
         $('spoken').textContent = '';
@@ -5642,16 +5615,23 @@ export async function mount(film, listen) {
     const delta = Math.max(0, (now - last) / 1000);
     last = now;
     clockDt = Math.min(0.13, delta);
-    if (starting && now - starting < 2000) return;
     if (mode === 'game') {
+      if (sound.interrupted) sound.giveUp();
       const step = Math.min(delta, 0.22);
-      timeGame += heard ? ahead(heard.l, heard.t, step) - heard.t : step;
+      timeGame += heard ? sound.step(heard.l, heard.t, step) - heard.t : step;
       drawGame();
       return;
     }
     if (!run) return;
+    if (sound.interrupted) {
+      // a call or unplugged headphones: the film waits for the viewer
+      run = false;
+      stop();
+      playButton();
+      return;
+    }
     const l = find(pos);
-    pos = Math.min(l.start + ahead(l, pos - l.start, delta), duration);
+    pos = Math.min(l.start + sound.step(l, pos - l.start, delta), duration);
     if (pos >= duration) {
       run = false;
       stop();
