@@ -1,6 +1,7 @@
 import { createHaende } from './haende.js';
 import { viewingTime } from './pace.js';
 import { createVoice } from './voice.js?v=4';
+import { createTempo, speedButton } from './tempo.js?v=1';
 import { boardRows } from './board.js';
 
 // The private lesson supplies all speech, text, practice and drawing labels.
@@ -5156,6 +5157,14 @@ export async function mount(film, listen) {
     }),
     voice = sound.element,
     stop = sound.stop;
+  // the learner's speed, and the ideas the film stops after (tempo.js)
+  const tempo = createTempo({
+    apply: (rate) => {
+      voice.defaultPlaybackRate = voice.playbackRate = rate;
+    },
+    tell: (k, state) => window.frameElement?.dkClip?.idea?.(k, state),
+  });
+  let rested = ''; // the line of the whole film that has had its breath
   let pos = beginning,
     run = false,
     poster = true,
@@ -5216,6 +5225,9 @@ export async function mount(film, listen) {
     whole = '';
     release(false);
     poster = false;
+    tempo.setSlow(false);
+    tempo.jump();
+    rested = '';
     pos = Math.max(beginning, Math.min(duration, t));
     run = playing;
     last = performance.now();
@@ -5541,8 +5553,12 @@ export async function mount(film, listen) {
       seek(startOf(Math.max(0, k - (pos - startOf(k) < 2 ? 1 : 0))), true);
     };
     $('next').onclick = () => seek(startOf(Math.min(film.sections.length - 1, find(pos).act + 1)), true);
-    $('scrub').oninput = () => seek(+$('scrub').value);
+    $('scrub').oninput = () => {
+      seek(+$('scrub').value);
+      if (film.part != null) tempo.follow(pos);
+    };
     $('hit').onclick = $('play').onclick = toggle;
+    speedButton(tempo, $('wide'));
     $('wide').hidden = !document.fullscreenEnabled;
     $('wide').onclick = () =>
       document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
@@ -5624,7 +5640,7 @@ export async function mount(film, listen) {
     if (mode === 'game') {
       if (sound.interrupted) sound.giveUp();
       const step = Math.min(delta, 0.22);
-      timeGame += heard ? sound.step(heard.l, heard.t, step) - heard.t : step;
+      timeGame += heard ? sound.step(heard.l, heard.t, step * tempo.rate) - heard.t : step;
       drawGame();
       return;
     }
@@ -5636,8 +5652,10 @@ export async function mount(film, listen) {
       playButton();
       return;
     }
-    const l = find(pos);
-    pos = Math.min(l.start + sound.step(l, pos - l.start, delta), duration);
+    if (tempo.resting(delta)) return;
+    const l = find(pos),
+      before = pos;
+    pos = Math.min(l.start + sound.step(l, pos - l.start, delta * tempo.rate), duration);
     if (until && pos >= until.at) {
       pos = until.at;
       run = false;
@@ -5646,6 +5664,24 @@ export async function mount(film, listen) {
       drawAt(pos);
       release(true);
       return;
+    }
+    if (!until && film.part != null) {
+      const k = tempo.reached(before, pos);
+      if (k >= 0 && !tempo.through) {
+        pos = tempo.ideas[k].to;
+        run = false;
+        stop();
+        playButton();
+        drawAt(pos);
+        tempo.ended(k);
+        return;
+      }
+      // a film that goes on by itself rests between two lines, never inside a recording
+      if (k >= 0 && pos - l.start >= l.dur) tempo.breathe();
+      tempo.follow(pos);
+    } else if (film.part == null && l.who === 'narrator' && pos - l.start >= l.dur && rested !== l.id) {
+      rested = l.id;
+      tempo.breathe();
     }
     if (pos >= duration) {
       window.frameElement?.dkClip?.done();
@@ -5687,7 +5723,33 @@ export async function mount(film, listen) {
   await init();
   // What the guided lesson asks of a film (guide.js). Sentences are [line, from, to] in seconds of the line.
   const moment = (id, t) => L[id].start + Math.max(0, Math.min(t ?? L[id].dur, L[id].dur - 0.02));
+  // just after a line, while its picture still stands
+  const settled = (l) => l.start + l.dur + Math.min(0.3, (l.end - l.start - l.dur) * 0.6);
   return {
+    // the ideas of the open section, as beats.js gives them
+    ideas(list) {
+      tempo.setIdeas(
+        list.map(({ from, to }) => ({
+          from: L[from[0]].start + from[1],
+          to: to[1] == null ? settled(L[to[0]]) : L[to[0]].start + to[1],
+        })),
+      );
+    },
+    idea(k, slow) {
+      suspended = false;
+      mode = 'film';
+      seek(tempo.ideas[k]?.from ?? beginning, false);
+      tempo.jump(k);
+      tempo.setSlow(slow);
+      run = true;
+      last = performance.now();
+      playButton();
+      drawAt(pos); // the sound has to begin within the learner's tap
+    },
+    pace({ speed, through }) {
+      if (speed) tempo.setSpeed(speed);
+      if (through !== undefined) tempo.setThrough(through);
+    },
     async part(i) {
       await film.load(i);
       seek(pos, false);
@@ -5715,9 +5777,9 @@ export async function mount(film, listen) {
       suspended = false;
       mode = 'film';
       seek(moment(id, from || 0), false);
-      voice.defaultPlaybackRate = voice.playbackRate = slow ? 0.75 : 1;
+      tempo.setSlow(slow);
       return new Promise((ok) => {
-        until = { at: moment(id, to), ok(whole) { voice.defaultPlaybackRate = 1; ok(whole); } };
+        until = { at: moment(id, to), ok };
         run = true;
         last = performance.now();
         playButton();

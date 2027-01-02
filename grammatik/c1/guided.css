@@ -10,17 +10,28 @@
 }
 .guided .stage,
 .guided .screen .stage {
+  display: block;
+  height: auto;
   border-radius: 0;
   box-shadow: none;
+}
+.guided #cinema {
+  display: block;
 }
 .guided #transport {
   padding: 2px 12px 8px;
   margin: 0;
 }
+.guided #speed, /* the lesson has its own setting beside the film */
 .guided #board,
 .guided #read,
 .guided.bare #transport,
 .guided.bare #hit,
 .guided.bare .hit {
   display: none !important;
+}
+@media (min-width: 560px) {
+  .guided #wide:not([hidden]) {
+    display: inline-flex;
+  }
 }

@@ -120,7 +120,7 @@ async function start() {
     }
   }
   const [{ mount }] = await Promise.all([
-    chapter === 417 ? import('./repair.js?v=6') : import('./stage.js?v=6'),
+    chapter === 417 ? import('./repair.js?v=7') : import('./stage.js?v=7'),
     cast(film),
     loadRecordings(film, audio),
   ]);

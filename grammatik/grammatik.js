@@ -1576,7 +1576,7 @@ const WERKSTATT = {
     btn: ['grillfest', 'users', 'Frau Huber bleibt dabei'], card: ['Frau Huber bleibt dabei', 'Beim Grillen hat Herr Berger viele gute Ideen, und Frau Huber bleibt bei ihrer Meinung. Dabei siehst du, wie „selbst wenn“ und „auch wenn“ funktionieren. Erklärt auf Englisch, mit Ton. Danach übst du selbst.', [['grillfest', 'Animation starten', 'play']]] },
   // a whole lesson as one film in 3D, drawn in Blender (31 Dec 2026), with its ten rounds below it. Film, pictures, voices and
   // words are the chapter's private recordings (cues "k413-film|…"); fit: the frame is as tall as the lesson
-  413: { uhrwerkstatt: ['grammatik/uhrwerkstatt/index.html?v=3', 'Die Uhrenwerkstatt – als dass und beinahe'], inline: true, audio: true, hero: true, fit: true, langs: ['en'],
+  413: { uhrwerkstatt: ['grammatik/uhrwerkstatt/index.html?v=4', 'Die Uhrenwerkstatt – als dass und beinahe'], inline: true, audio: true, hero: true, fit: true, langs: ['en'],
     btn: ['uhrwerkstatt', 'users', 'Die Uhrenwerkstatt'], card: ['Die Uhrenwerkstatt', 'Opa Sepp bringt Meister Anton eine alte Standuhr, und beinahe geht etwas kaputt. Dabei siehst du, wie „als dass“, „fast“ und „beinahe“ funktionieren. Erklärt auf Englisch, mit Ton. Danach übst du selbst.', [['uhrwerkstatt', 'Animation starten', 'play']]] },
   // the 3D cast (30 Dec 2026): no opening film, the storm's story starts in the scene itself
   414: { dorfwelle: ['grammatik/dorfwelle/index.html?v=1', 'Radio Dorfwelle – Passiv: früher, nur gedacht, berichtet'], inline: true, audio: true, hero: true, langs: ['en'],
@@ -1701,7 +1701,7 @@ function prepareC1(c, audio) {
     if (!entries.length || !entries.every(([id, line]) => audio[prefix + id + '|' + line.who]?.url)) return;
   } catch { return; }
   const page = c.n === 417 ? 'repair' : 'index';
-  c1Players.set(c, { film: [`grammatik/c1/${page}.html?v=4&chapter=${c.n}`, c.title],
+  c1Players.set(c, { film: [`grammatik/c1/${page}.html?v=5&chapter=${c.n}`, c.title],
     hero: true, inline: true, audio: true, langs: ['en'], btn: ['film'] });
   if (C1_3D[c.n] && audio[C1_3D[c.n].key + '-en-long|data|-']?.say) c1Twice.add(c);
 }
@@ -1809,6 +1809,8 @@ function sceneFrameMessages(n, f, onClose, fitHeight) {   // the protocol of a s
     const d = e.data || {};
     if (d.type === 'werkstatt-ready') {
       const edition = f.dataset.filmEdition || '', source = f.src;
+      // C1 scenes run calmer, like the other C1 films; without the button they still play
+      if (CH[n]?.level === 'C1' && f.contentWindow.__szene) import(new URL('grammatik/c1/tempo.js?v=1', document.baseURI).href).then(m => { if (!disposed && f.isConnected && f.contentWindow.__szene) m.sceneSpeed(f.contentWindow); }).catch(() => {});
       const audio = await Promise.race([filmAudio(n, edition), new Promise(r => setTimeout(() => r(null), edition ? 15000 : 6000))]);
       if (disposed || !f.isConnected || f.src !== source) return;
       f.contentWindow?.postMessage({ type: 'werkstatt-audio', audio }, location.origin);
@@ -2608,8 +2610,7 @@ async function chapter(n, anchor) {
     notePlace(n, /^(ue-[\w-]+|grs-[a-z])$/.test(anchor || '') ? anchor : null);
   }
   if(window.LearnerJourney && !isRef(n)){
-    const step=focused && CH[n].level==='C1' && anchor==='learn'?'learn-clip-0':anchor;
-    window.LearnerJourney.enter(n,chLevel(n),focused && !/^learn-(clip|try)-/.test(step)?null:step);
+    window.LearnerJourney.enter(n,chLevel(n),focused && !/^learn-(clip|try)-/.test(anchor)?null:anchor);
   }
   pull().then(() => { if (cur === CH[n] && onCh(n)) { refreshBadges(); sync(); } });
 }
@@ -2741,14 +2742,15 @@ function focusMode(c, anchor) {
 const guideKey=n=>[n,en(),acct()?.id,lessonEpoch].join('|');
 function guidedC1(c,v,anchor,hl) {
   const n=c.n, w=WERKSTATT[n];
-  const film=w?w[w.btn[0]][0]:`grammatik/c1/${n===417?'repair':'index'}.html?v=6&chapter=${n}`;
-  const here=anchor==='learn'?'learn-clip-0':anchor;
-  let frame=null, part=here;
+  const film=w?w[w.btn[0]][0]:`grammatik/c1/${n===417?'repair':'index'}.html?v=7&chapter=${n}`;
+  // the overview has no place of its own: the learner goes on where they stopped
+  let frame=null, part=anchor==='learn'?null:anchor;
   const enter=()=>window.LearnerJourney?.enter(n,c.level,part,frame);
   const lesson=window.C1Guide.mount({
-    view:V(), c, anchor:here, chapter:gNo(n), en:en(), H, icon:icn, icons,
+    view:V(), c, anchor, chapter:gNo(n), en:en(), H, icon:icn, icons,
     home:window.KONTO?.level?.()===c.level?'#/start':'#/kurs/'+c.level,
     chapters:window.GRAM.chapters().filter(x=>x.level===c.level && !x.vocab && !x.ref && allowed(x.n)),
+    user:acct()?.id, since:()=>window.LearnerJourney?.resetAt?.(c.level)||0,
     film, voice:livVoice, audio:()=>filmAudio(n),
     opening:openingOf(c) && {
       title:U(openingOf(c).title), text:U(openingOf(c).text), html:openingHTML(c,true),

@@ -12,6 +12,8 @@ const files = [
   "grammatik/c1/concepts.js",
   "grammatik/c1/steps.js",
   "grammatik/c1/rounds.js",
+  "grammatik/c1/beats.js",
+  "grammatik/c1/explain.js",
   "grammatik/c1/film.js",
   "grammatik/c1/guide.js",
   "grammatik/c1/guide.css",
