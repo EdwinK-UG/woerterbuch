@@ -164,7 +164,7 @@ export function install(config,page){
   // The first time: what happens with the voice, and how old the person is. The voice service remembers the answer.
   // Somebody under 18 needs a parent, and the service says from which age on that is possible (18: not at all).
   // The service says which company gives her the voice.
-  let speaks='Google or Microsoft';
+  let speaks='Microsoft or Google';
   const goes=()=>'Liv is an AI. What you say goes to OpenAI, and her answers go to '+speaks+', which gives her a voice. OpenAI may keep the conversation for up to 30 days to prevent misuse. We don’t record it.';
   function more(){
     const link=el('a','Privacy');link.href=new URL('../../#/privacy',document.baseURI);link.target='_blank';link.rel='noopener';
