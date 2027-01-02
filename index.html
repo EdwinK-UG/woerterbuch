@@ -29,7 +29,7 @@
   const early=(rel,href,as)=>{const l=document.createElement('link');l.rel=rel;l.href=href;if(as)l.as=as;else l.crossOrigin='';document.head.append(l)};
   let member=false;try{member=!!localStorage.getItem('gd_session')}catch{}
   if(/^#\/(g|v|kurs)\b/.test(h)||member&&/^(#\/?|#\/start)?$/.test(h))
-    ['grammatik/catalog.js?v=8e9405630fc3','grammatik/illustrations.js?v=fd38d95aa169','grammatik/grammatik.js?v=9e18336802e7'].forEach(f=>early('preload',f,'script'));
+    ['grammatik/catalog.js?v=8e9405630fc3','grammatik/illustrations.js?v=fd38d95aa169','grammatik/grammatik.js?v=c50a3dfaa4fd'].forEach(f=>early('preload',f,'script'));
   if(/^#\/(w\/.*|cats?\b.*)?$/.test(h)){const l=document.createElement('link');l.rel='preload';l.as='fetch';l.crossOrigin='';l.href='core.bin?v=2a6842e1378a';document.head.append(l)}   // word search needs the dictionary
   if(member||/^#\/g\//.test(h)){early('preconnect','https://vnnhyhicppkexdibuqyu.supabase.co');early('preconnect','https://woerterbuch-bilder.edwin1kitaka.workers.dev')}
 })(location.hash);
@@ -452,7 +452,7 @@ body:has(.focused-lesson) > header,body:has(.focused-lesson) > .site-footer{disp
 <div id="toast" role="status" aria-live="polite"></div>
 <div class="modal" id="modal" aria-hidden="true"><div class="sheet" id="sheet" role="dialog" aria-modal="true" tabindex="-1"></div></div>
 
-<script src="js/icons.js?v=c557e4342603"></script>
+<script src="js/icons.js?v=6a1acaaeda86" data-lessons="js/icons-lessons.js?v=0937507ac828"></script>
 <script src="config.js?v=5d4b13027379"></script>
 <script src="js/email-verification.js?v=78508355d0ab"></script>
 <script src="js/pages.js?v=e1ed05f977b0"></script>
@@ -462,7 +462,7 @@ body:has(.focused-lesson) > header,body:has(.focused-lesson) > .site-footer{disp
 <script src="js/game-messages.js?v=f0e0633452ab"></script>
 <script src="js/render-safety.js?v=cbceea56a80a"></script>
 <script src="js/dictionary-english.js?v=28771e7e1e26" data-curated="content/dictionary-english.json?v=422a7563148c" data-shards="content/english/{xx}.json?v=1497a4840e8b"></script>
-<script src="js/site-design.js?v=7bd493db543c"></script>
+<script src="js/site-design.js?v=040ced545d3e"></script>
 <script src="js/lesson-help.js?v=30cd19dce3be"></script>
 <script id="data" type="application/octet-stream" data-src="core.bin?v=2a6842e1378a" data-defs="defs.bin?v=e5dfed095d11"></script>
 <script>
@@ -657,7 +657,7 @@ function loadGram(){
   if(!gramP)gramP=Promise.all([
     typeof LESSON_EXERCISES==='undefined'&&scriptFile('grammatik/catalog.js?v=8e9405630fc3',true),
     !window.GRAM_ART&&scriptFile('grammatik/illustrations.js?v=fd38d95aa169',true),
-    !window.GRAM&&scriptFile('grammatik/grammatik.js?v=9e18336802e7',true),
+    !window.GRAM&&scriptFile('grammatik/grammatik.js?v=c50a3dfaa4fd',true),
   ]).catch(e=>{gramP=null;throw e});
   return gramP;
 }
@@ -682,9 +682,9 @@ function loadC1Guide(){
     !window.LivGuard&&scriptFile('grammatik/mit-liv/guard.js?v=f498d07ed2ba',true),
     !window.C1Steps&&scriptFile('grammatik/c1/steps.js?v=2ae7bd1cd635',true),
     !window.C1Rounds&&scriptFile('grammatik/c1/rounds.js?v=637f308c36aa',true),
-    !window.C1Film&&scriptFile('grammatik/c1/film.js?v=c76b3f94876c',true),
-    !window.C1Guide&&scriptFile('grammatik/c1/guide.js?v=a80254759e08',true),
-    activityStyle('grammatik/c1/guide.css?v=b3dd6a3c0374')
+    !window.C1Film&&scriptFile('grammatik/c1/film.js?v=b480d1fd774f',true),
+    !window.C1Guide&&scriptFile('grammatik/c1/guide.js?v=9cbd6c67ca4c',true),
+    activityStyle('grammatik/c1/guide.css?v=521fa7966a71')
   ]).catch(()=>{guideP=null;});
 }
 const grammarActivities = {
@@ -699,7 +699,7 @@ async function loadExerciseInteraction(n,level) {
     const [practice,art,a1,course]=await Promise.all([
       import('./grammatik/ueben/practice.mjs?v=67ae08bb2367'),
       import('./grammatik/ueben/art.mjs?v=3462e835e651'),
-      import('./grammatik/a1.mjs?v=5cae59740167'),
+      import('./grammatik/a1.mjs?v=cd2bf5655536'),
       grammarActivities[level]?.(),
       activityStyle('grammatik/ueben/practice.css?v=38c436373880')
     ]);
@@ -707,11 +707,22 @@ async function loadExerciseInteraction(n,level) {
     return (section,lang,inspect)=>practice.enhance(section,{n,lang,inspect,examples,imagePath:a1.imagePath,illustrate:art.illustrate});
   } catch { return null; }
 }
+// What stands below a film waits until the film can play, or until the reader comes near it.
+function afterFilm(el) {
+  const frame=document.querySelector('.gr-scene iframe');
+  if(!frame||!el||typeof IntersectionObserver!=='function')return Promise.resolve();
+  return new Promise(go=>{
+    const done=()=>{near.disconnect();clearTimeout(late);removeEventListener('film:playable',done);go()};
+    const near=new IntersectionObserver(seen=>{if(seen.some(x=>x.isIntersecting))done()},{rootMargin:'150px 0px'});
+    const late=setTimeout(done,25000);
+    addEventListener('film:playable',done);near.observe(el);
+  });
+}
 async function loadGrammarInteraction(n,level) {
   const extra=grammarActivities[level];
   try {
     const [lesson,course,tools]=await Promise.all([
-      n===1 ? import('./grammatik/pronouns.mjs?v=dafc88f3b2a4') : import('./grammatik/a1.mjs?v=5cae59740167'),
+      n===1 ? import('./grammatik/pronouns.mjs?v=dafc88f3b2a4') : import('./grammatik/a1.mjs?v=cd2bf5655536'),
       extra?.(),
       extra && import('./grammatik/activities/explore.mjs?v=5810ca836966'),
       activityStyle('grammatik/pronouns.css?v=f86751f35f44'),
@@ -742,10 +753,10 @@ async function loadGrammarInteraction(n,level) {
         const view=await lab.mount(page,n===1?ctx.lang:{n,level,lang:ctx.lang});
         return feedback(view?.host);
       }).catch(()=>{}); // The native illustrated controls work without WebGL.
-      Promise.all([
+      afterFilm(page.querySelector('#grs-v')).then(()=>Promise.all([
         import('./grammatik/verstehen/stories/player.mjs?v=9b2c45ec7898'),
         activityStyle('grammatik/verstehen/stories/player.css?v=9b2c45ec7898')
-      ]).then(([stories])=>page.isConnected&&stories.mount(page,{
+      ])).then(([stories])=>page.isConnected&&stories.mount(page,{
         n,level,lang:ctx.lang,openLab,feedback:host=>feedback(host).catch(()=>{})
       })).catch(openLab);
     };

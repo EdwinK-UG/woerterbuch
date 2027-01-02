@@ -1,6 +1,6 @@
-import { createVillage } from '../dorf/village.js?v=8';
-import { a1Art, a1Art30, a1Garland, a1Outdoor, a1Shop } from '../a1/drawing.js?v=3';
-import { A2Boat, A2Parcel, A2StickFigure, A2Window } from '../a2/drawing.js?v=3';
+import { createVillage } from '../dorf/village.js?v=2479475698';
+import { a1Art, a1Art30, a1Garland, a1Outdoor, a1Shop } from '../a1/drawing.js?v=3606322212';
+import { A2Boat, A2Parcel, A2StickFigure, A2Window } from '../a2/drawing.js?v=1159207963';
 
 const sceneData = { setStart: {} };
 const artWord = key => sceneData.artText?.[key] || '';

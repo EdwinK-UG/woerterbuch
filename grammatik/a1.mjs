@@ -455,7 +455,7 @@ export function imagePath(id) {
   if(scene(id)) return 'assets/grammar/'+id.slice(1)+'.webp';
   return 'assets/grammar/'+(objects.has(id)||id.includes('-')?'a1/':'roles/')+id+'.webp';
 }
-const image=id=>`<img alt="" draggable="false" decoding="async" src="${imagePath(id)}">`;
+const image=id=>`<img alt="" draggable="false" loading="lazy" decoding="async" src="${imagePath(id)}">`;
 function picture(id) {
   const ids=id.split('+');
   if (face(id)) return `<span class="pp-face${ids.length>1?' pp-pair':''}">${ids.map(image).join('')}</span>`;

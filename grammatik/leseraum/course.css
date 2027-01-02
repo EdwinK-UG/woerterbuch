@@ -39,7 +39,8 @@ body{min-height:100vh;background:#f6f8fd}
  .practice-header{justify-content:center}
  #brand{display:none}
  #picker{width:100%;flex:auto}
- #picker select,.practice-header button{font-size:14px}
+ .practice-header button{font-size:14px}
+ #picker select{font-size:16px}
  .lr-cover h1{font-size:26px}
  .lr-question h2{font-size:17px}
  #topic{text-align:center;font-size:14px}

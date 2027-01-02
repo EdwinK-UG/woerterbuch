@@ -436,6 +436,13 @@ button:active:not(:disabled) { transform: translateY(1px); }
 #start .box { padding: 22px; border-radius: 24px; box-shadow: 0 12px 40px #20242b18; }
 #start button { min-height: 44px; padding: 10px 16px; border-radius: 14px; }
 #app:has(#start:not([style*="display: none"])) #panel { visibility: hidden; }
+/* a phone: before the start the picture has the whole frame, and the box stands above the people */
+@media (max-width: 600px) { #app:has(#start:not([style*="display: none"])) #panel { display: none; } }
+@media (max-width: 600px) and (max-height: 520px) {
+  #stage:has(#start:not([style*="display: none"])) #corner { visibility: hidden; }
+  #start { place-items: start center; padding-top: 14px; }
+  #start .box { padding: 14px 18px; }
+}
 #load:empty { display: none; }
 /* the characters don't load (figuren.js): in place of the start box, or over the film while it waits for them; the voice
    doesn't play (ton.js): over the film, which waits */

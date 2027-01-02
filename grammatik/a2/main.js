@@ -1,10 +1,10 @@
-import { playScene } from '../buehne/szene.js?v=24';
-import { A2_FILMS } from './catalog.js?v=1';
-import { a2Stage, prepareArt } from './drawing.js?v=3';
-import { makeMiaSprites, makeSprites } from '../a1/mia.js?v=2';
+import { playScene } from '../buehne/szene.js?v=3485591113';
+import { A2_FILMS } from './catalog.js?v=419813261';
+import { a2Stage, prepareArt } from './drawing.js?v=1159207963';
+import { makeMiaSprites, makeSprites } from '../a1/mia.js?v=1913877810';
 
-import { directA2 } from './direction.js?v=1';
-import { setupPlayer } from './player.js?v=1';
+import { directA2 } from './direction.js?v=2236620033';
+import { setupPlayer } from './player.js?v=3769879235';
 
 const id = new URLSearchParams(location.search).get('chapter');
 const film = Object.hasOwn(A2_FILMS, id) ? A2_FILMS[id] : null;

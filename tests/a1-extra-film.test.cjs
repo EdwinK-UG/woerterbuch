@@ -48,7 +48,7 @@ test('A1 keeps its lesson and archive, reuses the audio request and defers all p
   assert.ok(archive);
   await ready('https://outside.test');
   assert.equal(button(), null);
-  assert.equal(calls.length, 0);
+  assert.equal(calls.length, 1);      // asked for with the lesson itself, not by the foreign page
   await ready();
   await ready();
   assert.equal(w.document.querySelectorAll('[data-extra-film]').length, 1);

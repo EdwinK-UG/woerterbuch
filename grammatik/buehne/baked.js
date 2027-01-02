@@ -15,19 +15,37 @@ const manifest = (name) => man[name] || (man[name] = store.own && name.startsWit
 export const M = (name) => (man[name] && !man[name].then ? man[name] : null);
 // the image for a manifest file path, or null while it loads (then the caller draws the live version)
 export function image(file) {
-  let im = imgs[file];
-  if (!im) { im = imgs[file] = new Image(); im.decoding = 'async'; im.src = new URL(file, ROOT).href; }
+  const im = imgs[file] || fetchImage(file);
   return im.complete && im.naturalWidth ? im : null;
 }
+function fetchImage(file, priority = 'auto') {
+  const im = imgs[file] = new Image(); im.decoding = 'async'; im.fetchPriority = priority; im.src = new URL(file, ROOT).href; return im;
+}
 export const preload = (files) => files.forEach(image);
-// everything a film names (its pictures, things and places) at once, so that nothing appears as an empty bubble first
+// The start button waits for the engine and the characters, not for pictures. So the pictures of later moments wait until
+// these are here (picturesNext) and then come a few at a time, in the film's order. What is on screen loads at once.
+const queue = [], AT_ONCE = 4; let coming = 0, free = false;
+function pull() {
+  while (free && coming < AT_ONCE && queue.length) {
+    const file = queue.shift(); if (imgs[file]) continue;
+    const im = fetchImage(file, 'low'), done = () => { coming--; pull(); };
+    coming++; im.addEventListener('load', done, { once: true }); im.addEventListener('error', done, { once: true });
+  }
+}
+export const later = (files) => { queue.push(...files); pull(); };
+export const picturesNext = () => { free = true; pull(); };
+// everything a film names (its pictures, things and places) ahead of time, so that nothing appears as an empty bubble first
 export async function preloadFilm(data, sets = []) {
   const [B, T] = await Promise.all([ready('bilder'), ready('tiere')]), names = new Set(JSON.stringify(data).match(/"[\w.-]+"/g)?.map((x) => x.slice(1, -1)));
   if (T && data.things) Object.assign(T.things, data.things);      // things that show words of the lesson: images inside the private scene file (since k176)
-  for (const [m, k] of [[B && B.pictures, 'file'], [T && T.things, 'file']]) for (const [n, e] of Object.entries(m || {})) if (names.has(n) && e[k]) { image(e[k]); if (e.wheels) image(e.wheels.file); }
+  const own = (m, n) => (m && Object.hasOwn(m, n) ? m[n] : null);
+  for (const n of names) {
+    for (const e of [own(B?.pictures, n), own(T?.things, n)]) if (e?.file) later(e.wheels ? [e.file, e.wheels.file] : [e.file]);
+    if (sets.includes(n)) { const m = await ready('sets/' + n); if (m) later(setFiles(m)); }
+  }
   // (since k417r) parts of a place that show words of the lesson: { place: [[the part they lie under, name, part], …] }
   for (const [n, parts] of Object.entries(data.setItems || {})) { const m = await ready('sets/' + n); if (m) for (const [before, name, it] of parts) if (!m.items[name]) { const im = new Image(); im.src = it.file; await im.decode().catch(() => {}); imgs[it.file] = im; m.items[name] = it; const at = m.back.indexOf(before); m.back.splice(at < 0 ? m.back.length : at, 0, name); } }
-  for (const n of sets) { const m = await ready('sets/' + n); if (m) preload(setFiles(m)); }
+  for (const n of sets) { const m = await ready('sets/' + n); if (m) later(setFiles(m)); }
 }
 export const ready = (name) => Promise.all([manifest(name), store.own]).then(() => M(name));
 manifest('bilder'); manifest('tiere');
@@ -128,7 +146,8 @@ export function setFiles(m) { return Object.values(m.items).map((it) => it.file)
 // draw the set's back (behind the people) or front phase. view = { W, H, z, camX, ty, t, dpr } in device pixels;
 // state = { win, sign, signGlow, sweep, lambHop … }. Returns false if an image is still loading (draw the live set).
 export function drawSet(c, m, view, state, phase) {
-  for (const name of m[phase]) { const it = m.items[name]; if (it.file && !image(it.file)) return false; }
+  let here = true; for (const name of m[phase]) { const it = m.items[name]; if (it.file && !image(it.file)) here = false; }
+  if (!here) return false;                                 // (all of them are on their way now, not one after the other)
   const { W, H, z, camX, ty = 0, t = 0, dpr = 1 } = view, sc = z / m.pxPerMetre, gy = H * 0.8 + ty * z;
   const sx = (ix, p) => W / 2 + (ix - m.width / 2) * sc + (m.camX - camX) * p * z;
   const sy = (iy) => gy + (iy - m.groundY) * sc;
@@ -223,9 +242,10 @@ export function signWords(c, m, view, state) {
   });
 }
 // a live set that draws its baked images once they have loaded (and its own Canvas drawing until then)
-export function bakeable(set, name, bg, fg) {
+// (first: the place the film opens in; the other places wait their turn)
+export function bakeable(set, name, bg, fg, first = true) {
   const live = set.draw; let m = null;
-  ready('sets/' + name).then((x) => { m = x; if (m) preload(setFiles(m)); });
+  ready('sets/' + name).then((x) => { m = x; if (m) (first ? preload : later)(setFiles(m)); });
   set.baked = () => !!m;
   set.draw = (t, dt) => {
     const V = set.V;

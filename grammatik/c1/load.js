@@ -1,3 +1,5 @@
+import { createJob, loadEngine } from '../buehne/figuren.js?v=3214535082';
+
 // The host owns enrolment and signs the audio links. No narration or script is bundled with this player.
 const chapter = Number(new URLSearchParams(location.search).get('chapter'));
 const prefix = 'k' + chapter + '-en-long|';
@@ -39,6 +41,16 @@ async function download(url) {
   return response;
 }
 
+// The character engine: the same copy as in the other films, so a phone keeps it once. It starts with the page.
+const engine = new Promise((resolve, reject) => {
+  const job = createJob((n, moving) => loadEngine(0, moving), () => {
+    if (job.stuck) reject(Error('The engine could not load'));
+  }, { slow: 30000 });
+  job.ready.then(resolve);
+  job.run();
+});
+engine.catch(() => {});
+
 async function cast(film) {
   film.people = Object.fromEntries(
     await Promise.all(
@@ -54,38 +66,51 @@ async function cast(film) {
 // Stage the small, individually signed clips so that seeking, replay and exercise feedback
 // do not depend on network round trips. Object URLs are released with the iframe.
 async function loadRecordings(film, cues) {
-  // The guided lesson has all timing and drawing data at once, but fetches only the voices of the section that is
-  // open (film.load) and of a round's explanation (film.loadLines). The chapter's whole film still loads everything.
+  // All timing and drawing data is there at once. The guided lesson fetches only the voices of the section that is open
+  // (film.load) and of a round's explanation (film.loadLines). The chapter's whole film starts when its first section is
+  // here; the other voices follow in the film's order, much faster than it plays, and until then a line plays from its link.
   const lines = Object.entries(film.lines);
   const inPart = (line, part) =>
     chapter === 417 ? line.act === part + 1 : line.start !== undefined && line.act === part;
+  const address = (cue) => {
+    if (!cue?.url || typeof cue.say !== 'string') throw Error('Missing line');
+    const url = new URL(cue.url, location.href);
+    if (url.protocol !== 'https:' && url.origin !== location.origin) throw Error('Invalid audio URL');
+    return url.href;
+  };
+  for (const [id, line] of lines) {
+    const cue = cues[prefix + id + '|' + line.who];
+    line.text = cue?.say || '';
+    if (film.part == null) line.sound = address(cue);
+  }
   if (film.part != null) {
-    for (const [id, line] of lines) line.text = cues[prefix + id + '|' + line.who]?.say || '';
     film.load = (part) => fetchLines(lines.filter(([, line]) => inPart(line, part)));
     film.loadLines = (ids) => fetchLines((ids || []).map((id) => [id, film.lines[id]]).filter(([, line]) => line));
   }
   const fetchLines = (queue) => {
-    queue = queue.filter(([, line]) => !line.sound);
+    queue = queue.filter(([, line]) => !line.kept);
     const all = { total: queue.length, done: 0 };
     return Promise.all(Array.from({ length: 5 }, () => next(queue, all)));
   };
   async function next(queue, all) {
     while (queue.length) {
-      const [id, line] = queue.pop();
+      const [id, line] = queue.shift();
       const cue = cues[prefix + id + '|' + line.who];
-      if (!cue?.url || typeof cue.say !== 'string') throw Error('Missing line');
-      const url = new URL(cue.url, location.href);
-      if (url.protocol !== 'https:' && url.origin !== location.origin) throw Error('Invalid audio URL');
-      const res = await download(url.href);
+      const res = await download(address(cue));
       const blob = await res.blob();
       if (!blob.size || !blob.type.startsWith('audio/')) throw Error('Missing audio');
       line.text = cue.say;
       line.sound = URL.createObjectURL(blob);
+      line.kept = true;
       all.done++;
       if (!status.hidden) status.textContent = 'Loading film… ' + Math.round((all.done / all.total) * 100) + '%';
     }
   }
-  await (film.part == null ? fetchLines(lines) : film.load(film.part));
+  if (film.part != null) return film.load(film.part);
+  const order = [...lines].sort(([, a], [, b]) => (a.act ?? 999) - (b.act ?? 999) || (a.start ?? 1e6) - (b.start ?? 1e6));
+  const opening = order.filter(([, line]) => inPart(line, 0));
+  await fetchLines(opening.length ? [...opening] : order.slice(0, 8));
+  film.rest = () => fetchLines(order).catch(() => {}); // a line that failed still plays from its link
 }
 
 function listen(suspend) {
@@ -120,13 +145,16 @@ async function start() {
     }
   }
   const [{ mount }] = await Promise.all([
-    chapter === 417 ? import('./repair.js?v=6') : import('./stage.js?v=6'),
+    chapter === 417 ? import('./repair.js?v=113087871') : import('./stage.js?v=3398413208'),
     cast(film),
     loadRecordings(film, audio),
+    engine,
   ]);
   const player = await mount(film, listen);
+  film.rest?.();
   status.hidden = true;
   wrap.hidden = false;
+  post('werkstatt-playable');
   const clip = window.frameElement?.dkClip;
   if (clip && player) {
     player.bare = (on) => document.documentElement.classList.toggle('bare', on);
@@ -137,12 +165,12 @@ async function start() {
   // On a portrait phone the lesson should start just below the controls. Let the
   // frame grow again for the answer form, feedback and expanded board.
   const fit = () => {
-    if (document.fullscreenElement) return;
+    if (document.documentElement.classList.contains('max')) return;
     const h = film.part != null || innerWidth <= 670 ? Math.ceil(wrap.getBoundingClientRect().height) : 0;
     parent.postMessage({ type: 'werkstatt-height', h }, location.origin);
   };
   new ResizeObserver(fit).observe(wrap);
-  document.addEventListener('fullscreenchange', fit);
+  new MutationObserver(fit).observe(document.documentElement, { attributeFilter: ['class'] });
 }
 
 start().catch(() => {

@@ -128,6 +128,11 @@
     #view .vocab-chapter .vocab-title{font-size:clamp(2rem,9vw,3.45rem);overflow-wrap:anywhere}
     .modal .btn,.wordtop .btn,.kd-home-intro>.btn,.gr-toc a,.gr-tocbar .btn{min-height:44px}
     .entry .top .say,#view .gr-say{width:40px;height:40px}
+    /* a finger needs about 40 px; the small marks in running text keep their size and only grow around it */
+    .exsay{position:relative}.exsay::after{content:"";position:absolute;inset:-10px -13px}
+    #view .gr-conj .gr-chip{min-height:40px;padding-inline:.9rem}
+    #view .gr-msel{min-height:42px}
+    .site-footer{row-gap:0}.site-footer>a{display:inline-block;padding:.6rem 0}
     #view .row.gr-top{padding:0;gap:.65rem;border-radius:0;overflow:visible}
     #view section.gr-top{padding:.4rem 0 1.25rem;gap:.85rem;margin-bottom:.65rem}
     #view .gr-topart{width:min(58vw,14rem)}
@@ -140,6 +145,8 @@
     #view .gr-filter .gr-chip{min-height:44px;max-width:100%;overflow-wrap:anywhere;white-space:normal}
     #view .gr-filter [data-lv]{padding:.25rem 0}
   }
+  /* iPhones and iPads zoom into a field with letters under 16 px, also sideways */
+  @media(pointer:coarse){#view :is(#grq,.gset select,.gr-round-nav select,.gr-hl select,.vw-exercise-controls select,.cg-jump){font-size:1rem}}
   @media(min-width:480px) and (max-width:640px) and (max-height:430px){
     /* The seven member destinations normally occupy two rows on a phone. */
     html[data-audience=member] header nav#tabs.tabs{grid-template-columns:repeat(auto-fit,minmax(3.85rem,1fr))}
@@ -205,7 +212,7 @@
     #view .ks-page .kd-hero .row,.ks-page .kd-hero .row{grid-template-columns:repeat(2,minmax(0,1fr))}
     .ks-page .kd-hero .row>:first-child:nth-last-child(odd){grid-column:1/-1}
     .ks-page .kd-hero .row:empty{display:none}.ks-page .kd-hero .btn{min-height:44px;padding-inline:.6rem;text-decoration:none}
-    #view .gr-top{display:block;padding:0;margin-bottom:.6rem}#view .gr-top h1{font-size:2rem;margin:.1rem 0 .3rem}#view .gr-topart,#view .gr-top .gr-eyebrow{display:none}
+    #view .gr-top:not(.row){display:block;padding:0;margin-bottom:.6rem}#view .gr-top h1{font-size:2rem;margin:.1rem 0 .3rem}#view .gr-topart,#view .gr-top .gr-eyebrow{display:none}
     #view .gr-top p{font-size:.95rem;margin:.2rem 0 .6rem}
   }
   /* A lesson fills the window under the site header, whatever its height. The page around it never scrolls: it used to

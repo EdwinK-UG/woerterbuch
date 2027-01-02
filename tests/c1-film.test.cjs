@@ -126,7 +126,7 @@ test('a guided character film seeks within a clip before playback, while playing
   };
   let target, finish;
   const B = {
-    $, onFrame:[], abortAll(){ S.feedbackSeeking=false; },
+    $, onFrame:[], unlock() {}, voicesOf() {}, abortAll(){ S.feedbackSeeking=false; },
     watch(i,where){ target=where; S.mode='watch'; S.paused=!!where; S.feedbackSeeking=!!finish; },
     setPaused(paused){ S.paused=paused; }, feedbackPosition:()=>target
   };
@@ -155,4 +155,16 @@ test('a guided character film seeks within a clip before playback, while playing
   assert.equal(slider.value,'0');
   await seek(500);
   assert.deepEqual([target.cue,target.take,target.cueMs],['b',1,2000]);
+});
+
+test('on a phone, starting a clip moves the page just enough to show its buttons above Back and Next', () => {
+  const guide = fs.readFileSync('grammatik/c1/guide.js', 'utf8'), code = guide.match(/function reveal\(\)\{[\s\S]*?\n  \}/)[0];
+  const run = (kind, max, film, nav, high = 664) => { let by = 0; new Function('main', 'film', 'filmBox', '$', 'matchMedia', 'innerHeight', 'scrollBy', code + ';reveal();')(
+    { dataset: { kind } }, { frame: { classList: { contains: () => max } } }, { getBoundingClientRect: () => film }, () => ({ getBoundingClientRect: () => nav }), () => ({ matches: false }), high, o => { by = o.top; }); return by; };
+  assert.equal(run('watch', false, { top: 226, bottom: 650 }, { top: 598 }), 52);
+  assert.equal(run('watch', false, { top: 206, bottom: 508 }, { top: 535 }), 0, 'nothing is covered');
+  assert.equal(run('watch', false, { top: 100, bottom: 900 }, { top: 500 }), 100, 'never past the top of the film');
+  assert.equal(run('watch', false, { top: 226, bottom: 616 }, { top: 680 }, 390), 226, 'sideways: down to the edge of the screen');
+  assert.equal(run('watch', true, { top: 0, bottom: 664 }, { top: 598 }), 0, 'full screen');
+  assert.equal(run('say', false, { top: 226, bottom: 650 }, { top: 598 }), 0);
 });

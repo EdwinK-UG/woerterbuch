@@ -1,8 +1,8 @@
-import { layoutPlayer } from '../a1/player.js?v=2';
-import { playScene } from '../buehne/szene.js?v=24';
-import { B1_FILMS } from './catalog.js?v=1';
-import { b1Stage, prepareArt } from './drawing.js?v=2';
-import { makeMiaSprites, makeSprites } from '../a1/mia.js?v=2';
+import { layoutPlayer } from '../a1/player.js?v=3631683585';
+import { playScene } from '../buehne/szene.js?v=3485591113';
+import { B1_FILMS } from './catalog.js?v=3502900793';
+import { b1Stage, prepareArt } from './drawing.js?v=3504627987';
+import { makeMiaSprites, makeSprites } from '../a1/mia.js?v=1913877810';
 
 const id = new URLSearchParams(location.search).get('chapter');
 const film = Object.hasOwn(B1_FILMS, id) ? B1_FILMS[id] : null;

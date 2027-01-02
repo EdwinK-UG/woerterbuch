@@ -4,7 +4,7 @@
    What never moves is cached per camera position; the lamp's light, the dust in it, the window's casements and
    the sign are drawn every frame. Original design: a timber workshop in the village. */
 
-import { BILDER } from '../bilder.js';
+import { BILDER } from '../bilder.js?v=1652262225';
 
 const TAU = Math.PI * 2;
 export const SPOTS = { door: -6.6, sign: -5.0, window: -3.4, planks: -1.95, tools: 0.4, bench: 3.2, shelf: 5.7, stool: 5.0 };
