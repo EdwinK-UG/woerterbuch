@@ -1,6 +1,7 @@
 import { createHaende } from './haende.js?v=872462017';
 import { viewingTime } from './pace.js?v=1819208732';
 import { createVoice } from './voice.js?v=2861184641';
+import { createTempo, speedButton } from './tempo.js?v=733580097';
 import { fullScreen } from './full.js?v=387026308';
 
 // The private lesson supplies all speech, text, practice and drawing labels.
@@ -1737,6 +1738,14 @@ export async function mount(film, listen) {
     }),
     voice = sound.element,
     stopVoice = sound.stop;
+  // the learner's speed, and the ideas the film stops after (tempo.js)
+  const tempo = createTempo({
+    apply: (rate) => {
+      voice.defaultPlaybackRate = voice.playbackRate = rate;
+    },
+    tell: (k, state) => window.frameElement?.dkClip?.idea?.(k, state),
+  });
+  let rested = ''; // the line of the whole film that has had its breath
   for (const [id, line] of Object.entries(L)) line.id ??= id;
   function cue(id, t, playing) {
     if (playing) sound.say(L[id], t);
@@ -1857,6 +1866,9 @@ export async function mount(film, listen) {
     stopVoice();
     release(false);
     poster = false;
+    tempo.setSlow(false);
+    tempo.jump();
+    rested = '';
     pos = Math.min(Math.max(at, beginning), duration);
     run = go;
     prev = performance.now();
@@ -2077,7 +2089,7 @@ export async function mount(film, listen) {
     if (mode === 'game') {
       if (sound.interrupted) sound.giveUp();
       const step = Math.min(elapsed, 0.2);
-      timeInGame += heard ? sound.step(heard.l, heard.t, step) - heard.t : step;
+      timeInGame += heard ? sound.step(heard.l, heard.t, step * tempo.rate) - heard.t : step;
       gameFrame();
       return;
     }
@@ -2089,8 +2101,10 @@ export async function mount(film, listen) {
       hero();
       return;
     }
-    const { id, start } = locate(pos);
-    pos = Math.min(duration, start + sound.step(L[id], pos - start, elapsed));
+    if (tempo.resting(elapsed)) return;
+    const { id, start } = locate(pos),
+      before = pos;
+    pos = Math.min(duration, start + sound.step(L[id], pos - start, elapsed * tempo.rate));
     if (until && pos >= until.at) {
       pos = until.at;
       run = false;
@@ -2099,6 +2113,24 @@ export async function mount(film, listen) {
       frame(pos);
       release(true);
       return;
+    }
+    if (!until && film.part != null) {
+      const k = tempo.reached(before, pos);
+      if (k >= 0 && !tempo.through) {
+        pos = tempo.ideas[k].to;
+        run = false;
+        stopVoice();
+        hero();
+        frame(pos);
+        tempo.ended(k);
+        return;
+      }
+      // a film that goes on by itself rests between two lines, never inside a recording
+      if (k >= 0 && pos - start >= L[id].dur) tempo.breathe();
+      tempo.follow(pos);
+    } else if (film.part == null && L[id].who === 'narrator' && pos - start >= L[id].dur && rested !== id) {
+      rested = id;
+      tempo.breathe();
     }
     if (pos >= duration) {
       window.frameElement?.dkClip?.done();
@@ -2123,7 +2155,10 @@ export async function mount(film, listen) {
       .map((s, i) => '<option value="' + i + '">' + (i + 1) + ' · ' + escapeText(s) + '</option>')
       .join('');
     $('chapters').onchange = () => goSection(+$('chapters').value);
-    $('scrub').oninput = () => seek(+$('scrub').value);
+    $('scrub').oninput = () => {
+      seek(+$('scrub').value);
+      if (film.part != null) tempo.follow(pos);
+    };
     $('prev').onclick = () => {
       const { act } = locate(pos);
       goSection(act - 1 - (pos - starts[act - 1] < 2 ? 1 : 0));
@@ -2140,6 +2175,7 @@ export async function mount(film, listen) {
       $('readspeaker').ariaLabel = $('sound').ariaLabel = silent ? 'Unmute' : 'Mute';
       $('notice').textContent = '';
     };
+    speedButton(tempo, $('wide'));
     full = fullScreen($('wide'));
     $('read').ontoggle = () => {
       if ($('read').open && run) toggle();
@@ -2247,6 +2283,36 @@ export async function mount(film, listen) {
     gameFrame();
   };
   return {
+    // the ideas of the open section, as beats.js gives them
+    ideas(list) {
+      tempo.setIdeas(
+        list.map(({ from, to }) => {
+          const place = (id) => whole.find((s) => s.id === id),
+            z = place(to[0]),
+            dur = L[to[0]].dur;
+          return {
+            from: place(from[0]).start + from[1],
+            to: z.start + (to[1] ?? dur + Math.min(0.3, (z.end - z.start - dur) * 0.6)),
+          };
+        }),
+      );
+    },
+    idea(k, slow) {
+      suspended = false;
+      mode = 'film';
+      enableSfx();
+      seek(tempo.ideas[k]?.from ?? beginning, false);
+      tempo.jump(k);
+      tempo.setSlow(slow);
+      run = true;
+      prev = performance.now();
+      hero();
+      frame(pos, true); // the sound has to begin within the learner's tap
+    },
+    pace({ speed, through }) {
+      if (speed) tempo.setSpeed(speed);
+      if (through !== undefined) tempo.setThrough(through);
+    },
     async part(i) {
       await film.load(i);
       seek(pos, false);
@@ -2273,9 +2339,9 @@ export async function mount(film, listen) {
       suspended = false;
       mode = 'film';
       seek(moment(id, from || 0), false);
-      voice.defaultPlaybackRate = voice.playbackRate = slow ? 0.75 : 1;
+      tempo.setSlow(slow);
       return new Promise((ok) => {
-        until = { at: moment(id, to), ok(whole) { voice.defaultPlaybackRate = 1; ok(whole); } };
+        until = { at: moment(id, to), ok };
         run = true;
         prev = performance.now();
         hero();

@@ -157,6 +157,53 @@ test('a guided character film seeks within a clip before playback, while playing
   assert.deepEqual([target.cue,target.take,target.cueMs],['b',1,2000]);
 });
 
+test('a guided character film wakes the sound in the tap, and its own button goes on after the stop of an idea', async t => {
+  const w = setup(t);
+  w.eval(fs.readFileSync('grammatik/c1/film.js', 'utf8'));
+  const controller = new w.AbortController();
+  t.after(() => controller.abort());
+  const log = [], told = [];
+  const film = w.C1Film.open({
+    holder:w.V(), src:'/scene', title:'A scene', index:0, signal:controller.signal,
+    audio:async()=>({}), sound:()=>null, onTouch(){}, onDone(){}, onIdea:(k,state)=>told.push(k+' '+state),
+    texts:{play:'Play clip', again:'Replay', seek:'Seek in clip', seeking:'Seeking'}
+  });
+  const win = film.frame.contentWindow;
+  win.document.write('<div id="start"><button id="goWatch"></button></div><div id="panel"><button id="play"></button></div>');
+  const $ = id=>win.document.getElementById(id);
+  const S = { scenes:[{}], mode:'idle', t:0, lines:{ lines:{a:{seconds:2}, b:{seconds:4}}, acts:[{beats:[[{say:'a'},{say:'b'}]]}] } };
+  let at;
+  const B = {
+    $, players:[], onFrame:[], voicesOf() {}, unlock(){ log.push('unlock'); }, abortAll(){ S.feedbackSeeking=false; },
+    watch(i,where){ log.push('watch'); at=where; S.mode='watch'; S.paused=!!where; },
+    setPaused(paused){ S.paused=paused; }, feedbackPosition:()=>at
+  };
+  $('play').onclick=()=>B.setPaused(!S.paused);
+  win.__szene={B,S,A:{},ready:Promise.resolve(true)};
+  w.dispatchEvent(new w.MessageEvent('message',{source:win,origin:w.location.origin,data:{type:'werkstatt-ready'}}));
+  const player=await film.ready, frame=()=>{ for (const f of B.onFrame) f(S.t,0.03); };
+  player.ideas([{from:['a',0,1],to:['a',null,1]},{from:['b',0,1],to:['b',null,1]}]);
+
+  // the learner opens the second idea first: an iPhone allows the sound only when it is woken before anything is awaited
+  log.length=0;
+  const second=player.idea(1);
+  assert.deepEqual(log,['unlock','watch']);
+  await second;
+  assert.deepEqual([at.cue,S.paused],['b',false]);
+
+  // from the start the film stops after the first idea
+  player.play(); told.length=0;
+  at={cue:'a',take:1,cueMs:1000}; frame();
+  assert.equal(S.paused,false);
+  at={cue:'b',take:1,cueMs:30}; frame();
+  assert.deepEqual([S.paused,...told],[true,'0 end']);
+  // in full screen there is only the film's own button: it goes on, and the lesson hears which idea is on
+  $('play').click();
+  assert.deepEqual([S.paused,...told],[false,'0 end','1 play']);
+  frame();
+  assert.equal(S.paused,false,'it does not stop in front of the same idea again');
+});
+
 test('on a phone, starting a clip moves the page just enough to show its buttons above Back and Next', () => {
   const guide = fs.readFileSync('grammatik/c1/guide.js', 'utf8'), code = guide.match(/function reveal\(\)\{[\s\S]*?\n  \}/)[0];
   const run = (kind, max, film, nav, high = 664) => { let by = 0; new Function('main', 'film', 'filmBox', '$', 'matchMedia', 'innerHeight', 'scrollBy', code + ';reveal();')(

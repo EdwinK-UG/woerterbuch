@@ -6,7 +6,9 @@ const read=path=>fs.readFileSync('grammatik/'+path,'utf8');
 const C1Concepts=require('../grammatik/c1/concepts.js');
 global.window={};
 const C1Steps=require('../grammatik/c1/steps.js'), C1Rounds=require('../grammatik/c1/rounds.js');
-const window={C1Concepts,C1Steps,C1Rounds};
+const C1Explain=require('../grammatik/c1/explain.js');
+const window={C1Concepts,C1Steps,C1Rounds,C1Explain};
+vm.runInNewContext(read('c1/beats.js'),{window});
 vm.runInNewContext(read('c1/guide.js'),{window});
 const {sequence,plan,script,clipSource,lessonContext}=window.C1Guide;
 const catalog=vm.runInNewContext(read('catalog.js')+'\nLESSON_EXERCISES');
@@ -41,7 +43,7 @@ test('C1 chapters cover every graded catalog item once and each concept has a ru
   assert.equal(checks,207);
 });
 
-test('every C1 concept is watched, remembered, said and practised, and every film exercise comes exactly once',()=>{
+test('every C1 concept is watched, explained, remembered, said and practised, and every film exercise comes exactly once',()=>{
   let silent=0;
   for(const n of Object.keys(C1Concepts).map(Number)){
     const list=Array.from(catalog[n]).map(([id,title,flag])=>({id,title,graded:!(flag&2)})), scenes=sequence(n,list,true), steps=plain(plan(n,scenes));
@@ -52,8 +54,8 @@ test('every C1 concept is watched, remembered, said and practised, and every fil
       if(s.last){assert.equal(kinds[0],'watch','the closing clip can also be selected');assert.equal(kinds.at(-1),'end');return;}
       assert.equal(kinds[0],'watch');
       if(!s.question){assert.deepEqual(kinds,['watch']);return;}
-      assert.equal(kinds[1],'keep');assert.ok(kinds.includes('ask'));if(!kinds.includes('say'))silent++;
-      for(const [line,span,from,to] of [...steps[i][1].examples,...steps[i].filter(x=>x.kind==='say').map(x=>x.span)]){
+      assert.deepEqual(kinds.slice(1,3),['how','keep']);assert.ok(kinds.includes('ask'));if(!kinds.includes('say'))silent++;
+      for(const [line,span,from,to] of [...steps[i][2].examples,...steps[i].filter(x=>x.kind==='say').map(x=>x.span)]){
         assert.ok(line||line===0);
         if(from!==undefined)assert.ok(span>=-1&&from>=0&&to>from+.3&&to<from+16,n+' '+line);
       }
@@ -194,4 +196,91 @@ test('mixed review rounds have independent examples even without a single parent
       assert.ok(model?.german.length>8,n+' round '+(x.k+1));
     }
   }
+});
+
+test('every C1 concept is built up in new sentences of its own, in both languages',()=>{
+  const plainly=t=>t.toLowerCase().replace(/[*✗„“”"‚‘.,!?;:–…()]/g,' ').replace(/\s+/g,' ').trim();
+  assert.deepEqual(Object.keys(C1Explain),Object.keys(C1Concepts));
+  for(const [n,list] of Object.entries(C1Explain)){
+    assert.equal(list.length,C1Concepts[n].length,'chapter '+n);
+    list.forEach(([en,de,...lines],i)=>{
+      const where=n+' '+C1Concepts[n][i][0], own=C1Concepts[n][i], question=plainly(own[1].replace(/\[([^/\]]+)\/[^\]]+\]/,'$1'));
+      assert.ok(lines.length>=2&&lines.length<=4,where+': two to four lines');
+      for(const t of [en,de])assert.ok(t.length>20&&t.length<=150,where+': '+t);
+      for(const line of lines){
+        assert.equal(line.length,3,where);
+        const [sentence,...notes]=line;
+        assert.equal((sentence.match(/\*/g)||[]).length%2,0,where+': '+sentence);
+        for(const t of notes)assert.ok(t&&t.length<=120,where+': '+t);
+        // the question of the concept and the sentence of its help stay fresh
+        const said=plainly(sentence);
+        if(said.split(' ').length>3)for(const other of [question,plainly(own[5])].filter(x=>x.split(' ').length>3))assert.ok(!other.includes(said)&&!said.includes(other),where+': '+sentence);
+      }
+      // the typical mistake comes after the right form
+      assert.ok(!lines[0][0].startsWith('✗'),where);
+    });
+  }
+});
+
+test('a section of a film is told in short ideas: cut where a sentence ends, short answers kept together',()=>{
+  const {split}=window.C1Beats;
+  const say=(text,from,step=.4)=>({who:'narrator',text,words:text.split(/\s+/).map((_,i)=>from+i*step)});
+  const long='The ball is round. It rolls down the hill, past the tree. Then it stops. '+'We look at it again and again and say what we see. '.repeat(3)+'That is all, e.g. here. Listen: {de:Der Ball rollt. Er hält an.} Done.';
+  const a=say(long,.1), seconds=a.words.length*.4;
+  const film={sections:['One','Two'],lines:{
+    n1:{act:0,start:0,dur:seconds,words:a.words},
+    l1:{act:1,start:0,dur:1.5,words:[0,.4,.8]}, o1:{act:1,start:2,dur:1.4,words:[0,.5]}, n2:{act:1,start:4,dur:9,words:[]},
+    try:{act:2,start:0,dur:3,words:[]}}};
+  const lines={n1:{who:'narrator',text:long},l1:{who:'lena',text:'Wo ist er?',gloss:'Where is it?'},o1:{who:'opa',text:'Im Garten.',gloss:'In the garden.'},n2:{who:'narrator',text:'A question and its answer.'}};
+  const ideas=split(428,film,id=>lines[id]);
+  assert.equal(ideas.length,2,'the exercises are not a section of their own');
+  const [one,two]=plain(ideas);
+  assert.ok(one.length>1);
+  assert.equal(one.map(x=>x.lines[0].text).join(' '),long.replace(/\s+/g,' ').trim(),'every word is there once');
+  for(const x of one){
+    assert.ok(x.seconds<=15,x.seconds+' s');
+    assert.match(x.lines[0].text,/[.!?}]$/);
+    assert.equal((x.lines[0].text.match(/\{/g)||[]).length,(x.lines[0].text.match(/\}/g)||[]).length,'never inside a German example');
+  }
+  one.slice(1).forEach((x,k)=>assert.equal(x.from[1],one[k].to[1],'one idea begins where the last one ended'));
+  assert.equal(one.at(-1).to[1],null);
+  assert.deepEqual(two.map(x=>x.lines.map(l=>l.who)),[['lena','opa','narrator']]);
+  assert.equal(two[0].lines[0].gloss,'Where is it?');
+  // a character scene says some lines twice
+  const scene={acts:[{beats:[[{say:'l1'},{wait:1},{say:{id:'n3'}}],[{say:'l1'}]]}],timing:{}};
+  lines.n3={who:'narrator',text:'This one takes longer to say than the others do.',seconds:14};lines.l1.seconds=5;
+  assert.deepEqual(plain(split(401,scene,id=>lines[id])[0].map(x=>x.from)),[['l1',0,1],['n3',0,1],['l1',0,2]]);
+  // the 3D film has one clock for the whole chapter
+  const clock={film:{sect:[{at:0},{at:20}],caps:[{a:0,b:9,who:'narrator',h:'One.'},{a:20,b:31,who:'narrator',h:'Two.'}]}};
+  assert.deepEqual(plain(split(413,clock,()=>null).map(s=>s.map(x=>[x.from,x.to]))),[[[[0,0],[0,9]]],[[[1,20],[1,31]]]]);
+  assert.deepEqual(plain(split(428,{},()=>null)),[]);
+});
+
+test('the film waits after every idea but the last, unless the learner lets it run through',async()=>{
+  const {createTempo,savedSpeed,saveSpeed,CALM}=await import('../grammatik/c1/tempo.js');
+  const kept={}, store={getItem:k=>kept[k]??null,setItem:(k,v)=>{kept[k]=v;}};
+  assert.equal(savedSpeed(store),CALM,'calm until the learner chooses');
+  assert.ok(CALM<1);
+  saveSpeed(.75,store);assert.equal(savedSpeed(store),.75);
+  kept['dk-c1-speed']='9';assert.equal(savedSpeed(store),CALM);
+  assert.equal(savedSpeed(null),CALM);
+  const rates=[], told=[], tempo=createTempo({apply:r=>rates.push(r),tell:(k,s)=>told.push(k+s),speed:.9});
+  tempo.setIdeas([{from:0,to:5},{from:5,to:11},{from:11,to:20}]);
+  tempo.follow(.1);tempo.follow(1);
+  assert.equal(tempo.reached(4.9,5.01),0);tempo.ended(0);
+  assert.equal(tempo.reached(5.01,5.1),-1);
+  // the seek lands a hair before the idea that was asked for
+  tempo.jump(1);tempo.follow(4.99);assert.equal(tempo.reached(4.99,5.02),-1);
+  assert.equal(tempo.reached(10.9,11),1);
+  assert.equal(tempo.reached(19.9,20.1),-1,'the last idea ends with the section');
+  assert.deepEqual(told,['0play','0end','1play']);
+  tempo.setSlow(true);tempo.setSlow(false);tempo.setSpeed(1);
+  assert.deepEqual(rates,[.9,.72,.9,1]);
+  tempo.breathe(1);assert.equal(tempo.resting(.6),true);assert.equal(tempo.resting(.6),true);assert.equal(tempo.resting(.6),false);
+});
+
+test('the guide and the films agree on the speeds',()=>{
+  assert.match(read('c1/tempo.js'),/SPEEDS = \[0\.75, 0\.9, 1\]/);
+  assert.match(read('c1/guide.js'),/\[\[\.75,[^\]]*\],\[\.9,[^\]]*\],\[1,/);
+  for(const f of ['c1/tempo.js','c1/guide.js'])assert.match(read(f),/'dk-c1-speed'/);
 });

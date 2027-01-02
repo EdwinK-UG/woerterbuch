@@ -4,6 +4,7 @@
 import { createFilm } from './film.js?v=2991599447';
 import { mk, buildBoards, capHTML } from './tafel.js?v=1140479732';
 import * as klang from './klang.js?v=3682862334';
+import { createTempo, speedButton } from '../c1/tempo.js?v=733580097';
 
 const TAG = 'k413-film|', HERE = parent === window ? null : parent, $ = (s) => document.querySelector(s), root = document.documentElement;
 const post = (m) => HERE?.postMessage(m, location.origin), fromHost = (e) => e.source === HERE && e.origin === location.origin;
@@ -83,6 +84,9 @@ function lesson(D) {
   let from = secs[clip?.index]?.at ?? 0, to = clip ? (secs[clip.index+1]?.at ?? T) : T, until = null;
   if (clip) { root.classList.add('guided'); parts.style.display = 'none'; $('#play').style.display = 'none'; }
   const go = (t) => { v.currentTime = t; show(true); if (!start.hidden) start.click(); else v.play(); };
+  // the learner's speed, and the ideas the lesson stops after (grammatik/c1/tempo.js)
+  const tempo = createTempo({ apply: (rate) => { for (const e of v.elements) e.defaultPlaybackRate = e.playbackRate = rate; }, tell: (k, state) => clip?.idea?.(k, state) }); let was = 0;
+  if (!clip) speedButton(tempo, $('#tm'));
   let lc = null, ls = -1, lseg = null, dragging = false, frame = 0;
   function put(L, t) { let any = false; for (const { b, d, its } of L) { const on = t >= b.a && t < b.b; let some = false; its.forEach((e, i) => { const o = on && t >= b.items[i].at; if (o) some = true; e.classList.toggle('on', o); e.classList.toggle('off', !o); }); d.style.opacity = on && some ? 1 : 0; d.style.visibility = on && some ? '' : 'hidden'; if (on && some) any = true; } return any; }
   // a narrow stage shows a part of the wide picture: the important point goes to its middle
@@ -94,14 +98,18 @@ function lesson(D) {
     const f = t * F.fps, g = F.seg.find((s) => f >= s.at && f < s.at + s.n) || F.seg[F.seg.length - 1]; if (g !== lseg || force) { lseg = g; v.place(100 * pos(g.fx ?? 0.5) + '% 50%'); stage.classList.toggle('full', Boolean(g.full)); }
     if (!dragging) $('#seek').value = 1000 * (t-from) / (to-from); $('#tm').textContent = mm(t-from) + ' / ' + mm(to-from);
   }
-  const seek = $('#seek'); seek.oninput = () => { dragging = true; v.currentTime = from + seek.value / 1000 * (to-from); show(true); }; seek.onchange = () => { dragging = false; };
+  const seek = $('#seek'); seek.oninput = () => { dragging = true; v.currentTime = from + seek.value / 1000 * (to-from); show(true); if (clip) { tempo.jump(); tempo.follow(v.currentTime); } }; seek.onchange = () => { dragging = false; };
   const pb = $('#pp'), lab = () => { pb.textContent = v.paused ? 'Play' : 'Pause'; };
   pb.onclick = () => { if (!start.hidden) return start.click(); if (v.paused) play(); else v.pause(); };
-  function play() { if (clip && v.currentTime >= to - 0.12) v.currentTime = from; klang.hush(); ++run; post({ type: 'werkstatt-focus' }); v.play(); lab(); tick(); }
+  function play() { tempo.setSlow(false); tempo.jump(); if (clip && v.currentTime >= to - 0.12) v.currentTime = from; klang.hush(); ++run; post({ type: 'werkstatt-focus' }); v.play(); lab(); tick(); }
   start.onclick = () => { start.hidden = true; play(); };
   $('#bk').onclick = () => { v.currentTime = Math.max(from, v.currentTime - 5); show(true); };
   const release = (whole) => { const u = until; until = null; u?.ok(whole); };
-  function tick() { cancelAnimationFrame(frame); if (until && v.currentTime >= until.at) { v.pause(); release(true); } else if (clip && !until && v.currentTime >= to - 0.04) { v.pause(); clip.done(); } show(); if (!v.paused) frame = requestAnimationFrame(tick); }
+  function tick() {
+    cancelAnimationFrame(frame); const t = v.currentTime, k = clip && !until && !v.paused && !tempo.through && t - was < 1 ? tempo.reached(was, t) : -1; was = t;
+    if (until && t >= until.at) { v.pause(); release(true); } else if (k >= 0) { v.pause(); tempo.ended(k); } else if (clip && !until && t >= to - 0.04) { v.pause(); clip.done(); } else if (clip && !until && !v.paused) tempo.follow(t);
+    show(); if (!v.paused) frame = requestAnimationFrame(tick);
+  }
   v.addEventListener('tap', () => pb.click()); v.addEventListener('play', () => { lab(); tick(); }); v.addEventListener('pause', () => { lab(); show(); }); v.addEventListener('seeked', () => show(true));
   v.addEventListener('ended', () => clip ? clip.done() : bring($('#play')));
   v.addEventListener('blocked', () => { start.hidden = false; }); v.addEventListener('failed', () => failed('The film can’t load right now. Tap to try again.'));
@@ -184,7 +192,7 @@ function lesson(D) {
   // ---------- what the guided lesson asks of a film (grammatik/c1/guide.js), the same as in grammatik/c1/stage.js.
   // A sentence is a span [_, from, to] in seconds of the film.
   if (clip) {
-    let pic = null; const bare = (on) => root.classList.toggle('bare', on), still = () => { for (const e of v.elements) e.playbackRate = 1; };
+    let pic = null; const bare = (on) => root.classList.toggle('bare', on), still = () => tempo.setSlow(false);
     const leave = () => { if (!pic) return; ++run; klang.hush(); pic.remove(); pic = null; $('#film').style.display = ''; };
     const settled = () => new Promise((ok, no) => { const late = setTimeout(() => end(no), 45000), bad = () => end(no), look = setInterval(() => { if (v.settled) end(ok); }, 60), end = (f) => { clearTimeout(late); clearInterval(look); f(); }; v.addEventListener('failed', bad); });
     clip.player = {
@@ -192,8 +200,11 @@ function lesson(D) {
       async part(i) { leave(); v.pause(); release(false); still(); from = secs[i].at; to = secs[i + 1]?.at ?? T; v.currentTime = from + 0.02; start.hidden = false; show(true); await settled(); show(true); },
       ahead(i) { const s = secs[i]; if (!s) return; let k = F.parts.length - 1; while (k && s.at < F.parts[k].at) k--; return link(F.parts[k].file).catch(() => {}); },
       play() { leave(); still(); start.hidden = true; play(); },
+      ideas(list) { tempo.setIdeas(list.map(({ from: a, to: b }) => { const end = b[1], next = F.caps[b[0] + 1]?.a ?? T; return { from: a[1], to: end + Math.min(0.25, Math.max(0, next - end) * 0.6) }; })); },
+      idea(k, slow) { leave(); release(false); start.hidden = true; klang.hush(); was = v.currentTime = Math.max(from + 0.02, tempo.ideas[k]?.from ?? from); tempo.jump(k); tempo.setSlow(slow); ++run; v.play(); lab(); tick(); },
+      pace({ speed, through }) { if (speed) tempo.setSpeed(speed); if (through !== undefined) tempo.setThrough(through); },
       still([, a, b]) { leave(); v.pause(); release(false); start.hidden = true; v.currentTime = Math.max(a, b - 0.1); show(true); },
-      line([, a, b], slow) { leave(); release(false); start.hidden = true; klang.hush(); v.currentTime = a; for (const e of v.elements) e.playbackRate = slow ? 0.75 : 1; return new Promise((ok) => { until = { at: b, ok: (w) => { still(); ok(w); } }; ++run; v.play(); lab(); tick(); }); },
+      line([, a, b], slow) { leave(); release(false); start.hidden = true; klang.hush(); v.currentTime = a; tempo.setSlow(slow); return new Promise((ok) => { until = { at: b, ok: (w) => { still(); ok(w); } }; ++run; v.play(); lab(); tick(); }); },
       async round(k) { leave(); v.pause(); release(false); const r = R[k], me = ++run, p = pic = scene(r); p.r = r; $('#film').style.display = 'none'; $('#app').prepend(p); await Promise.all([fetchRound(r), p.ready]); if (pic !== p) return; p.classList.add('in'); if (me === run) await enter(p, false); },   // the picture also comes when somebody has answered already
       async answer(ok, value, order, i) {
         const p = pic, r = p?.r, me = ++run; if (!p) return; klang.wake();

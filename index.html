@@ -29,7 +29,7 @@
   const early=(rel,href,as)=>{const l=document.createElement('link');l.rel=rel;l.href=href;if(as)l.as=as;else l.crossOrigin='';document.head.append(l)};
   let member=false;try{member=!!localStorage.getItem('gd_session')}catch{}
   if(/^#\/(g|v|kurs)\b/.test(h)||member&&/^(#\/?|#\/start)?$/.test(h))
-    ['grammatik/catalog.js?v=8e9405630fc3','grammatik/illustrations.js?v=fd38d95aa169','grammatik/grammatik.js?v=c50a3dfaa4fd'].forEach(f=>early('preload',f,'script'));
+    ['grammatik/catalog.js?v=8e9405630fc3','grammatik/illustrations.js?v=fd38d95aa169','grammatik/grammatik.js?v=822f0618e114'].forEach(f=>early('preload',f,'script'));
   if(/^#\/(w\/.*|cats?\b.*)?$/.test(h)){const l=document.createElement('link');l.rel='preload';l.as='fetch';l.crossOrigin='';l.href='core.bin?v=2a6842e1378a';document.head.append(l)}   // word search needs the dictionary
   if(member||/^#\/g\//.test(h)){early('preconnect','https://vnnhyhicppkexdibuqyu.supabase.co');early('preconnect','https://woerterbuch-bilder.edwin1kitaka.workers.dev')}
 })(location.hash);
@@ -657,7 +657,7 @@ function loadGram(){
   if(!gramP)gramP=Promise.all([
     typeof LESSON_EXERCISES==='undefined'&&scriptFile('grammatik/catalog.js?v=8e9405630fc3',true),
     !window.GRAM_ART&&scriptFile('grammatik/illustrations.js?v=fd38d95aa169',true),
-    !window.GRAM&&scriptFile('grammatik/grammatik.js?v=c50a3dfaa4fd',true),
+    !window.GRAM&&scriptFile('grammatik/grammatik.js?v=822f0618e114',true),
   ]).catch(e=>{gramP=null;throw e});
   return gramP;
 }
@@ -682,9 +682,11 @@ function loadC1Guide(){
     !window.LivGuard&&scriptFile('grammatik/mit-liv/guard.js?v=f498d07ed2ba',true),
     !window.C1Steps&&scriptFile('grammatik/c1/steps.js?v=2ae7bd1cd635',true),
     !window.C1Rounds&&scriptFile('grammatik/c1/rounds.js?v=637f308c36aa',true),
-    !window.C1Film&&scriptFile('grammatik/c1/film.js?v=b480d1fd774f',true),
-    !window.C1Guide&&scriptFile('grammatik/c1/guide.js?v=9cbd6c67ca4c',true),
-    activityStyle('grammatik/c1/guide.css?v=521fa7966a71')
+    !window.C1Beats&&scriptFile('grammatik/c1/beats.js?v=18cf865ccc13',true),
+    !window.C1Explain&&scriptFile('grammatik/c1/explain.js?v=57e16a4f891e',true),
+    !window.C1Film&&scriptFile('grammatik/c1/film.js?v=550f2a729499',true),
+    !window.C1Guide&&scriptFile('grammatik/c1/guide.js?v=469dca7b4fd1',true),
+    activityStyle('grammatik/c1/guide.css?v=48b6b0c6939a')
   ]).catch(()=>{guideP=null;});
 }
 const grammarActivities = {

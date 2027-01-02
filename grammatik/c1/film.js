@@ -5,6 +5,8 @@
 //   still(span)        the picture of a sentence              line(span, slow)   plays just this sentence
 //   round(k)           the picture of the film's exercise k   answer(ok, text, order, index) · again()
 //   bare(on)           only the picture, without the film's own controls
+//   ideas(list)        where the section's ideas begin and end (beats.js): the film stops after each one and says so (onIdea)
+//   idea(k, slow)      plays the idea k                   pace({speed, through})   through: the film doesn't stop
 // A span is [line, from, to] in seconds. The board films and the 3D film bring these functions themselves (stage.js,
 // repair.js, uhrwerkstatt/main.js); for the character scenes (grammatik/buehne/) they are made here.
 (() => {
@@ -25,11 +27,13 @@ html.guided.bare :is(#panel,#start,#corner){display:none!important}html.guided.b
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
 // ---------- a character scene
-function scenePlayer(win, sound, done, texts) {
+function scenePlayer(win, sound, done, texts, tell) {
   const { B, S, A, D, bubble } = win.__szene, root = win.document.documentElement, all = [...S.scenes];
   const style = win.document.createElement('style'); style.textContent = GUIDED; win.document.head.append(style); root.classList.add('guided');
   B.$('goWatch').textContent = texts.play; B.$('goWatch').disabled = false;
   const box = B.$('start'), voice = new Audio(); let turn = 0, k = 0, end = null;
+  // the learner's speed; the ideas of the section, the one that is on and the one the scene waits in front of
+  let speed = 1, slower = false, through = false, ideas = [], on = 0, halted = -1;
   voice.preservesPitch = true;
   const hush = () => { voice.pause(); end?.(false); };
   // in a still picture only the one who speaks moves
@@ -47,7 +51,7 @@ function scenePlayer(win, sound, done, texts) {
       const look = () => { if (voice.ended || (to && voice.currentTime >= to)) end?.(true); };
       end = whole => { end = null; clearInterval(timer); voice.pause(); voice.onended = voice.onerror = null; talk(null); ok(whole); };
       if (voice.dataset.url !== q.url) { voice.dataset.url = q.url; voice.src = q.url; }
-      voice.playbackRate = voice.defaultPlaybackRate = slow ? 0.75 : 1;
+      voice.playbackRate = voice.defaultPlaybackRate = speed * (slow ? 0.8 : 1);
       try { voice.currentTime = from || 0; } catch { /* not loaded yet */ }
       voice.onloadedmetadata = () => { if (from && Math.abs(voice.currentTime - from) > 0.2) voice.currentTime = from; };
       voice.onended = look; voice.onerror = () => end?.(false); timer = setInterval(look, 40);
@@ -75,7 +79,7 @@ function scenePlayer(win, sound, done, texts) {
   const slider = track.firstChild, label = track.lastChild, play = B.$('play');
   slider.setAttribute('aria-label', texts.seek);
   B.$('panel').prepend(track);
-  let cues = [], total = 0, dragging = false, seeking = false, resume = false;
+  let cues = [], total = 0, dragging = false, seeking = false, resume = false, finished = false;
   function progress(fraction) {
     const value = Math.round(fraction * 1000);
     if (value !== slider.valueAsNumber) slider.value = value;
@@ -86,7 +90,7 @@ function scenePlayer(win, sound, done, texts) {
   }
   function timeline(i) {
     const takes = new Map();
-    total = 0; cues = []; dragging = seeking = resume = false; play.disabled = false;
+    total = 0; cues = []; dragging = seeking = resume = finished = false; play.disabled = false;
     for (const step of S.lines.acts[i].beats.flat()) {
       const line = step.say ?? step.line, id = typeof line === 'string' ? line : line?.id;
       const l = S.lines.lines[id]; if (!l) continue;
@@ -97,14 +101,21 @@ function scenePlayer(win, sound, done, texts) {
     track.style.display = total ? '' : 'none'; progress(0);
   }
   function ended() {
-    S.onEnd = null; progress(1); box.style.display = ''; B.$('goWatch').textContent = texts.again; done();
+    S.onEnd = null; progress(1); finished = true; play.textContent = '▶'; play.setAttribute('aria-label', texts.again.replace('▶ ', '')); done();
   }
-  B.onFrame.push(() => {
-    if (!total || dragging || seeking || S.paused || S.mode !== 'watch' || S.feedbackSeeking || root.matches('.bare,.poster')) return;
-    const pos = B.feedbackPosition();
-    const line = pos?.cue && cues.find(c => c.id === pos.cue && c.take === pos.take);
-    if (line) progress((line.start + Math.min(line.length, pos.cueMs / 1000)) / total);
+  B.onFrame.push((now, dt) => {
+    const runs = !S.paused && S.mode === 'watch' && !S.feedbackSeeking, rate = runs ? speed * (slower ? 0.8 : 1) : 1;
+    for (const p of B.players) if (p.defaultPlaybackRate !== rate) p.defaultPlaybackRate = p.playbackRate = rate;
+    if (runs) S.t -= dt * (1 - rate);              // the stage's clock keeps to the voices
+    if (!total || dragging || seeking || !runs || root.matches('.bare,.poster')) return;
+    const pos = B.feedbackPosition(), at = pos?.cue ? cues.findIndex(c => c.id === pos.cue && c.take === pos.take) : -1; if (at < 0) return;
+    const line = cues[at], t = pos.cueMs / 1000; progress((line.start + Math.min(line.length, t)) / total);
+    const k = idea(at, t); if (k === on || k < 0) return;
+    if (k > on && !through) { tell(on, 'end'); on = halted = k; slower = false; B.setPaused(true); return; }
+    on = k; tell(k, 'play');
   });
+  // the idea that is on when the line `at` has been heard for t seconds
+  const idea = (at, t) => ideas.findIndex(x => at < x.last || (at === x.last && t < (x.to[1] ?? cues[at].length + 0.08)));
   slider.oninput = () => { dragging = true; progress(slider.valueAsNumber / 1000); };
   slider.onpointercancel = () => { dragging = false; };
   slider.onchange = async () => {
@@ -122,7 +133,8 @@ function scenePlayer(win, sound, done, texts) {
     if (me !== turn) return;
     seeking = false; play.disabled = false;
     if (!reached) { await player.part(k); return; }
-    shown = ''; S.onEnd = ended; progress(dest / total);
+    shown = ''; S.onEnd = ended; finished = false; progress(dest / total);
+    on = Math.max(0, idea(cues.indexOf(line), offset)); halted = -1; tell(on, 'play');
     if (resume) play.click();
   };
   const player = {
@@ -139,9 +151,21 @@ function scenePlayer(win, sound, done, texts) {
     play() {
       calm(); B.unlock(); shown = '';              // in the learner's tap: the first voice may come seconds later
       root.classList.remove('bare', 'poster'); box.style.display = 'none'; S.scenes = [all[k]]; S.act0 = k; S.scene = 0;
-      progress(0); S.onEnd = ended;
+      progress(0); S.onEnd = ended; finished = false; on = 0; halted = -1; slower = false; tell(0, 'play');
       B.watch(0);
     },
+    ideas(list) { ideas = list.map(x => ({ ...x, last: cues.findIndex(c => c.id === x.to[0] && c.take === x.to[2]) })); on = 0; halted = -1; },
+    async idea(n, slow) {
+      const x = ideas[n];
+      if (!x || !n) { player.play(); slower = !!slow; return; }
+      if (halted === n && S.mode === 'watch' && S.paused) { halted = -1; slower = !!slow; tell(n, 'play'); toggle.call(play); return; }
+      root.classList.remove('bare', 'poster'); box.style.display = 'none';
+      B.unlock();                                  // in the learner's tap, before the way to the picture
+      const pending = moment({ cue: x.from[0], take: x.from[2], cueMs: Math.round(1000 * x.from[1]) }), me = turn;
+      if (!await pending || me !== turn) return;
+      shown = ''; S.onEnd = ended; finished = false; on = n; halted = -1; slower = !!slow; tell(n, 'play'); toggle.call(play);
+    },
+    pace(p) { if (p.speed) speed = p.speed; if (p.through !== undefined) through = p.through; },
     still([id, , to]) { box.style.display = 'none'; const s = Number(sound(id)?.seconds) || 0; return moment({ cue: id, cueMs: Math.round(1000 * Math.max(0.1, (to || s || 1) - 0.12)) }); },
     line([id, from, to], slow) { box.style.display = 'none'; if (!S.paused) calm(); return speak(id, from, to, slow); },
     async round(n) {
@@ -174,7 +198,8 @@ function scenePlayer(win, sound, done, texts) {
   };
   const toggle = play.onclick;
   play.onclick = () => {
-    if (root.classList.contains('poster') || S.mode === 'idle') player.play();
+    if (finished || root.classList.contains('poster') || S.mode === 'idle') player.play();
+    else if (halted >= 0 && S.paused) player.idea(halted);
     else toggle.call(play);
   };
   B.$('goWatch').onclick = () => player.play();
@@ -191,7 +216,7 @@ function open(o) {
   const mine = e => e.source === frame.contentWindow && e.origin === location.origin && frame.isConnected && !o.signal.aborted;
   const promise = new Promise((resolve, reject) => {
     const late = setTimeout(() => reject(Error('film timed out')), 50000), ok = p => { clearTimeout(late); resolve(p); }, no = e => { clearTimeout(late); reject(e || Error('film unavailable')); };
-    frame.dkClip = { index: o.index, ready: ok, failed: no, done: () => { if (!o.signal.aborted) o.onDone(); } };
+    frame.dkClip = { index: o.index, ready: ok, failed: no, done: () => { if (!o.signal.aborted) o.onDone(); }, idea: (k, state) => { if (!o.signal.aborted) o.onIdea?.(k, state); } };
     addEventListener('message', async e => {
       if (!mine(e)) return; const m = e.data;
       if (m?.type === 'werkstatt-max') { frame.classList.toggle('werk-max', !!m.on); document.documentElement.style.overflow = m.on ? 'hidden' : ''; }
@@ -202,7 +227,7 @@ function open(o) {
         frame.contentWindow.postMessage({ type: 'werkstatt-audio', audio }, location.origin);
         const api = frame.contentWindow.__szene; if (!api) return;
         scene = true; if (!await api.ready) throw Error('no scene'); if (o.signal.aborted) return;
-        const p = scenePlayer(frame.contentWindow, o.sound, () => o.onDone(), o.texts); await p.part(o.index); ok(p);
+        const p = scenePlayer(frame.contentWindow, o.sound, () => o.onDone(), o.texts, (k, state) => { if (!o.signal.aborted) o.onIdea?.(k, state); }); await p.part(o.index); ok(p);
       } catch (err) { no(err); }
     }, { signal: o.signal });
     o.signal.addEventListener('abort', () => no(Error('left')), { once: true });
