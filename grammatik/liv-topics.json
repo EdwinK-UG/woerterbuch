@@ -1,0 +1,965 @@
+{
+  "v": 2,
+  "topics": [
+    {
+      "id": 1,
+      "file": 1,
+      "skill": "pronouns.speaker",
+      "scene": "people",
+      "title": [
+        "I or we?",
+        "Ich oder wir?"
+      ],
+      "words": [
+        "ich",
+        "wir"
+      ],
+      "tip": [
+        "Use ich when you speak for yourself and wir when you include someone else.",
+        "Du sprichst nur für dich? Dann passt ich. Zusammen mit anderen sagst du wir."
+      ],
+      "examples": [
+        "Heute koche _ allein.",
+        "Heute kochen _ zusammen."
+      ],
+      "stems": [
+        "Hier wohne _.",
+        "Heute lernen _ zusammen.",
+        "Im Park spielen _ zu zweit.",
+        "Jetzt lese _ ein Buch.",
+        "Morgen arbeite _ allein.",
+        "Am Abend essen _ zusammen.",
+        "Am Montag komme _ allein.",
+        "Am Sonntag fahren _ zu dritt."
+      ]
+    },
+    {
+      "id": 2,
+      "file": 2,
+      "skill": "present.person",
+      "scene": "ending",
+      "title": [
+        "Who is cooking?",
+        "Wer kocht?"
+      ],
+      "words": [
+        "koche",
+        "kochst"
+      ],
+      "tip": [
+        "With ich, koch- takes -e. With du, it takes -st.",
+        "Bei ich bekommt koch- die Endung -e, bei du die Endung -st."
+      ],
+      "examples": [
+        "Ich _ Suppe.",
+        "Du _ Suppe."
+      ],
+      "stems": [
+        "Ich _ Reis.",
+        "Du _ Nudeln.",
+        "Was _ du?",
+        "Heute _ ich.",
+        "Ich _ gern.",
+        "Wann _ du?",
+        "Am Abend _ ich.",
+        "Du _ für uns."
+      ]
+    },
+    {
+      "id": 3,
+      "file": 3,
+      "skill": "sein.number.3p",
+      "scene": "cups",
+      "title": [
+        "One or more?",
+        "Eine oder mehrere?"
+      ],
+      "words": [
+        "ist",
+        "sind"
+      ],
+      "tip": [
+        "Count the things you are pointing to. Here one takes ist and several take sind.",
+        "Zähle die Dinge. Bei einer Tasse steht ist, bei mehreren steht sind."
+      ],
+      "examples": [
+        "Hier _ eine Tasse.",
+        "Hier _ zwei Tassen."
+      ],
+      "stems": [
+        "Das _ ein Buch.",
+        "Das _ zwei Äpfel.",
+        "Das _ drei Bälle.",
+        "Das _ eine Flasche.",
+        "Auf dem Tisch _ ein Ei.",
+        "Im Korb _ zwei Birnen.",
+        "Im Glas _ ein Löffel.",
+        "Neben dem Bett _ drei Schuhe."
+      ]
+    },
+    {
+      "id": 10,
+      "file": 5,
+      "skill": "question.place",
+      "scene": "route",
+      "title": [
+        "Place or destination?",
+        "Ort oder Ziel?"
+      ],
+      "words": [
+        "Wo",
+        "Wohin"
+      ],
+      "tip": [
+        "Wo asks about a location. Wohin asks about a destination.",
+        "Wo fragt nach dem Ort. Wohin fragt nach dem Ziel."
+      ],
+      "examples": [
+        "_ bist du? Im Park.",
+        "_ gehst du? In den Park."
+      ],
+      "stems": [
+        "_ wohnst du? In Wien.",
+        "_ fährst du? Nach Berlin.",
+        "_ fliegt ihr? Nach Rom.",
+        "_ liegt der Schlüssel? Auf dem Tisch.",
+        "_ arbeitet Lea? In Köln.",
+        "_ gehst du? Ins Kino.",
+        "_ schläft der Hund? Im Korb.",
+        "_ reist du? Nach Polen."
+      ]
+    },
+    {
+      "id": 49,
+      "file": 9,
+      "skill": "article.gender",
+      "scene": "ending",
+      "title": [
+        "Recognize noun endings",
+        "Nomen an der Endung erkennen"
+      ],
+      "words": [
+        "die",
+        "das"
+      ],
+      "tip": [
+        "Nouns ending in -ung take die. Diminutives ending in -chen take das.",
+        "Nomen auf -ung haben den Artikel die. Verkleinerungen auf -chen haben den Artikel das."
+      ],
+      "examples": [
+        "Hier ist _ Zeitung.",
+        "Hier ist _ Brötchen."
+      ],
+      "stems": [
+        "Ich sehe _ Wohnung.",
+        "Wo ist _ Mädchen?",
+        "Ich esse _ Brötchen.",
+        "Das ist _ Rechnung.",
+        "Hier ist _ Lösung.",
+        "Wo ist _ Häuschen?",
+        "Ich finde _ Übung gut.",
+        "Da ist _ Kätzchen."
+      ]
+    },
+    {
+      "id": 15,
+      "file": 10,
+      "skill": "article.reference",
+      "scene": "contrast",
+      "title": [
+        "New or familiar?",
+        "Neu oder bekannt?"
+      ],
+      "words": [
+        "ein",
+        "der"
+      ],
+      "tip": [
+        "Introduce a new masculine subject with ein. Refer back to that same one with der.",
+        "Ein führt ein neues männliches Subjekt ein. Der meint dasselbe noch einmal."
+      ],
+      "examples": [
+        "Da ist _ Hund.",
+        "Jetzt schläft _ Hund."
+      ],
+      "stems": [
+        "Neu – dort sitzt _ Mann.",
+        "Bekannt – jetzt geht _ Mann.",
+        "Bekannt – hier hält _ Bus.",
+        "Neu – plötzlich kommt _ Gast.",
+        "Neu – im Wald lebt _ Wolf.",
+        "Bekannt – nun schläft _ Wolf.",
+        "Neu – auf einmal klingelt _ Junge.",
+        "Bekannt – jetzt lacht _ Junge."
+      ]
+    },
+    {
+      "id": 14,
+      "file": 8,
+      "skill": "noun.plural",
+      "scene": "apples",
+      "title": [
+        "Counting apples",
+        "Äpfel zählen"
+      ],
+      "words": [
+        "Apfel",
+        "Äpfel"
+      ],
+      "tip": [
+        "The plural of Apfel changes A to Ä. Check the number first.",
+        "Mehrzahl von Apfel ist Äpfel. Achte zuerst auf die Zahl."
+      ],
+      "examples": [
+        "Hier ist ein _.",
+        "Hier sind zwei _."
+      ],
+      "stems": [
+        "Ich esse einen _.",
+        "Ich kaufe drei _.",
+        "Vier _ liegen hier.",
+        "Ein _ ist rot.",
+        "Im Korb ist nur ein _.",
+        "Wir brauchen sechs _.",
+        "Dieser _ ist grün.",
+        "Die beiden _ sind frisch."
+      ]
+    },
+    {
+      "id": 16,
+      "file": 11,
+      "skill": "negation.noun",
+      "scene": "contrast",
+      "title": [
+        "Negating a noun",
+        "Ein Nomen verneinen"
+      ],
+      "words": [
+        "nicht",
+        "kein"
+      ],
+      "tip": [
+        "Use nicht before the adjective here. Replace ein with kein to negate the noun.",
+        "Vor dem Adjektiv steht hier nicht. Verneine ein mit kein."
+      ],
+      "examples": [
+        "Das ist _ teuer.",
+        "Das ist _ Auto."
+      ],
+      "stems": [
+        "Ich bin _ müde.",
+        "Das ist _ Tee.",
+        "Hier steht _ Bus.",
+        "Das Essen ist _ warm.",
+        "Der Film ist _ lang.",
+        "Das ist _ Brot.",
+        "Der Weg ist _ weit.",
+        "Hier ist _ Wasser."
+      ]
+    },
+    {
+      "id": 11,
+      "file": 6,
+      "skill": "questions.inversion",
+      "scene": "order",
+      "title": [
+        "Statement or question?",
+        "Aussage oder Frage?"
+      ],
+      "words": [
+        "Du kommst",
+        "Kommst du"
+      ],
+      "tip": [
+        "The verb comes second in this statement and first in a neutral yes or no question.",
+        "In der Aussage steht das Verb an zweiter Stelle. Die neutrale Ja-Nein-Frage beginnt mit dem Verb."
+      ],
+      "examples": [
+        "_ heute.",
+        "_ heute?"
+      ],
+      "stems": [
+        "_ aus Berlin. (Aussage)",
+        "_ morgen? (Ja/Nein-Frage)",
+        "_ mit? (Ja/Nein-Frage)",
+        "_ am Freitag. (Aussage)",
+        "_ um acht. (Aussage)",
+        "_ zum Essen? (Ja/Nein-Frage)",
+        "_ zu spät. (Aussage)",
+        "_ allein? (Ja/Nein-Frage)"
+      ]
+    },
+    {
+      "id": 12,
+      "file": 7,
+      "skill": "verb.second",
+      "scene": "order",
+      "title": [
+        "The verb stays second",
+        "Das Verb bleibt an zweiter Stelle"
+      ],
+      "words": [
+        "wir spielen",
+        "spielen wir"
+      ],
+      "tip": [
+        "Count sentence parts. When Heute occupies the first place, the verb comes before wir.",
+        "Zähle Satzteile. Steht Heute vorn, kommt das Verb vor wir."
+      ],
+      "examples": [
+        "Ja, _ heute.",
+        "Heute _ zusammen."
+      ],
+      "stems": [
+        "Ja, _ Fußball.",
+        "Am Montag _ Tennis.",
+        "Im Park _ zusammen.",
+        "Nein, _ nicht.",
+        "Ja, _ Karten.",
+        "Nach der Schule _ draußen.",
+        "Nein, _ kein Schach.",
+        "Morgen _ Musik."
+      ]
+    },
+    {
+      "id": 19,
+      "file": 15,
+      "skill": "possessive.gender",
+      "scene": "ending",
+      "title": [
+        "My bag, my book",
+        "Meine Tasche, mein Buch"
+      ],
+      "words": [
+        "mein",
+        "meine"
+      ],
+      "tip": [
+        "In these subject phrases, use mein for der or das nouns and meine for die nouns.",
+        "Als Subjekt steht mein bei der und das, meine bei die."
+      ],
+      "examples": [
+        "Das ist _ Buch.",
+        "Das ist _ Tasche."
+      ],
+      "stems": [
+        "Hier ist _ Hund.",
+        "Wo ist _ Jacke?",
+        "Dort steht _ Mutter.",
+        "Das ist _ Auto.",
+        "Hier wohnt _ Bruder.",
+        "Da ist _ Schwester.",
+        "Das ist _ Fahrrad.",
+        "Wo ist _ Uhr?"
+      ]
+    },
+    {
+      "id": 47,
+      "file": 12,
+      "skill": "compound.head",
+      "scene": "join",
+      "title": [
+        "The last noun decides",
+        "Das letzte Nomen entscheidet"
+      ],
+      "words": [
+        "die",
+        "das"
+      ],
+      "tip": [
+        "Read the last noun. It determines the article of the whole compound.",
+        "Das letzte Nomen bestimmt den Artikel des ganzen Wortes."
+      ],
+      "examples": [
+        "Haus + Tür = _ Haustür",
+        "Buch + Regal = _ Buchregal"
+      ],
+      "stems": [
+        "Schule + Tasche = _ Schultasche",
+        "Haus + Tier = _ Haustier",
+        "Kinder + Zimmer = _ Kinderzimmer",
+        "Bus + Fahrt = _ Busfahrt",
+        "Hand + Tasche = _ Handtasche",
+        "Schlaf + Zimmer = _ Schlafzimmer",
+        "Haus + Nummer = _ Hausnummer",
+        "baden + Zimmer = _ Badezimmer"
+      ]
+    },
+    {
+      "id": 17,
+      "file": 13,
+      "skill": "accusative.role",
+      "scene": "roles",
+      "title": [
+        "Who sees whom?",
+        "Wer sieht wen?"
+      ],
+      "words": [
+        "der",
+        "den"
+      ],
+      "tip": [
+        "The masculine subject takes der. For the direct object, der changes to den.",
+        "Beim männlichen Subjekt steht der. Beim direkten Objekt wird daraus den."
+      ],
+      "examples": [
+        "Hier schläft _ Hund.",
+        "Lina sieht _ Hund."
+      ],
+      "stems": [
+        "Da steht _ Mann.",
+        "Ich sehe _ Mann.",
+        "Wir hören _ Hund.",
+        "Heute kommt _ Bus.",
+        "Wo ist _ Ball?",
+        "Tom sucht _ Ball.",
+        "Hier fährt _ Zug.",
+        "Lea nimmt _ Zug."
+      ]
+    },
+    {
+      "id": 4,
+      "file": 4,
+      "skill": "present.vowel",
+      "scene": "ending",
+      "title": [
+        "The vowel in fahren",
+        "Der Vokal in fahren"
+      ],
+      "words": [
+        "fahre",
+        "fährst"
+      ],
+      "tip": [
+        "With ich the a stays. With du the vowel changes to ä and the verb ends in -st.",
+        "Bei ich bleibt das a. Bei du wird a zu ä und das Verb endet auf -st."
+      ],
+      "examples": [
+        "Ich _ Rad.",
+        "Du _ Rad."
+      ],
+      "stems": [
+        "Ich _ nach Bonn.",
+        "Du _ zur Arbeit.",
+        "Wann _ du?",
+        "Heute _ ich.",
+        "Morgen _ ich früh.",
+        "Wie oft _ du?",
+        "Ich _ mit dem Bus.",
+        "Du _ schnell."
+      ]
+    },
+    {
+      "id": 18,
+      "file": 14,
+      "skill": "dative.article",
+      "scene": "roles",
+      "title": [
+        "After mit",
+        "Nach mit"
+      ],
+      "words": [
+        "dem",
+        "der"
+      ],
+      "tip": [
+        "Mit takes dative. Masculine and neuter use dem. Feminine uses der.",
+        "Nach mit steht der Dativ. Maskulin und neutral haben dem, feminin hat der."
+      ],
+      "examples": [
+        "Mit _ Bus.",
+        "Mit _ Bahn."
+      ],
+      "stems": [
+        "Ich fahre mit _ Zug.",
+        "Sie fährt mit _ U-Bahn.",
+        "Er spricht mit _ Frau.",
+        "Wir spielen mit _ Kind.",
+        "Ich rede mit _ Arzt.",
+        "Ich rede mit _ Ärztin.",
+        "Wir fahren mit _ Auto.",
+        "Ich spiele mit _ Katze."
+      ]
+    },
+    {
+      "id": 20,
+      "file": 16,
+      "skill": "question.case",
+      "scene": "roles",
+      "title": [
+        "Which one?",
+        "Welcher oder welchen?"
+      ],
+      "words": [
+        "Welcher",
+        "Welchen"
+      ],
+      "tip": [
+        "Ask about a masculine subject with welcher and a masculine direct object with welchen.",
+        "Welcher fragt nach dem männlichen Subjekt, welchen nach dem männlichen Objekt."
+      ],
+      "examples": [
+        "_ Bus kommt?",
+        "_ Bus nimmst du?"
+      ],
+      "stems": [
+        "_ Zug fährt ab?",
+        "_ Zug suchst du?",
+        "_ Film sieht Lea?",
+        "_ Film beginnt jetzt?",
+        "_ Hund bellt?",
+        "_ Hund siehst du?",
+        "_ Stift fehlt?",
+        "_ Stift brauchst du?"
+      ]
+    },
+    {
+      "id": 21,
+      "file": 17,
+      "skill": "pronoun.case",
+      "scene": "roles",
+      "title": [
+        "Him after a verb",
+        "Ihn oder ihm?"
+      ],
+      "words": [
+        "ihn",
+        "ihm"
+      ],
+      "tip": [
+        "Hören and sehen take an accusative object. Helfen and danken take a dative object.",
+        "Hören und sehen brauchen den Akkusativ. Helfen und danken brauchen den Dativ."
+      ],
+      "examples": [
+        "Ich sehe _.",
+        "Ich helfe _."
+      ],
+      "stems": [
+        "Ich höre _.",
+        "Wir danken _.",
+        "Du hilfst _.",
+        "Sie sieht _.",
+        "Wir besuchen _.",
+        "Ich antworte _.",
+        "Tom kennt _.",
+        "Lea hilft _."
+      ]
+    },
+    {
+      "id": 32,
+      "file": 24,
+      "skill": "time.preposition",
+      "scene": "clock",
+      "title": [
+        "Day or hour?",
+        "Tag oder Uhrzeit?"
+      ],
+      "words": [
+        "am",
+        "um"
+      ],
+      "tip": [
+        "Use am with days and um with a precise time.",
+        "Vor einem Wochentag steht am. Vor einer Uhrzeit steht um."
+      ],
+      "examples": [
+        "Wir kommen _ Montag.",
+        "Wir kommen _ acht Uhr."
+      ],
+      "stems": [
+        "Ich komme _ Freitag.",
+        "Wir essen _ zwölf Uhr.",
+        "Es beginnt _ neun.",
+        "Sie fährt _ Sonntag.",
+        "Er arbeitet _ Mittwoch.",
+        "Sie kommt _ halb acht.",
+        "Wir lernen _ Dienstag.",
+        "Ich gehe _ sieben Uhr."
+      ]
+    },
+    {
+      "id": 5,
+      "file": 18,
+      "skill": "modal.bracket",
+      "scene": "order",
+      "title": [
+        "The verb at the end",
+        "Das Verb am Ende"
+      ],
+      "words": [
+        "spiele",
+        "spielen"
+      ],
+      "tip": [
+        "With ich alone the verb changes to spiele. After kann, use the infinitive spielen at the end.",
+        "Ich bekommt spiele. Nach kann steht am Ende der Infinitiv spielen."
+      ],
+      "examples": [
+        "Ich _ Tennis.",
+        "Ich kann Tennis _."
+      ],
+      "stems": [
+        "Heute _ ich Fußball.",
+        "Ich muss heute _.",
+        "Ich will draußen _.",
+        "Ich _ gern.",
+        "Morgen _ ich Karten.",
+        "Ich kann Schach _.",
+        "Jetzt _ ich Klavier.",
+        "Ich darf hier _."
+      ]
+    },
+    {
+      "id": 6,
+      "file": 19,
+      "skill": "modal.ability",
+      "scene": "ending",
+      "title": [
+        "Can I? Can you?",
+        "Kann ich? Kannst du?"
+      ],
+      "words": [
+        "kann",
+        "kannst"
+      ],
+      "tip": [
+        "Ich takes kann. The du form adds -st.",
+        "Zu ich gehört kann. Bei du kommt -st dazu."
+      ],
+      "examples": [
+        "Ich _ schwimmen.",
+        "Du _ schwimmen."
+      ],
+      "stems": [
+        "Ich _ kommen.",
+        "Du _ lesen.",
+        "Wann _ du helfen?",
+        "Heute _ ich nicht.",
+        "Ich _ Klavier spielen.",
+        "Wie gut _ du kochen?",
+        "Jetzt _ ich laufen.",
+        "Du _ gut malen."
+      ]
+    },
+    {
+      "id": 7,
+      "file": 20,
+      "skill": "modal.permission",
+      "scene": "contrast",
+      "title": [
+        "Duty or permission?",
+        "Pflicht oder Erlaubnis?"
+      ],
+      "words": [
+        "muss",
+        "darf"
+      ],
+      "tip": [
+        "Muss expresses a requirement. Darf gives permission. Nicht dürfen means something is forbidden.",
+        "Muss zeigt eine Pflicht. Darf zeigt eine Erlaubnis. Nicht dürfen bedeutet Verbot."
+      ],
+      "examples": [
+        "Pflicht – ich _ warten.",
+        "Erlaubnis – ich _ gehen."
+      ],
+      "stems": [
+        "Pflicht – ich _ bezahlen.",
+        "Erlaubnis – ich _ hier sitzen.",
+        "Verbot – ich _ hier nicht parken.",
+        "Pflicht – ich _ helfen.",
+        "Pflicht – ich _ lernen.",
+        "Erlaubnis – ich _ mitkommen.",
+        "Pflicht – ich _ anhalten.",
+        "Verbot – ich _ hier nicht rauchen."
+      ]
+    },
+    {
+      "id": 8,
+      "file": 21,
+      "skill": "prefix.call",
+      "scene": "join",
+      "title": [
+        "When an separates",
+        "Wann trennt sich an?"
+      ],
+      "words": [
+        "an",
+        "anrufen"
+      ],
+      "tip": [
+        "In a simple statement an moves to the end. After a modal verb the whole infinitive stays together.",
+        "Im einfachen Aussagesatz steht an am Ende. Nach einem Modalverb bleibt anrufen zusammen."
+      ],
+      "examples": [
+        "Ich rufe dich _.",
+        "Ich kann dich _."
+      ],
+      "stems": [
+        "Sie ruft mich _.",
+        "Sie will mich _.",
+        "Wir müssen Oma _.",
+        "Wir rufen Oma _.",
+        "Leo ruft uns _.",
+        "Leo kann uns _.",
+        "Heute rufe ich Tom _.",
+        "Ich möchte Tom _."
+      ]
+    },
+    {
+      "id": 48,
+      "file": 22,
+      "skill": "state.light",
+      "scene": "light",
+      "title": [
+        "Light on or off?",
+        "Licht an oder aus?"
+      ],
+      "words": [
+        "an",
+        "aus"
+      ],
+      "tip": [
+        "An describes a light that is shining. Aus means it is switched off.",
+        "An bedeutet hier, dass die Lampe leuchtet. Aus bedeutet, dass sie nicht leuchtet."
+      ],
+      "examples": [
+        "Die Lampe leuchtet. Sie ist _.",
+        "Die Lampe leuchtet nicht. Sie ist _."
+      ],
+      "stems": [
+        "Das Licht brennt. Es ist _.",
+        "Das Licht ist ausgeschaltet. Es ist _.",
+        "Der Fernseher läuft nicht. Er ist ausgeschaltet, also _.",
+        "Der Fernseher läuft. Er ist _.",
+        "Das Radio spielt. Es ist _.",
+        "Das Radio ist ausgeschaltet. Es ist _.",
+        "Der Computer läuft. Er ist _.",
+        "Der Computer ist ausgeschaltet. Er ist _."
+      ]
+    },
+    {
+      "id": 9,
+      "file": 23,
+      "skill": "imperative.person",
+      "scene": "people",
+      "title": [
+        "One listener or a group?",
+        "Eine Person oder mehrere?"
+      ],
+      "words": [
+        "Komm",
+        "Kommt"
+      ],
+      "tip": [
+        "Use komm with one friend and kommt with several friends.",
+        "Zu einer Person sagst du komm. Zu mehreren Personen sagst du kommt."
+      ],
+      "examples": [
+        "_ bitte, Mia!",
+        "_ bitte, Mia und Max!"
+      ],
+      "stems": [
+        "_ bitte, Tom!",
+        "_ bitte, Anna und Lea!",
+        "_ rein, Kinder!",
+        "_ rein, Ben!",
+        "_ mit, Lea!",
+        "_ mit, ihr zwei!",
+        "_ her, Max!",
+        "_ her, ihr drei!"
+      ]
+    },
+    {
+      "id": 33,
+      "file": 25,
+      "skill": "preposition.dative",
+      "scene": "roles",
+      "title": [
+        "The dative after a preposition",
+        "Präposition mit Dativ"
+      ],
+      "words": [
+        "dem",
+        "der"
+      ],
+      "tip": [
+        "After aus, bei, mit, nach, seit, von or zu, choose the dative form that fits the noun.",
+        "Nach aus, bei, mit, nach, seit, von und zu steht der Dativ. Achte auf das Nomen."
+      ],
+      "examples": [
+        "Er kommt aus _ Haus.",
+        "Er kommt aus _ Schule."
+      ],
+      "stems": [
+        "Ich bin bei _ Arzt.",
+        "Wir sind bei _ Ärztin.",
+        "Er kommt aus _ Stadt.",
+        "Wir kommen aus _ Park.",
+        "Das ist von _ Lehrer.",
+        "Das ist von _ Lehrerin.",
+        "Ich fahre mit _ Auto.",
+        "Sie fährt mit _ Bahn."
+      ]
+    },
+    {
+      "id": 34,
+      "file": 26,
+      "skill": "preposition.accusative",
+      "scene": "roles",
+      "title": [
+        "Through, for and without",
+        "Durch, für und ohne"
+      ],
+      "words": [
+        "den",
+        "die"
+      ],
+      "tip": [
+        "After durch, für, gegen, ohne and um use accusative. Masculine der changes to den. Feminine die stays die.",
+        "Nach durch, für, gegen, ohne und um steht der Akkusativ. Der wird den, die bleibt die."
+      ],
+      "examples": [
+        "Für _ Mann.",
+        "Für _ Frau."
+      ],
+      "stems": [
+        "Wir gehen durch _ Park.",
+        "Wir gehen durch _ Stadt.",
+        "Das ist für _ Mutter.",
+        "Das ist für _ Vater.",
+        "Wir laufen um _ See.",
+        "Wir laufen um _ Schule.",
+        "Der Ball rollt gegen _ Schrank.",
+        "Der Ball rollt gegen _ Wand."
+      ]
+    },
+    {
+      "id": 35,
+      "file": 27,
+      "skill": "location.case",
+      "scene": "route",
+      "title": [
+        "Position or destination?",
+        "Wo oder wohin?"
+      ],
+      "words": [
+        "dem",
+        "den"
+      ],
+      "tip": [
+        "With auf and masculine Tisch, use dem for location and den for the destination of a placement.",
+        "Nach auf steht hier dem für den Ort und den für das Ziel."
+      ],
+      "examples": [
+        "Der Ball liegt auf _ Tisch.",
+        "Ich lege den Ball auf _ Tisch."
+      ],
+      "stems": [
+        "Der Stift liegt auf _ Tisch.",
+        "Ich lege ihn auf _ Tisch.",
+        "Lea stellt die Tasse auf _ Tisch.",
+        "Die Tasse steht auf _ Tisch.",
+        "Das Buch liegt auf _ Stuhl.",
+        "Ich lege es auf _ Stuhl.",
+        "Die Katze sitzt auf _ Stuhl.",
+        "Die Katze springt vom Boden auf _ Stuhl."
+      ]
+    },
+    {
+      "id": 25,
+      "file": 28,
+      "skill": "past.sein.haben",
+      "scene": "contrast",
+      "title": [
+        "Was or had?",
+        "War oder hatte?"
+      ],
+      "words": [
+        "war",
+        "hatte"
+      ],
+      "tip": [
+        "Use war for a state expressed by an adjective and hatte with nouns like Hunger or Zeit here.",
+        "Bei diesen Adjektiven steht war. Bei Nomen wie Hunger und Zeit steht hatte."
+      ],
+      "examples": [
+        "Ich _ müde.",
+        "Ich _ Hunger."
+      ],
+      "stems": [
+        "Gestern _ ich krank.",
+        "Ich _ Durst.",
+        "Am Abend _ ich Zeit.",
+        "Ich _ traurig.",
+        "Ich _ glücklich.",
+        "Er _ Angst.",
+        "Sie _ nervös.",
+        "Lea _ Glück."
+      ]
+    },
+    {
+      "id": 26,
+      "file": 29,
+      "skill": "perfect.helper",
+      "scene": "route",
+      "title": [
+        "The perfect tense",
+        "Perfekt mit haben oder sein"
+      ],
+      "words": [
+        "habe",
+        "bin"
+      ],
+      "tip": [
+        "These activities use haben. These journeys to a new place use sein. Keep the participle last.",
+        "Diese Tätigkeiten brauchen haben. Diese Ortswechsel brauchen sein. Das Partizip steht am Ende."
+      ],
+      "examples": [
+        "Ich _ Reis gekocht.",
+        "Ich _ nach Rom gefahren."
+      ],
+      "stems": [
+        "Ich _ Tee getrunken.",
+        "Ich _ nach Hause gegangen.",
+        "Ich _ nach Wien geflogen.",
+        "Ich _ ein Buch gelesen.",
+        "Ich _ Musik gehört.",
+        "Ich _ zum Bus gelaufen.",
+        "Ich _ Pizza gegessen.",
+        "Ich _ nach Köln gereist."
+      ]
+    },
+    {
+      "id": 44,
+      "file": 30,
+      "skill": "conjunction.logic",
+      "scene": "join",
+      "title": [
+        "Contrast or reason?",
+        "Gegensatz oder Grund?"
+      ],
+      "words": [
+        "aber",
+        "denn"
+      ],
+      "tip": [
+        "Aber introduces a contrast. Denn gives a reason. Neither occupies the first position of the next clause.",
+        "Aber zeigt einen Gegensatz. Denn nennt einen Grund. Beide stehen vor Position eins."
+      ],
+      "examples": [
+        "Ich bin müde, _ ich bleibe wach.",
+        "Ich schlafe, _ ich bin müde."
+      ],
+      "stems": [
+        "Es regnet, _ ich gehe trotzdem raus.",
+        "Ich esse, _ ich habe Hunger.",
+        "Ich trinke, _ ich habe Durst.",
+        "Es ist kalt, _ ich schwimme trotzdem.",
+        "Ich bin krank, _ ich arbeite trotzdem.",
+        "Ich bleibe zu Hause, _ ich bin krank.",
+        "Der Film ist lang, _ ich bleibe trotzdem.",
+        "Ich gehe ins Bett, _ ich bin müde."
+      ]
+    }
+  ]
+}

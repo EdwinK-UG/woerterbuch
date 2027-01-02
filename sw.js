@@ -151,7 +151,7 @@ self.addEventListener('fetch', e => {
     return;
   }
 
-  if (/\/(?:konto\.js|js\/[^/]+\.js|content\/dictionary-english\.json|grammatik\/[^/]+\.js|icon-[^/]+\.png|favicon\.(?:ico|svg)|site\.webmanifest|assets\/brand\/[^/]+\.(?:css|svg))$/.test(u.pathname)) {
+  if (/\/(?:konto\.js|js\/[^/]+\.js|content\/dictionary-english\.json|grammatik\/liv-topics\.json|grammatik\/[^/]+\.js|icon-[^/]+\.png|favicon\.(?:ico|svg)|site\.webmanifest|assets\/brand\/[^/]+\.(?:css|svg))$/.test(u.pathname)) {
     e.respondWith(cacheFirst(e, SHELL));
     return;
   }

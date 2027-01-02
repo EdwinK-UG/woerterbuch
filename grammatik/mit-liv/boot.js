@@ -28,6 +28,12 @@ window.startLiv = async function(opts) {
     window.addEventListener('error',()=>reject(Error('Player error')),{once:true});
     window.livReady=resolve;
   });
+  if(opts.visualPractice){
+    try{
+      const {chapterPractice}=await import('./liv-visual.mjs?v=2');
+      journey.createVisuals=await chapterPractice(1,{busy:()=>!!callPanel?.running,quiet:()=>LivStep.quiet(),notice:text=>toast(text),reviews:opts.visualPractice.reviews});
+    }catch{console.warn('Extra practice unavailable')}
+  }
   document.getElementById('original').innerHTML=await ART_FILE;
   await Promise.all([ready,...PARTS.map(file=>new Promise((resolve,reject)=>{
     const script=document.createElement('script');

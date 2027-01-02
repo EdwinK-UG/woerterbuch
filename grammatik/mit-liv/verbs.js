@@ -120,6 +120,13 @@ window.startLiv = async opts => {
   select.value=chapter;
   $('current').textContent='A1 · '+place;
   select.onchange=()=>host.openChapter(+select.value);
+  if (opts.visualPractice) {
+    try {
+      const {chapterPractice}=await import('./liv-visual.mjs?v=2');
+      startVisuals=await chapterPractice(chapter,{busy:()=>!!tutor?.running,quiet:()=>LivStep.quiet(),notice,reviews:opts.visualPractice?.reviews});
+      visuals=startVisuals?.();
+    } catch { console.warn('Extra practice unavailable'); }
+  }
   state={...fresh(),name:opts.firstName,...opts.state};
   if (!window.LivStories[chapter] && state.view==='reader') state.view='cinema';
   if (window.LivStories[chapter] && opts.practice) {
@@ -136,6 +143,7 @@ window.startLiv = async opts => {
     pause(){LivReader.pause();voice.pause();window.speechSynthesis?.cancel();if(player?.api?.S.mode==='watch')player.api.B.setPaused(true)}
   }).then(panel=>{tutor=panel;panel.refresh()});
 };
+let visuals, startVisuals;
 let tutor=null;                                   // Liv's call window; it is told about every new page
 // The picture of Liv in the call window. Chapter 1 has it on its page.
 let garden=null;
@@ -680,7 +688,7 @@ function render() {
     button('contents',icon('BookOpen')+'Course content','nav');
   const reader=()=>LivReader.mount(chapter,root,state,save,part=>go('cinema',{part}),window.LivStep?.has(chapter)?LivStep.artwork:unit?{still,paintStills}:null);
   const guided=window.LivStep?.has(chapter);
-  const home=()=>guided&&!state.film?LivStep.mount({root,state,save,chapter,lines,icon,esc,notice,place,following:following(),later:host.later,back:host.back,recordings}):cinema();
+  const home=()=>guided&&!state.film?LivStep.mount({root,state,save,chapter,lines,icon,esc,notice,visuals,callActive:()=>!!tutor?.running,place,following:following(),later:host.later,back:host.back,recordings}):cinema();
   const views={reader,cinema:home,game:task,results,packs,practice:task,examples:languageCards,speak:languageCards};
   if (guided) {
     LivHelp.setup({chapter,number:place,esc,icon,lines,picture:LivStep.picture,quiet:()=>{LivStep.quiet();LivReader.pause();voice.pause();window.speechSynthesis?.cancel()},notice});
@@ -744,6 +752,8 @@ document.addEventListener('click',e=>{
         el.textContent='Confirm restart';
         return;
       }
+      visuals?.dispose();
+      visuals = startVisuals?.();
       state={...fresh(),name:state.name};
       settings.close();
       save();

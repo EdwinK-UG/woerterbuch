@@ -85,9 +85,10 @@ const told=(ok,chose,first)=>LivTutor.tell(ok?'solved':'mistake',ok?{at:LivTutor
 LivStep.has(1);
 const SOUNDS=Object.fromEntries(Object.entries(SOUND).map(([id,url])=>[id,{url}]));
 LivHelp.setup({chapter:1,esc,icon,lines:SOUNDS,picture:LivStep.picture,quiet:()=>{LivStep.quiet();LivReader.pause();stopVoice()},notice:toast});
+let visuals=journey.createVisuals?.();
 function steps(){
  s.current='steps';save();
- LivStep.mount({root,state:s,save,chapter:1,lines:SOUNDS,icon,esc,notice:toast,scene(){},more:[['home','Camera','Photo games and clips']],following:next2()})
+ LivStep.mount({root,visuals,callActive:()=>!!callPanel?.running,state:s,save,chapter:1,lines:SOUNDS,icon,esc,notice:toast,scene(){},more:[['home','Camera','Photo games and clips']],following:next2()})
 }
 function head(i,title,lead=''){
  return '<div class="between crumbs"><div class="row">'+btn('home',icon('ChevronLeft')+'My journey','link')+icon('ChevronRight')+'<span>Chapter 1</span>'+icon('ChevronRight')+'<span>'+(labels[i]||'Explore')+'</span></div><div class="ticks">'+routes.map((r,j)=>btn(r,'',i===j?'now':s.done.includes(r)?'done':'','title="'+labels[j]+'" aria-label="'+labels[j]+'"')).join('')+'</div></div><div class="pageTitle"><h1>'+title+'</h1>'+(lead?'<p>'+lead+'</p>':'')+'</div>'
@@ -375,7 +376,7 @@ document.addEventListener('click',e=>{
  case 'following':pauseMenu();journey.openChapter(next2().number);break;
  case 'profile':profile();break;
  case 'resume':continuePath();break;
- case 'reset':if(!el.dataset.sure){el.dataset.sure=true;el.textContent='Confirm restart';return}s={...blank(),name:s.name};go('cinema');break;
+ case 'reset':if(!el.dataset.sure){el.dataset.sure=true;el.textContent='Confirm restart';return}visuals?.dispose();visuals=journey.createVisuals?.();s={...blank(),name:s.name};go('cinema');break;
  case 'close':el.closest('dialog')===dialog?returnFromFilm():el.closest('dialog').close();break;
  case 'greet':speak('d56',0,true);$('welcomeCC').hidden=false;Stage.react(true);break;
  case 'hear':speak(arg,0,true);el.classList.add('speaking');break;

@@ -1,0 +1,37 @@
+dialog.number-practice {
+  width:min(580px,calc(100% - 24px)); max-height:90dvh; overflow:auto;
+  margin:auto; padding:clamp(16px,4vw,30px); text-align:center;
+  background:white; color:#172453; border:0; border-radius:22px;
+}
+.number-practice::backdrop {background:#142246a8}
+.number-practice h2 {font-size:clamp(1.3rem,4vw,1.75rem); line-height:1.3; margin:6px 0 18px}
+.number-practice h2:focus {outline:none}
+.number-practice section {margin-bottom:16px}
+.number-practice p {margin:12px 0;line-height:1.5}
+.number-practice .number-choices {display:flex;flex-wrap:wrap;justify-content:center;gap:12px}
+.number-choices button {min-width:96px;font-size:1.25rem}
+.number-practice .number-pair {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));gap:12px}
+.number-practice figure {margin:0}
+.number-practice canvas {display:block;width:100%;height:auto;border-radius:14px}
+.number-practice figcaption {font-weight:750;margin-top:6px}
+.number-practice button {min-height:44px}
+
+.lv-entry {display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:6px 0}
+.lv-entry button,.number-practice button {cursor:pointer;min-height:46px;padding:10px 16px;line-height:1.35;font-weight:650;white-space:normal}
+.lv-entry .st-pill,.number-practice .st-pill {background:white;color:#2446b4;border:1px solid #b5c8f2;border-radius:24px}
+.lv-entry .primary,.number-practice .primary {color:white;background:#254acf;border:0;border-radius:15px}
+.lv-entry .lv-text,.number-practice .lv-text {display:block;background:none;color:#2446b4;border:0;text-decoration:underline;text-underline-offset:4px;margin:auto}
+.lv-entry .lv-text {margin:0}
+.number-practice .lv-note {font-size:.93rem;color:#465980}
+.number-practice .st-tag {color:#2746a5;font-weight:700;font-size:.9rem}
+.number-practice .lv-tiles {min-height:112px;background:#ffedc7;border-radius:16px;display:flex;align-content:center;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;padding:14px}
+.lv-tiles span,.lv-tiles strong {display:inline-block;background:white;border-radius:9px;padding:6px 9px;overflow-wrap:anywhere}
+.number-practice figure strong {color:#2346a4}
+.number-practice .lv-side-1 strong {color:#006a59}
+.number-practice .lv-tiles strong {background:#284ea5;color:white}
+.number-practice .lv-side-1 .lv-tiles strong {background:#047365;color:white}
+@media(prefers-reduced-motion:no-preference){
+ .number-practice .lv-tiles strong {animation:lv-place .65s ease-out both}
+ .number-practice .lv-side-1 .lv-tiles strong {animation-delay:.1s}
+}
+@keyframes lv-place {from{transform:translateY(-15px);box-shadow:0 8px 12px #14224630}to{transform:none}}

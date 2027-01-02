@@ -2466,7 +2466,7 @@ function livWay(n) {
       return {number:w.from,scene:w.scene,place:gNo(id),done:!!livState(id)?.steps?.done?.[w.scene-1]}; })
   };
 }
-const livPage = n => 'grammatik/mit-liv/' + (n===1 ? 'index.html?v=20' : 'verbs.html?v=17');
+const livPage = n => 'grammatik/mit-liv/' + (n===1 ? 'index.html?v=21' : 'verbs.html?v=18');
 const livAudio = n => n===1 ? filmAudio(livFilm) : filmAudio(n,'a1');
 // While the lesson itself is fetched and checked, the player's public files and the recordings list are already on their way.
 function warmLesson(n) {
@@ -2544,7 +2544,10 @@ async function openLiv(n=1) {
       try {
         const profile = window.KONTO?.profile?.();
         const firstName = profile?.display_name?.trim().split(/\s+/)[0] || '';
+        const visualPractice=!visit && location.search && visualEnabled()?{reviews:await visualReviews(user)}:null;
+        if (!active()) return;
         await frame.contentWindow.startLiv({
+          visualPractice,
           firstName, cues, state:visit || livState(n), trans, lessonId:n,
           chapters:livIds.filter(id=>allowed(id)).map(livEntry),
           ...livWay(n), voice:() => active() ? livVoice() : null, boards:() => active() && n===1 ? livBoards(n) : null,
@@ -2751,6 +2754,7 @@ function render(c, anchor) {
   V().innerHTML = HL() ? HL().marks(html, uiLang) : html;
   const pick = V().querySelector('[data-help-lang]'); if (pick) pick.onchange = () => setHelpLang(pick.value);
   wire(c); icons(); mountHero(c); mountSpeak(c); feedbackSpots(c);
+  mountVisual(c,V().querySelector('#grs-u'));
   if (!c.vocab && typeof loadExerciseInteraction === 'function') {
     const section = V().querySelector('#grs-u');
     loadExerciseInteraction(c.n, isRef(c.n) ? 'ref' : c.level).then(enhance => {
@@ -3610,6 +3614,52 @@ function itemHTML(x, it, i) {
   if (x.type === 'free') return `<div class="gr-q">${H(it.q)}</div><div class="gr-free"><textarea rows="2" placeholder="${H(it.ph)}" spellcheck="false"></textarea></div><div class="gr-fb"></div>`;
   return '';
 }
+// Opt-in only. A course grade is never modified by this extra activity.
+const visualEnabled=()=>new URLSearchParams(location.search).get('livVisuals')==='1';
+let chapterVisual,reviewCache,visualOwner;
+async function visualReviews(user) {
+  if(!user)return;
+  try{
+    const {reviewStore}=await import('./mit-liv/liv-visual.mjs?v=2');
+    if(acct()?.id!==user)return;
+    if(visualOwner!==user){reviewCache?.clear();visualOwner=user;reviewCache=reviewStore(localStorage,user)}
+    return reviewCache;
+  }catch{}
+}
+function clearVisuals(){
+  chapterVisual?.dispose();chapterVisual=null;
+  reviewCache?.clear();reviewCache=null;visualOwner=null;
+}
+window.addEventListener('acct:out',clearVisuals);
+window.addEventListener('acct:in',clearVisuals);
+async function mountVisual(c,section) {
+  chapterVisual?.dispose();chapterVisual=null;
+  if(!section || !visualEnabled() || !livIds.includes(c.n))return;
+  try{
+    const {chapterPractice}=await import('./mit-liv/liv-visual.mjs?v=2');
+    const factory=await chapterPractice(fileNo(c.n),{lang:en()?0:1,reviews:await visualReviews(acct()?.id)});
+    if(!factory||!section.isConnected||cur!==c)return;
+    chapterVisual=factory();
+    const slot=document.createElement('div');
+    section.querySelector('.gr-play')?.after(slot);
+    chapterVisual.offer(slot);
+    section.livVisual=chapterVisual;
+  }catch{ /* normal hints and grading remain available */ }
+}
+function observeVisual(x,ue,res){
+  const v=ue.closest?.('#grs-u')?.livVisual;
+  if(!v || !['fill','choice'].includes(x.type))return;
+  for(const [i,item] of x.items.entries()){
+    if(typeof item!=='string')continue;
+    const matches=[...item.matchAll(/\(\(([^)]*)\)\)|\[\[([^\]]*)\]\]/g)];
+    if(matches.length!==1)continue;
+    const m=matches[0], right=m[1]?.split('|')[0]??m[2];
+    if(!right||right.includes('|')||right.startsWith('^')||(m[2]&&/^\s*\(/.test(item)))continue;
+    const r=res?.[i];
+    v.observe(item.replace(m[0],'_'),right,r?.given,!r || r.empty || r.ok);
+  }
+  if(v.suggested && res)v.offer(ue);
+}
 const exState = {};       // exercise id -> {shown:bool}
 function wire(c) {
   const root = V().querySelector('.gr-ch');
@@ -3700,6 +3750,7 @@ function itemAnswer(x, el, i, mark = false) {
 }
 function inspectItem(x, row, i) {
   const result = itemAnswer(x, row, i);
+  observeVisual({...x,items:[x.items[i]]},row);
   return { ...result, solution: () => solText(x, x.items[i]) };
 }
 function solText(x, it) {
@@ -3722,6 +3773,7 @@ function check(x, ue) {
   const out = ue.querySelector('.gr-res');
   if (S.shown) { out.className = 'gr-res'; out.textContent = U('%1 von %2 richtig – zählt nicht, weil die Lösung angezeigt wurde.', score, total); return; }
   record({ ch: cur.n, ex: x.id, score, total, passed, at: Date.now(), ans: res.map(r => r.given) });
+  observeVisual(x,ue,res);
   S.checked = true; ue.querySelector('[data-act="show"]').disabled = false;
   out.className = 'gr-res ' + (passed ? 'pass' : 'fail');
   out.textContent = passed ? U('%1 von %2 richtig (%3 %) – bestanden!', score, total, pct(score, total)) : U('%1 von %2 richtig (%3 %) – noch nicht bestanden (ab %4 %)', score, total, pct(score, total), Math.round(PASS * 100));
@@ -3729,6 +3781,7 @@ function check(x, ue) {
   refreshBadges();
 }
 function show(x, ue) {
+  observeVisual(x,ue);
   const S = exState[x.id]; S.shown = true;
   ue.querySelectorAll('.gr-it').forEach((el, i) => {
     const it = x.items[i], s = el.querySelector('.gr-sol'), wasOk = el.classList.contains('ok');

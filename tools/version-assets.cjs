@@ -35,6 +35,7 @@ const files = [
   "js/pages.js",
   "js/email-verification.js",
   "grammatik/catalog.js",
+  "grammatik/liv-topics.json",
   "grammatik/grammatik.js",
   "grammatik/illustrations.js",
   "grammatik/pronouns.mjs",

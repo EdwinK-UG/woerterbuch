@@ -108,6 +108,7 @@ window.LivStep=(()=>{
         <button type="button" data-act="study:read">${icon('BookOpen')}Read</button><button type="button" data-act="study:listen">${icon('Headphones')}Listen</button>
         <button type="button" data-act="packs">${icon('PencilLine')}Practise</button></div>
         <h2>If you want more</h2><div class="st-links"><button type="button" data-act="film">${icon(env.more?'Clapperboard':'Film')}The whole film</button>${(env.more||[]).map(([a,n,t])=>`<button type="button" data-act="${a}">${icon(n)}${t}</button>`).join('')}<button type="button" data-act="contents">${icon('BookOpen')}Grammar page</button></div></div></div>`;
+    env.visuals?.offer(env.root.querySelector('.st-begin'));
     env.root.querySelectorAll('[data-art]').forEach(cv=>show(cv,cv.dataset.art.includes('|')?cv.dataset.art:shotOf(cv.dataset.art),{still:true,pose:1.35,quiet:true}));
   }
 
@@ -126,6 +127,17 @@ window.LivStep=(()=>{
     env.root.querySelector('.st-jump select').onchange=e=>open(clip,Number(e.target.value),S.from);
     S.view=wide?show(env.root.querySelector('.st-picture canvas'),s.shot,{hold:s.kind==='gap'||s.kind==='build'?1.35:undefined}):null;
     S.solved=false;S.missed=false;S.shown=false;S.built=0;
+    if (env.visuals && !S.from) {
+      if (s.kind==='keep') env.visuals.offer(env.root.querySelector('.st-body'));
+      if (s.kind==='gap') {
+        const practice=env.visuals;
+        const mark = S.mark = (outcome,key) => practice.observe(s.de,s.right,key,outcome!=='answer');
+        if (env.callActive?.()) mark('assisted');
+        env.root.querySelector('.st-play').addEventListener('click', e => {
+          if (e.target.closest('[data-ask-liv]')) mark('assisted');
+        }, true);
+      }
+    }
     tutor?.tell('step',{at:context()});
     if(s.kind==='ear'&&s.opts)env.root.querySelectorAll('.st-pick canvas').forEach((cv,k)=>show(cv,s.opts[k],{hold:1.35,quiet:true}));
     if(['say','keep','you'].includes(s.kind))forward();
@@ -184,6 +196,8 @@ window.LivStep=(()=>{
   }
   function hear(slow,intro){
     const s=lesson().clips[S.clip].steps[S.i];if(!s.au)return;
+    // A replay of a gap contains the missing word. After an answer the first result is locked.
+    S.mark?.('assisted');
     const parts=intro&&s.intro?[s.intro,s.au]:[s.au], el=env.root.querySelector(slow?'[data-go="slow"]':'[data-go="again"].st-pill');
     speak(parts,{slow,el,start:()=>{
       if(S?.view)S.view.act=performance.now();
@@ -195,6 +209,7 @@ window.LivStep=(()=>{
   function answer(ok,el,s,key){
     const note=env.root.querySelector('.st-say');
     if(S.solved)return hear(false);
+    S.mark?.(S.shown || env.callActive?.() ? 'assisted' : 'answer',key);
     if(!ok){
       const twice=S.missed;S.missed=true;el.classList.add('st-no');tutor?.tell('mistake',{at:context(),chose:s.kind==='gap'?String(key):s.kind==='build'?el.textContent:s.text?s.text[key]:'picture '+(key+1)});
       note.innerHTML=rich(s.fb[key]||'Listen once more.')+' '+'Try again.'+(twice?' '+btn('answer','Show me the answer','st-show'):'');note.className='st-say st-hint';inView(note);
@@ -223,6 +238,7 @@ window.LivStep=(()=>{
     if(S.built===list.length)answer(true,slot,s,n);
   }
   function open(clip,i,from){
+    S?.mark?.('skipped');
     const p=store();S={clip,from,i:0};
     const last=lesson().clips[clip].steps.length-1;S.i=i??(from||p.done[clip]?0:Math.min(p.at[clip]||0,last));
     if(from)p.open=null;else{
@@ -235,7 +251,7 @@ window.LivStep=(()=>{
     LivHelp.setup({chapter:here(),lines:lines()});
     env.save();stop();step();env.root.focus({preventScroll:true});scrollTo(0,0);
   }
-  function home(){stop();S=null;store().open=null;LivHelp.setup({chapter:number,lines:env.lines});env.save();overview();scrollTo(0,0)}
+  function home(){S?.mark?.('skipped');stop();S=null;store().open=null;LivHelp.setup({chapter:number,lines:env.lines});env.save();overview();scrollTo(0,0)}
   function click(e){
     const el=e.target.closest('[data-go]');if(!el||el.disabled||!env)return;
     const [act,arg]=el.dataset.go.split(':'), n=+arg, p=store();
@@ -319,7 +335,7 @@ window.LivStep=(()=>{
     play:()=>S&&hear(false),slowly:()=>S&&hear(true),
     next:()=>env?.root.querySelector('[data-go="next"]')?.click(),back:()=>env?.root.querySelector('[data-go="prev"]')?.click(),
     scene:n=>{if(env&&own().clips[n-1])open(n-1,0)},home:()=>env?.root.querySelector('[data-go="home"]')?.click(),
-    hint:text=>{const at=env?.root.querySelector('.st-say,.st-you span');if(at){at.textContent=text;inView(at)}},
+    hint:text=>{const at=env?.root.querySelector('.st-say,.st-you span');if(at){S?.mark?.('assisted');at.textContent=text;inView(at)}},
     refresh:()=>{if(env&&S&&env.root.querySelector('.st-forward [data-go="next"]'))forward()}};
   tutor?.connect(desk);
 
@@ -335,7 +351,7 @@ window.LivStep=(()=>{
     // a scene from another chapter that arrived late: show its card, but never interrupt an open scene
     joined(){if(env&&!S&&env.root.querySelector('.st-home'))overview()},
     mount(e){env=e;LivHelp.from(task);tutor?.connect(desk);const p=store();if(p.open!=null&&own().clips[p.open])open(p.open);else overview()},
-    leave(){stop();live=[];S=null},
+    leave(){S?.mark?.('skipped');stop();live=[];S=null},
     // Readings and listening stories show the scene that fits their text.
     artwork:{
       still:(i,mini,own)=>`<canvas data-art="${env?.esc?env.esc(own||lesson().reading[i-1]):(own||lesson().reading[i-1]).replace(/"/g,'&quot;')}" aria-hidden="true"></canvas>`,
