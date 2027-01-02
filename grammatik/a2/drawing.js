@@ -1,6 +1,6 @@
-import { createVillage } from '../dorf/village.js?v=8';
-import { a1Art, a1Art30, a1Garland, a1Outdoor, a1Shop } from '../a1/drawing.js?v=3';
-import { opaHands } from './opa-hands.js?v=1';
+import { createVillage } from '../dorf/village.js?v=2479475698';
+import { a1Art, a1Art30, a1Garland, a1Outdoor, a1Shop } from '../a1/drawing.js?v=3606322212';
+import { opaHands } from './opa-hands.js?v=2202669008';
 
 const artWord = (key) => sceneData.artText?.[key] || '';
 let sceneData = { setStart: {} };

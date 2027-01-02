@@ -1,4 +1,4 @@
-import { createVillage } from '../dorf/village.js';
+import { createVillage } from '../dorf/village.js?v=2479475698';
 let currentScene;
 const artWord = (id) => currentScene?.artText?.[id] || '';
 export function prepareArt(scene) { currentScene = scene; }

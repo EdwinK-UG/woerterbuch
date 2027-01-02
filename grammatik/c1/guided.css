@@ -35,3 +35,60 @@
     display: inline-flex;
   }
 }
+
+/* full screen: the picture as large as it fits, its buttons below it, or beside it on a phone held sideways */
+.max body {
+  display: grid;
+  align-items: center;
+  min-height: 100dvh;
+  margin: 0;
+  background: #10161a;
+}
+.max #transport,
+.max #transport button,
+.max #transport time {
+  color: #f3f1e9;
+}
+.max :is(#play, #toggle) {
+  background: #ffffff24;
+}
+.max header {
+  display: none;
+}
+.max body .wrap.wrap {
+  width: min(100%, (100dvh - 120px) * 16 / 9);
+  margin: auto;
+  padding: 0;
+}
+.max .stage,
+.max .screen .stage {
+  border-radius: 0;
+}
+@media (max-height: 530px) and (orientation: landscape) {
+  .max body .wrap.wrap {
+    width: auto;
+    margin: 0;
+    padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left);
+  }
+  .max .screen.screen,
+  .max .wrap #cinema {
+    display: grid;
+    grid-template-columns: min(100% - 152px, 100dvh * 16 / 9) minmax(0, 1fr);
+    align-items: center;
+    min-height: 100dvh;
+  }
+  .max .wrap main {
+    display: block;
+  }
+  .max .wrap .stage {
+    height: auto;
+    display: block;
+  }
+  .max :is(.tools, .buttons) {
+    flex-wrap: wrap;
+  }
+  .max :is(.track, .bar) {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+}

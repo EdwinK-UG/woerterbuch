@@ -1,7 +1,7 @@
 // The voice of a C1 film leads, the picture follows. The recording plays from its first word to its
 // last without being moved: on a phone every move inside a running recording is heard as a gap, a
 // repeated word or a skipped one. Only the viewer's own jump starts a line somewhere in the middle.
-import { ahead, clipTime, sceneTime } from './pace.js';
+import { ahead, clipTime, sceneTime } from './pace.js?v=1819208732';
 
 export const LIMITS = { start: 3, still: 1.5, near: 0.06, far: 0.6 }; // seconds
 

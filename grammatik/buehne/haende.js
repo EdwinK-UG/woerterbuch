@@ -9,6 +9,7 @@
 
    The figure's own animation goes on (breathing, blinking, talking). Just before each picture of it is drawn, both arms are turned
    (two bones: shoulder to elbow, elbow to wrist) so that the hand is where it should be, and set back afterwards. */
+import { gripGoals } from './griff.js?v=1465384321';
 const RAD = Math.PI / 180, ease = (k) => k * k * (3 - 2 * k), GRIP = 0.075;          // metres from the wrist to what the closed hand holds
 const turn = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
 
@@ -18,7 +19,7 @@ export function createHaende(B, props) {
 
   function hands(v) {
     for (const [key, o] of Object.entries(v)) {
-      const h = state(key); arm(A[key]);
+      const h = state(key); arm(A[key]); h.film = !!o && ('r' in o || 'l' in o ? !!(o.r || o.l) : h.film);
       if (o === null) { h.r.goal = h.l.goal = null; h.wantLook = h.wantLean = 0; continue; }
       for (const s of ['r', 'l']) if (s in o) { const q = h[s]; if (o[s] && !q.goal && q.k < 0.02) q.x = null; q.goal = o[s] || null; q.since = S.t; if (B.fresh()) q.k = o[s] ? 0.999 : 0; }
       if ('look' in o) h.wantLook = o.look || 0; if ('lean' in o) h.wantLean = o.lean || 0;
@@ -38,6 +39,14 @@ export function createHaende(B, props) {
   function strokes(t) { const line = 1.9, u = (t % line) / line, on = u < 0.86, w = on ? u / 0.86 : 1 - (u - 0.86) / 0.14; return [0.075 * (w - 0.5) + (on ? 0.007 * Math.sin(t * 23) : 0), on ? 0.008 * Math.abs(Math.sin(t * 17)) : 0.02 * Math.sin(Math.PI * (u - 0.86) / 0.14)]; }
 
   B.onFrame.push((t, dt) => {
+    // what a film only puts beside a person is held, too (griff.js), unless the film leads these hands itself
+    for (const a of Object.values(A)) arm(a);
+    const grips = gripGoals(props.P.values(), A), cut = S.t - (S.cutAt ?? -9) < 0.1;
+    for (const key of Object.keys(A)) {
+      const want = grips.get(key), h = want ? state(key) : H.get(key); if (!h || h.film) continue;
+      for (const s of ['r', 'l']) { const q = h[s], g = want && want[s]; if (g) { if (!q.goal && q.k < 0.02) { q.x = null; if (cut) q.k = 0.999; } q.goal = g; } else if (q.goal && q.goal.auto) q.goal = null; }
+      if (want) h.watch = true;
+    }
     for (const [key, h] of H) {
       const a = A[key]; if (!a) continue; const e = Math.min(1, dt * 7);
       h.look += (h.wantLook - h.look) * e; h.lean += (h.wantLean - h.lean) * e;

@@ -252,10 +252,16 @@ function mount(o) {
   // ---------- the film
   const hasPicture=step=>!['intro','task','end'].includes(step.kind);
   const stage=()=>film?.size(main.dataset.kind!=='watch');
+  // on a phone the bar with Back and Next would cover the buttons of a playing film: the page moves up just enough
+  function reveal(){
+    if(main.dataset.kind!=='watch'||film.frame.classList.contains('werk-max'))return;
+    const f=filmBox.getBoundingClientRect(), by=Math.min(f.bottom-Math.min($('.cg-nav').getBoundingClientRect().top,innerHeight),f.top);
+    if(by>0)scrollBy({top:Math.ceil(by),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+  }
   function startFilm(index){
     filmBox.classList.add('busy');
     film=window.C1Film.open({holder:filmBox,src:o.film,title:c.title,signal,index,audio:o.audio,sound:id=>story?.line(id),
-      onTouch:()=>tutor?.stop(),texts:{play:'▶ '+T('Play clip','Clip starten'),again:'▶ '+T('Watch again','Noch einmal'),seek:T('Seek in this clip','Im Clip springen'),seeking:T('Seeking…','Suche…')},
+      onTouch:()=>tutor?.stop(), onClick:reveal,texts:{play:'▶ '+T('Play clip','Clip starten'),again:'▶ '+T('Watch again','Noch einmal'),seek:T('Seek in this clip','Im Clip springen'),seeking:T('Seeking…','Suche…')},
       onIdea(k,state){ if(ready()&&watching()){ if(state==='play'){ if(k!==idea||heard){idea=k;heard=false;read();} } else {idea=k;over();} } },
       onDone(){ if(ready()&&watching()){ idea=Math.max(idea,ideas().length-1); over(); notice(''); } }});
     standing=index;

@@ -439,11 +439,9 @@ body:fullscreen {
   }
   select {
     order: 3;
+    font-size: 16px;
     flex: 1 0 100%;
     max-width: 100%;
-  }
-  #wide {
-    display: none;
   }
   .primary {
     padding: 0 12px;
@@ -509,10 +507,8 @@ body:fullscreen {
   .tools {
     gap: 2px;
   }
-  #wide {
-    display: none;
-  }
   select {
+    font-size: 16px;
     max-width: 100%;
   }
   .game .grid {

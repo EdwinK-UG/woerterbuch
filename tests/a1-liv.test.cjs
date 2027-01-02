@@ -66,7 +66,7 @@ test("chapter 2 checks access before opening Liv and keeps exercise links on cou
   Object.assign(context,{
     READY:{2:true},lessonFilm:null,isV:()=>false,allowed:()=>false,chLevel:()=>'A1',
     H:x=>x,lockBtn:()=>'',icons(){},c1Films:new Set(),onCh:()=>true,helpLang:()=>'de',
-    loadChapter:async n=>calls.push(['load',n]),openLiv:n=>calls.push(['liv',n]),warmLesson(){},
+    loadChapter:async n=>calls.push(['load',n]),openLiv:n=>calls.push(['liv',n]),warmLesson(){},warmFilm(){},
     render:(chapter,anchor)=>calls.push(['course',chapter.n,anchor]),jump(){},notePlace(){},pull:async()=>{}
   });
   await context.chapter(2,'liv');

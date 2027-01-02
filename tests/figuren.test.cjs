@@ -6,13 +6,14 @@ const { test } = require('node:test'), assert = require('node:assert/strict'), f
 const { JSDOM } = require('jsdom');
 const ROOT = path.join(__dirname, '..'), read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const until = async (ready) => { for (const end = Date.now() + 10000; !ready() && Date.now() < end;) await sleep(5); };   // (a busy computer takes longer)
 const TEXT = { msg: 'not loading', again: 'try again', loading: 'loading' };
 
 function setup({ fetch = async () => ({ ok: true, arrayBuffer: async () => new ArrayBuffer(8) }), engine = async () => ({ lib: true }), pauses = [5, 5], slow = 1000 } = {}) {
   const dom = new JSDOM('<div id="stage"></div>', { url: 'https://local.test/grammatik/a1/index.html' }), w = dom.window, calls = [];
-  const context = vm.createContext({ window: w, URL, document: w.document, addEventListener: w.addEventListener.bind(w), console: { warn() {} }, setTimeout, clearTimeout,
+  const context = vm.createContext({ window: w, URL, Blob, Uint8Array, document: w.document, addEventListener: w.addEventListener.bind(w), console: { warn() {} }, setTimeout, clearTimeout,
     fetch: (src, o) => { calls.push({ src, o }); return fetch(src, calls.length, o); } });
-  const M = vm.runInContext(read('grammatik/buehne/figuren.js').replace(/export /g, '') + ';({ createJob, createFiguren, loadEngine, makeRive, HOSTS })', context);
+  const M = vm.runInContext(read('grammatik/buehne/figuren.js').replace(/export /g, '') + ';({ createJob, createFiguren, loadEngine, makeRive, HOSTS, ENGINE })', context);
   const box = w.document.getElementById('stage');
   return { M, w, calls, box, F: M.createFiguren({ box, text: TEXT, engine, pauses, slow }), note: () => box.querySelector('#nofig'), button: () => box.querySelector('#nofig button') };
 }
@@ -37,20 +38,29 @@ test('a lasting failure: the wait goes on, the message and its button show, and 
   let up = false, n = 0; const t = setup({ engine: async () => { n++; if (!up) throw Error('offline'); return 'lib'; } });
   t.F.add('liv', 'liv.riv', async () => 'liv');
   let ready = false; const w = t.F.wait(['liv']).then(() => { ready = true; });
-  await sleep(80);
+  await until(() => t.button()); await sleep(40);
   assert.equal(n, 3, 'a few tries, then no more'); assert.equal(ready, false, 'no film without its characters');
   assert.equal(t.note().querySelector('[role="alert"]').textContent, TEXT.msg);
   assert.equal(t.button().textContent, TEXT.again); assert.equal(t.button().disabled, false);
   t.button().click(); assert.equal(t.button().disabled, true); assert.equal(t.button().textContent, TEXT.loading);
-  await sleep(80); assert.equal(n, 6); assert.equal(t.button().disabled, false, 'still down: the button is back'); assert.equal(ready, false);
+  await until(() => !t.button().disabled); assert.equal(n, 6); assert.equal(t.button().disabled, false, 'still down: the button is back'); assert.equal(ready, false);
   up = true; t.button().click(); await w;
   assert.equal(ready, true); assert.equal(t.note(), null, 'the message is gone');
+});
+
+test('the rest of a failed try still arriving is no progress: the button stays and a tap starts the engine again', async () => {
+  let up = false, n = 0; const late = [];
+  const t = setup({ engine: async (i, moving) => { n++; if (!up) { late.push(moving); throw Error('rive.js'); } return 'lib'; } });
+  t.F.add('liv', 'liv.riv', async () => 'liv'); const w = t.F.wait(['liv']);
+  await until(() => t.button()); late.forEach((moving) => moving());      // its rive.wasm comes in after all
+  assert.equal(t.button().disabled, false); assert.equal(n, 3);
+  up = true; t.button().click(); await w; assert.equal(n, 4); assert.equal(t.note(), null);
 });
 
 test('when the connection comes back, the film goes on without a tap', async () => {
   let up = false; const t = setup({ engine: async () => { if (!up) throw Error('offline'); return 'lib'; } });
   t.F.add('liv', 'liv.riv', async () => 'liv'); const w = t.F.wait(['liv']);
-  await sleep(80); assert.ok(t.note());
+  await until(() => t.note()); assert.ok(t.note());
   up = true; t.w.dispatchEvent(new t.w.Event('online')); await w; assert.equal(t.note(), null);
 });
 
@@ -96,10 +106,12 @@ test('the engine: each try is a fresh copy, the servers take turns, and wasm fai
   for (const [i, host] of t.M.HOSTS.entries()) {
     const result = await run(i, 'load');
     assert.equal((await result.p).n, i);
-    assert.equal(result.src, new URL(host + 'rive.js', doc.baseURI).href);
-    assert.equal(wasm[i], new URL(host + 'rive.wasm', doc.baseURI).href);
+    assert.equal(result.src, new URL(host + 'rive.js?v=' + t.M.ENGINE, doc.baseURI).href);
+    assert.equal(t.calls[i].src, new URL(host + 'rive.wasm?v=' + t.M.ENGINE, doc.baseURI).href, 'the wasm is asked for together with the script');
+    assert.match(wasm[i], /^blob:/, 'the engine gets the bytes that are here already');
   }
-  assert.equal(new URL(wasm[0]).origin, t.w.location.origin, 'the site already has a matched pair');
+  assert.equal(t.calls.length, t.M.HOSTS.length, 'one download each');
+  assert.equal(new URL(t.calls[0].src).origin, t.w.location.origin, 'the site already has a matched pair');
   assert.ok(t.M.HOSTS.slice(1).every(h => h.endsWith('/@rive-app/canvas@2.49.0/')));
   await assert.rejects((await run(2, 'error')).p);
   await assert.rejects((await run(2, 'load', results[1])).p, /wasm/);
@@ -117,6 +129,26 @@ test('a mirror can finish a stuck first attempt without a tap', async () => {
   attempts[0]('late');
   await first;
   assert.equal(job.value, 'mirror');
+});
+
+test('a slow engine that keeps arriving is never fetched a second time, and no message covers the film', async () => {
+  const { M } = setup(); let tries = 0;
+  const job = M.createJob(async (n, moving) => { tries++; for (let i = 0; i < 12; i++) { await sleep(15); moving(); } return 'whole'; }, undefined, { slow: 60, fallbackAfter: 40 });
+  await job.run();
+  assert.equal(job.value, 'whole'); assert.equal(tries, 1); assert.equal(job.told, false);
+});
+
+test('an engine that stops halfway brings in the mirror', async () => {
+  const { M } = setup(), tries = [];
+  const job = M.createJob((n, moving) => new Promise((ok) => { tries.push(n); moving(); if (n) ok('mirror'); }), undefined, { slow: 400, fallbackAfter: 20 });
+  job.run(); assert.equal(await job.ready, 'mirror'); assert.deepEqual(tries, [0, 1]);
+});
+
+test('after the message, a retry that hangs too offers the button again', async () => {
+  const { M } = setup();
+  const job = M.createJob(() => new Promise(() => {}), undefined, { slow: 20 });
+  job.run(); await sleep(50); assert.equal(job.stuck, true);
+  job.run(); assert.equal(job.stuck, false); await sleep(50); assert.equal(job.stuck, true);
 });
 
 test('cast files download during engine startup, but drawing waits for it', async () => {
@@ -146,6 +178,6 @@ test('both players use the shared loader, wait for it, and the pages preload the
   assert.match(stage, /if \(opening.length\) await need\(\.\.\.opening\)/);
   assert.match(stage, /await figuren\.wait\(\[keys\[0\]\]\);\n\s*\$\('goWatch'\)\.disabled = false/, 'the start buttons wait too');
   assert.match(stage, /await figuren\.wait\(ks, check\); while \(ks\.some\(\(k\) => !A\[k\]\.clean\)\)/);
-  const { HOSTS } = setup().M;
-  for (const p of ['a1', 'a2', 'b1', 'klammer', 'jagd', 'angaben', 'sprechen', 'dorf']) assert.ok(read(`grammatik/${p}/index.html`).includes(`href="${HOSTS[0]}rive.js" as="script" crossorigin`), p);
+  const { HOSTS, ENGINE } = setup().M;
+  for (const p of ['a1', 'a2', 'b1', 'klammer', 'jagd', 'angaben', 'sprechen', 'dorf']) assert.ok(read(`grammatik/${p}/index.html`).includes(`href="${HOSTS[0]}rive.js?v=${ENGINE}" as="script" crossorigin`), p);
 });

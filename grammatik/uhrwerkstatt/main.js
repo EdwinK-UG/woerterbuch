@@ -1,10 +1,10 @@
 /* C1 chapter 6 as a film in 3D: Opa Sepp's grandfather clock in Meister Anton's workshop, then ten practice rounds.
    Everything of the lesson (words, boards, film parts, pictures, voices) is private: it comes with the chapter's signed
    cues from the page around this frame. The film was drawn in Blender; the boards and subtitles are laid over it here. */
-import { createFilm } from './film.js?v=2';
-import { mk, buildBoards, capHTML } from './tafel.js?v=1';
-import * as klang from './klang.js?v=1';
-import { createTempo, speedButton } from '../c1/tempo.js?v=1';
+import { createFilm } from './film.js?v=2991599447';
+import { mk, buildBoards, capHTML } from './tafel.js?v=1140479732';
+import * as klang from './klang.js?v=3682862334';
+import { createTempo, speedButton } from '../c1/tempo.js?v=733580097';
 
 const TAG = 'k413-film|', HERE = parent === window ? null : parent, $ = (s) => document.querySelector(s), root = document.documentElement;
 const post = (m) => HERE?.postMessage(m, location.origin), fromHost = (e) => e.source === HERE && e.origin === location.origin;

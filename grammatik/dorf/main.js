@@ -4,9 +4,9 @@
    private lines file (opened with ?local from the git-ignored .local/a1k1/, embedded from the lesson page).
    Mobile first: the picture keeps a fixed shape (4:3 on phones) with captions inside the picture; only the
    characters a scene needs are loaded first, the rest while Elisa speaks. */
-import { createVillage, PLACES, BRIDGE } from './village.js?v=1';
-import { createFiguren, makeRive } from '../buehne/figuren.js?v=20';
-import { createTon } from '../buehne/ton.js?v=4';
+import { createVillage, PLACES, BRIDGE } from './village.js?v=2479475698';
+import { createFiguren, makeRive } from '../buehne/figuren.js?v=3214535082';
+import { createTon } from '../buehne/ton.js?v=2133598490';
 
 const $ = (id) => document.getElementById(id);
 const qs = new URLSearchParams(location.search);

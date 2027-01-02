@@ -15,7 +15,8 @@
 const GUIDED = `html.guided,html.guided body{background:transparent;margin:0}
 html.guided #app{max-width:none}html.guided #stage{border-radius:0}
 html.guided :is(#try,#prev,#next,#dots,#score,#start h2,#start p,#load,#goTry,#meta){display:none!important}
-html.guided #panel{visibility:visible!important;flex-direction:row;align-items:center;gap:12px}html.guided #clip-track{flex:1;order:1}
+html.guided #panel{visibility:visible!important;flex-direction:row;align-items:center;gap:12px}
+html.guided #ctl{order:-1;flex:none}html.guided #clip-track{flex:1;min-width:0}
 #clip-track{display:flex;align-items:center;gap:12px;color:var(--mut);font:600 13px system-ui;font-variant-numeric:tabular-nums}
 #clip-track input{min-width:0;flex:1;cursor:pointer;accent-color:#207659;margin:0;height:32px}
 #clip-track output{min-width:4ch;text-align:end}
@@ -62,7 +63,7 @@ function scenePlayer(win, sound, done, texts, tell) {
   let shown = '';
   async function moment(where) {
     const name = win.innerWidth + '/' + k + JSON.stringify(where); if (shown === name) return true;
-    calm(); shown = ''; const me = turn; S.scenes = [all[k]]; S.scene = 0; S.onEnd = null;
+    calm(); shown = ''; const me = turn; S.scenes = [all[k]]; S.act0 = k; S.scene = 0; S.onEnd = null;
     B.watch(0, { part: 'watch', index: 1, take: 1, ...where });
     const late = Date.now() + 15000; while (me === turn && S.feedbackSeeking && Date.now() < late) await wait(50);
     if (me !== turn) return false;
@@ -143,11 +144,13 @@ function scenePlayer(win, sound, done, texts, tell) {
       const pending = moment({ ms: 3200 }); // everyone is on stage by then
       const me = turn; await pending;
       if (me !== turn) return;
+      B.voicesOf(i);                               // its first voices are here before the tap
       root.classList.add('poster'); box.hidden = false; box.style.display = '';
     },
-    ahead() {},
+    ahead() {},                                    // (the next section's voices would push out the ones this section needs)
     play() {
-      unlock(); calm(); shown = ''; root.classList.remove('bare', 'poster'); box.style.display = 'none'; S.scenes = [all[k]]; S.scene = 0;
+      calm(); B.unlock(); shown = '';              // in the learner's tap: the first voice may come seconds later
+      root.classList.remove('bare', 'poster'); box.style.display = 'none'; S.scenes = [all[k]]; S.act0 = k; S.scene = 0;
       progress(0); S.onEnd = ended; finished = false; on = 0; halted = -1; slower = false; tell(0, 'play');
       B.watch(0);
     },
@@ -157,6 +160,7 @@ function scenePlayer(win, sound, done, texts, tell) {
       if (!x || !n) { player.play(); slower = !!slow; return; }
       if (halted === n && S.mode === 'watch' && S.paused) { halted = -1; slower = !!slow; tell(n, 'play'); toggle.call(play); return; }
       root.classList.remove('bare', 'poster'); box.style.display = 'none';
+      B.unlock();                                  // in the learner's tap, before the way to the picture
       const pending = moment({ cue: x.from[0], take: x.from[2], cueMs: Math.round(1000 * x.from[1]) }), me = turn;
       if (!await pending || me !== turn) return;
       shown = ''; S.onEnd = ended; finished = false; on = n; halted = -1; slower = !!slow; tell(n, 'play'); toggle.call(play);
@@ -193,10 +197,9 @@ function scenePlayer(win, sound, done, texts, tell) {
     pause() { resume = false; hush(); if (S.mode === 'watch' && !S.paused && !S.feedbackSeeking) B.setPaused(true); }
   };
   const toggle = play.onclick;
-  // a phone lets the voices play when they are woken inside the tap; the stage does that when it goes on after a jump
-  const unlock = () => { if (S.paused && S.mode === 'watch') toggle.call(play); };
   play.onclick = () => {
     if (finished || root.classList.contains('poster') || S.mode === 'idle') player.play();
+    else if (halted >= 0 && S.paused) player.idea(halted);
     else toggle.call(play);
   };
   B.$('goWatch').onclick = () => player.play();
@@ -229,13 +232,13 @@ function open(o) {
     }, { signal: o.signal });
     o.signal.addEventListener('abort', () => no(Error('left')), { once: true });
   });
-  promise.then(() => { for (const n of ['pointerdown', 'keydown']) frame.contentDocument?.addEventListener(n, o.onTouch, { capture: true, signal: o.signal }); }, () => {});
+  promise.then(() => { for (const n of ['pointerdown', 'keydown']) frame.contentDocument?.addEventListener(n, o.onTouch, { capture: true, signal: o.signal }); frame.contentDocument?.addEventListener('click', () => o.onClick?.(), { signal: o.signal }); }, () => {});
   // a scene fills whatever height it gets: the picture is 16:9 (taller on a phone), with room for its caption while it plays
   // Its words need about a phone's width: in a smaller place (next to Liv's window) the whole picture is scaled down instead.
   const size = bare => {
     if (!scene) return;
     const room = o.holder.clientWidth, w = bare ? Math.max(room, Math.min(innerWidth, 420)) : room, k = room / w, pic = w < 520 ? w * 0.72 : w * 9 / 16;
-    const h = Math.round(pic + (bare ? 0 : w < 520 ? 120 : 111)), small = k < 1;
+    const whole = Math.round(pic + (bare ? 0 : w < 520 ? 143 : 111)), h = !bare && innerHeight < 480 ? Math.min(whole, Math.max(300, innerHeight)) : whole, small = k < 1;
     Object.assign(frame.style, { height: h + 'px', width: small ? w + 'px' : '', transform: small ? `scale(${k})` : '', transformOrigin: small ? '0 0' : '' });
     o.holder.style.height = small ? Math.round(h * k) + 'px' : '';
   };

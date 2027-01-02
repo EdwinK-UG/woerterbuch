@@ -1,10 +1,12 @@
-import { createHaende } from './haende.js';
-import { viewingTime } from './pace.js';
-import { createVoice } from './voice.js?v=4';
-import { createTempo, speedButton } from './tempo.js?v=1';
+import { createHaende } from './haende.js?v=872462017';
+import { viewingTime } from './pace.js?v=1819208732';
+import { createVoice } from './voice.js?v=2861184641';
+import { createTempo, speedButton } from './tempo.js?v=733580097';
+import { fullScreen } from './full.js?v=387026308';
 
 // The private lesson supplies all speech, text, practice and drawing labels.
 export async function mount(film, listen) {
+  let full;
   const captions = film.labels;
 
   // cast
@@ -2132,6 +2134,7 @@ export async function mount(film, listen) {
     }
     if (pos >= duration) {
       window.frameElement?.dkClip?.done();
+      if (film.part != null) full.leave();
       run = false;
       hero();
       stopVoice();
@@ -2173,9 +2176,7 @@ export async function mount(film, listen) {
       $('notice').textContent = '';
     };
     speedButton(tempo, $('wide'));
-    $('wide').onclick = () =>
-      document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
-    if (!document.fullscreenEnabled) $('wide').hidden = true;
+    full = fullScreen($('wide'));
     $('read').ontoggle = () => {
       if ($('read').open && run) toggle();
     };

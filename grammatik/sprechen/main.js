@@ -4,8 +4,8 @@
    both through the Worker (/speak/turn); this page never sees a key. Only the founder and people with one of the
    founder's access codes can use it (the Worker checks every turn).
    ?ch=5 the chapter (internal id). ?local: a pretend Liv for checking the page offline; ?local&live: the real Worker. */
-import { createStage, $, LOCAL, EMBED } from '../buehne/stage.js?v=24';
-import { createWerkstatt } from '../buehne/sets/werkstatt.js?v=8';
+import { createStage, $, LOCAL, EMBED } from '../buehne/stage.js?v=2248705470';
+import { createWerkstatt } from '../buehne/sets/werkstatt.js?v=1836895033';
 
 const qs = new URLSearchParams(location.search);
 const CHAPTER = /^\d{1,4}$/.test(qs.get('ch') || '') ? qs.get('ch') : '5';

@@ -233,3 +233,21 @@ test('a line that is nearly here is waited for, not downloaded a second time; th
   t.ton.prepare(['x']); assert.ok(asked.includes('no c') && asked.includes('no d'), 'a jump lets go of the others');
   open.get('c')(); open.get('x')(); await ready;
 });
+
+test('a first line that is still on its way: refused on an iPhone unless the start tap itself woke the players', async () => {
+  for (const woken of [false, true]) {
+    let here; const t = setup({ phone: iphone, fetch: () => new Promise((ok) => { here = () => ok({ ok: true, blob: async () => ({ size: 4, url: 'blob:a' }) }); }) });
+    t.ton.prepare('a'); if (woken) t.press(() => t.ton.unlock());
+    const line = t.say('a'); line.catch(() => {}); await sleep(20); here(); await sleep(20);
+    assert.equal(!!t.box, !woken, woken ? 'it plays' : 'the box "Turn the sound on"');
+    if (woken) { t.ton.playing[0].ends(); assert.equal(await line, 'heard'); } else t.jump();
+  }
+});
+
+test('the C1 lesson’s own start button wakes the players first, and every clip gets its own voices ahead', () => {
+  const film = read('grammatik/c1/film.js'), play = film.slice(film.indexOf('    play() {'), film.indexOf('    still('));
+  assert.ok(play.indexOf('B.unlock()') > 0 && play.indexOf('B.unlock()') < play.indexOf('B.watch('), 'inside the tap, before anything that waits');
+  assert.match(film, /B\.voicesOf\(i\);[\s\S]*?classList\.add\('poster'\)/);
+  for (const m of film.matchAll(/S\.scenes = \[all\[k\]\];(.{12})/g)) assert.equal(m[1], ' S.act0 = k;');
+  assert.match(read('grammatik/buehne/stage.js'), /recordingOrder\(S\.lines\.acts\?\.slice\(from \+ \(S\.act0 \|\| 0\)\)/);
+});

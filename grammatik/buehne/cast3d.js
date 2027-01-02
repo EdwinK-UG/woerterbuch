@@ -8,7 +8,7 @@
      trig: { anton: 'ruhe:ai2' }    what the person does from now on when nothing else is asked of him
      trig: { anton: 'ruhe' }        back to that at once
    Only the clips of the scene on screen and of the next one are kept unpacked (phones have little room for pictures). */
-import { loadEngine } from './figuren.js?v=20';
+import { loadEngine } from './figuren.js?v=3214535082';
 
 let engine = null;
 export const rive3d = () => (engine ||= (async () => { for (let n = 0; ; n++) { try { const lib = await loadEngine(n); return await lib.RuntimeLoader.awaitInstance(); } catch (e) { if (n > 5) throw e; await new Promise((r) => setTimeout(r, 800 * (n + 1))); } } })());

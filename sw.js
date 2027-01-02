@@ -4,6 +4,8 @@ importScripts('release.js');
 //   again. A new version has a new ?v=, so updates arrive automatically and the old copy is removed.
 // - pictures from the picture service: kept on the device, so a picture seen once opens at once next time.
 //   "latest" pictures are refreshed in the background at most once a day; numbered ones never change.
+// - films and lessons (scripts, figures, drawn places): kept after the first time, so the next film starts at once.
+//   release.js holds a version for every folder; only the files of a changed folder are fetched again.
 // - the page itself: always asked from the network first (so changes show at once), the saved copy is used
 //   only when the network is slow (over 4 s) or offline.
 const DATA = 'wb-data', PICS = 'wb-pics-1', PIC_HOST = 'woerterbuch-bilder.edwin1kitaka.workers.dev', MAXPICS = 1500;
@@ -13,8 +15,23 @@ const cacheable = response => response.ok &&
   !/(?:^|,)\s*(?:private|no-store)\s*(?:=|,|$)/i.test(response.headers.get('Cache-Control') || '');
 const SCOPE = self.registration.scope;
 const SHELL = 'wb-shell-' + new URL(SCOPE).pathname + '-' + SHELL_RELEASE;
-// The player of the lessons with Liv: scripts, styles, fonts and pictures that were opened once. Every release starts a fresh set.
-const PARTS = 'wb-parts-' + new URL(SCOPE).pathname + '-' + SHELL_RELEASE;
+const PARTS = 'wb-films-' + new URL(SCOPE).pathname, MAXPARTS = 1500;
+// The version of the folder a file lives in; '' for a file that is not kept.
+function partVersion(pathname) {
+  const start = new URL(SCOPE).pathname;
+  if (!pathname.startsWith(start) || !/\.(?:m?js|css|svg|webp|woff2|json|riv|wasm)$/.test(pathname)) return '';
+  const dirs = pathname.slice(start.length).split('/').slice(0, -1), known = folder => Object.hasOwn(PART_VERSIONS, folder) ? PART_VERSIONS[folder] : '';
+  return dirs.length < 2 ? '' : known(dirs.slice(0, 3).join('/')) || known(dirs.slice(0, 2).join('/'));
+}
+// An address whose version was made from the file itself (npm run assets) never changes its content: it is kept as it is,
+// and a download the page has begun already is used. Any other file is stored under its address plus its folder's
+// version. The server sees that address, too: an old copy somewhere on the way can then never pass for the new one.
+const lasting = url => /[?&]v=(?:\d{6,}|\d+\.\d+\.\d+|[0-9a-f]{12})(?:&|$)/.test(url.search);
+function partKey(url) {
+  const version = partVersion(url.pathname); if (!version) return '';
+  if (lasting(url)) return url.href;
+  return url.origin + url.pathname + (url.search ? url.search + '&' : '?') + 'part=' + version;
+}
 self.addEventListener('install', event => event.waitUntil((async()=>{
   const cache=await caches.open(SHELL);
   const assets = await Promise.all(SHELL_ASSETS.map(async file => {
@@ -30,7 +47,8 @@ self.addEventListener('activate', event => event.waitUntil((async()=>{
   const prefix='wb-shell-'+new URL(SCOPE).pathname+'-';
   const releases=(await caches.keys()).filter(name=>name.startsWith(prefix));
   for(const name of releases.slice(0,-2))if(name!==SHELL)await caches.delete(name);
-  for(const name of await caches.keys())if(name.startsWith('wb-lessons-')||name.startsWith('wb-parts-'+new URL(SCOPE).pathname+'-')&&name!==PARTS)await caches.delete(name);
+  for(const name of await caches.keys())if(name.startsWith('wb-lessons-')||name.startsWith('wb-parts-'+new URL(SCOPE).pathname+'-'))await caches.delete(name);
+  await tidyParts().catch(()=>{});
   await self.clients.claim();
 })()));
 
@@ -61,6 +79,38 @@ async function cacheFirst(event, name, replaceOlder = false) {
     }));
   }
   return response;
+}
+
+// Files of an older version go; of the others, the oldest when there are very many.
+async function tidyParts() {
+  const cache = await caches.open(PARTS), keys = await cache.keys(), keep = [], seen = new Set();
+  for (const key of keys.reverse()) {                       // the newest first
+    const url = new URL(key.url), version = partVersion(url.pathname);
+    const good = version && (lasting(url) ? !seen.has(url.pathname) : url.searchParams.get('part') === version);
+    if (good) { seen.add(url.pathname); keep.unshift(key); } else await cache.delete(key);
+  }
+  for (const key of keep.slice(0, Math.max(0, keep.length - MAXPARTS))) await cache.delete(key);
+}
+
+// A page and the film inside it often ask for the same file at the same time: that is one download.
+const coming = new Map();
+let stored = 0;
+async function part(event, key) {
+  const cache = await caches.open(PARTS).catch(() => null), fresh = event.request.cache === 'reload';
+  const hit = !fresh && await cache?.match(key).catch(() => null);
+  if (hit) return hit;
+  let download = coming.get(key);
+  if (!download || fresh) {
+    // (a response without an address of its own: the page then sees the address it asked for)
+    download = fetch(key, { credentials: 'same-origin', cache: fresh ? 'reload' : 'default' }).then(r => r.ok && r.body
+      ? new Response(r.body, { headers: ['Content-Type', 'Cache-Control'].filter(h => r.headers.has(h)).map(h => [h, r.headers.get(h)]) }) : r);
+    coming.set(key, download);
+    const done = () => { if (coming.get(key) === download) coming.delete(key); };
+    saveInBackground(event, download.then(async r => {
+      if (cache && cacheable(r)) { await cache.put(key, r.clone()); if (++stored % 100 === 0) await tidyParts(); }
+    }).finally(done));
+  }
+  return (await download).clone();
 }
 
 async function trimPics(c) {
@@ -106,10 +156,8 @@ self.addEventListener('fetch', e => {
     return;
   }
 
-  if (/\/grammatik\/mit-liv\/.+\.(?:m?js|css|svg|webp|woff2)$/.test(u.pathname) && !req.headers.has('Range')) {
-    e.respondWith(cacheFirst(e, PARTS));
-    return;
-  }
+  const key = !req.headers.has('Range') && req.mode !== 'navigate' && partKey(u);
+  if (key) { e.respondWith(part(e, key)); return; }
 
   // Only the app's own start page is the offline shell; other pages (such as the course pages in
   // lernen/) load normally and must never replace the saved shell.

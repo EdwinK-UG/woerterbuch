@@ -23,7 +23,7 @@ function phone({ late = 0, tick = 0.05, refuse = '', freeze = Infinity } = {}) {
 }
 async function load() {
   const pace = 'data:text/javascript,' + encodeURIComponent(fs.readFileSync('grammatik/c1/pace.js', 'utf8'));
-  return import('data:text/javascript,' + encodeURIComponent(fs.readFileSync('grammatik/c1/voice.js', 'utf8').replace("'./pace.js'", JSON.stringify(pace))));
+  return import('data:text/javascript,' + encodeURIComponent(fs.readFileSync('grammatik/c1/voice.js', 'utf8').replace(/'\.\/pace\.js(?:\?v=\d+)?'/, JSON.stringify(pace))));
 }
 // plays one line as the film's loop does; returns where the picture was while each part was heard
 async function play(sound, audio, line, { from = 0, step = 0.04, max = 2000 } = {}) {

@@ -548,6 +548,7 @@ iframe.werk-max{position:fixed!important;inset:0!important;width:100vw!important
 .gr-ptab{width:100%;border-collapse:collapse;font-size:.9rem;background:var(--card);border-radius:1rem;overflow:hidden;border:1px solid var(--line)}
 .gr-ptab th,.gr-ptab td{padding:.55rem .7rem;border-bottom:1px solid var(--line2);text-align:left}
 .gr-ptab thead th{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);background:var(--panel)}
+.gr-popen{margin-top:.8rem}.gr-popen>summary{display:flex;align-items:center;gap:.6rem;min-height:48px;padding:.5rem .8rem;border:1px solid var(--line);border-radius:1rem;background:var(--card);font-weight:600;cursor:pointer}.gr-popen .gr-ptab{margin-top:.4rem}.gr-popen td+td{text-align:right;white-space:nowrap}
 .gr-ph td{background:var(--panel);font-size:.86rem}.gr-ph a{text-decoration:none}
 .gr-bar{height:.45rem;border-radius:999px;background:var(--line2);overflow:hidden;min-width:4rem}
 .gr-bar i{display:block;height:100%;border-radius:999px;background:var(--ok)}
@@ -584,6 +585,7 @@ iframe.werk-max{position:fixed!important;inset:0!important;width:100vw!important
 .gr-conjt div{background:var(--card);border-radius:.75rem;padding:.5rem .75rem;display:flex;align-items:baseline;gap:.6rem;border:1px solid var(--cream-b);animation:grin .35s both}
 .gr-conjt b{font-family:Inter,sans-serif;font-size:.8rem;color:var(--mut);width:5.2rem;flex:0 0 auto;font-weight:600}
 .gr-conjt span{font-family:Newsreader,serif;font-size:1.3rem}
+.gr-conjt .gr-say{margin-left:auto;align-self:center;width:28px;height:28px}
 .gr-conjt .end{color:var(--ac);font-weight:600;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
 @keyframes grin{from{opacity:0;transform:translateY(4px)}}
 .gr-cnote{font-size:.88rem;color:var(--cream-ink);margin:.6rem 0 0;min-height:1.3em}
@@ -1380,11 +1382,18 @@ async function progressView(m) {
   icons();
   await pull(); if (!location.hash.startsWith('#/' + m + '/fortschritt')) return;
   const me = acct(), at = attempts(), L = myLevel();
-  let rows = L ? `<tr><td colspan="5" class="sub">Für deine Note zählen die ${m === 'v' ? 'Themen' : 'Kapitel'} auf deinem Niveau ${H(L)} (dazu die Aufgaben deiner Lehrkraft).</td></tr>` : '';
+  const done = new Set(at.map(a => a.ch)), open = new Map();
+  let rows = '';
   for (const n of readyOf(m).filter(n => !L || chLevel(n) === L || !LVS.includes(chLevel(n)))) {
     const c = chapterSummary(n); if (!c) continue;
-    rows += `<tr class="gr-ph"><td colspan="5"><a href="${hashOf(n)}"><b>${isV(n) ? 'Thema ' + topicNo(n) : isRef(n) ? 'Nachschlagen' : 'Kapitel ' + gNo(n)}</b> · ${H(c.title)}</a> <span class="gr-lv ${c.level}">${c.level}</span></td></tr>`;
-    for (const x of c.exercises.filter(x => x.graded !== false)) {
+    const name = `<a href="${hashOf(n)}"><b>${isV(n) ? 'Thema ' + topicNo(n) : isRef(n) ? 'Nachschlagen' : 'Kapitel ' + gNo(n)}</b> · ${H(c.title)}</a>`, graded = c.exercises.filter(x => x.graded !== false);
+    // the exercises are listed once a chapter has a result; the others take one line each, folded away by level
+    if (!done.has(n)) {
+      open.set(c.level, [...open.get(c.level) || [], `<tr class="gr-ph"><td>${name}</td><td><small class="muted">${graded.length} Übungen</small></td></tr>`]);
+      continue;
+    }
+    rows += `<tr class="gr-ph"><td colspan="5">${name} <span class="gr-lv ${c.level}">${c.level}</span></td></tr>`;
+    for (const x of graded) {
       const mine = at.filter(a => a.ch === n && a.ex === x.id), b = best(n, x.id), last = mine[mine.length - 1];
       const p = b ? pct(b.score, b.total) : 0, ok = b && b.score / b.total >= PASS;
       rows += `<tr><td><a href="${hashOf(n)}/ue-${x.id}" style="color:inherit">${H(x.title)}</a></td>
@@ -1394,10 +1403,11 @@ async function progressView(m) {
     }
   }
   $('grpv').innerHTML = `<p class="sub">${me ? 'Deine Ergebnisse werden in deinem Konto gespeichert und sind auf allen Geräten da.' : 'Du bist nicht angemeldet: Die Ergebnisse sind nur in diesem Browser gespeichert. Melde dich an, dann werden sie in deinem Konto gesichert.'}
-    Bestanden ist eine Übung ab ${Math.round(PASS * 100)} % richtigen Antworten.</p>
+    Bestanden ist eine Übung ab ${Math.round(PASS * 100)} % richtigen Antworten.${L ? ` Für deine Note zählen die ${m === 'v' ? 'Themen' : 'Kapitel'} auf deinem Niveau ${H(L)} (dazu die Aufgaben deiner Lehrkraft).` : ''}</p>
     ${!me && window.ACCT ? `<p><button class="btn primary" onclick="ACCT.open()">${icn('user-round')} Anmelden</button></p>` : ''}
     ${noTable && me ? `<p class="gr-note" style="display:block">Die Ergebnis-Tabelle ist noch nicht eingerichtet – die Ergebnisse bleiben vorerst in diesem Browser.</p>` : ''}
-    <div class="gr-tblw"><table class="gr-ptab"><thead><tr><th>Übung</th><th>Bestes Ergebnis</th><th class="hide-s">Versuche</th><th class="hide-s">Zuletzt</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    ${rows ? `<div class="gr-tblw"><table class="gr-ptab"><thead><tr><th>Übung</th><th>Bestes Ergebnis</th><th class="hide-s">Versuche</th><th class="hide-s">Zuletzt</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` : ''}
+    ${[...open].map(([lv, list]) => `<details class="gr-popen"${open.size === 1 ? ' open' : ''}><summary><span class="gr-lv ${lv}">${lv}</span> Noch nicht geübt: ${list.length} ${m === 'v' ? 'Themen' : 'Kapitel'}</summary><table class="gr-ptab"><tbody>${list.join('')}</tbody></table></details>`).join('')}`;
   icons();
 }
 
@@ -1759,13 +1769,14 @@ async function mountSpeak(c) {
 // Scenes marked vrm open with the 3D Liv first: her model (about 1.5 MB) downloads while the learner reads the lesson, so
 // the scene takes it from the browser's cache. Not on a data-saving or 2G connection.
 let livWarm = false;
-function warmLiv() {
+function warmLiv(film) {
   const cn = navigator.connection; if (livWarm || !window.DK_LIV_MODEL || (cn && (cn.saveData || /2g/.test(cn.effectiveType || '')))) return;
   livWarm = true; const go = () => fetch(window.DK_LIV_MODEL, { priority: 'low' }).then(r => r.arrayBuffer()).catch(() => { livWarm = false; });
-  setTimeout(() => (window.requestIdleCallback ? requestIdleCallback(go, { timeout: 4000 }) : go()), 2500);
+  const soon = () => setTimeout(() => (window.requestIdleCallback ? requestIdleCallback(go, { timeout: 4000 }) : go()), 2500);
+  if (film) window.addEventListener('film:playable', soon, { once: true }); else soon();      // the chapter's film comes first
 }
 const livVersion = () => (/[?&]v=([a-z0-9]{1,20})/.exec(window.DK_LIV_MODEL || '') || [])[1];
-const werkBtn = c => { const w = WERKSTATT[c.n], b = w && (w.hero ? w.extra : w.btn); if (w && w.vrm && !c.vocab) warmLiv(); return b && !c.vocab ? `<button class="btn sm" data-werkstatt="${c.n}" data-werk="${b[0]}">${icn(b[1])} ${U(b[2])}</button>` : ''; };
+const werkBtn = c => { const w = WERKSTATT[c.n], b = w && (w.hero ? w.extra : w.btn); if (w && w.vrm && !c.vocab) warmLiv(!!w.hero); return b && !c.vocab ? `<button class="btn sm" data-werkstatt="${c.n}" data-werk="${b[0]}">${icn(b[1])} ${U(b[2])}</button>` : ''; };
 const werkCard = c => { const w = WERKSTATT[c.n]; return w?.card && !c.vocab ? `<div class="gr-cream" style="display:flex;gap:.8rem;align-items:center;flex-wrap:wrap;margin:0 0 1rem"><div style="flex:1;min-width:14rem"><b>${U(w.card[0])}</b><br><span style="color:var(--mut)">${U(w.card[1])}</span></div>${w.card[2].map(([k, t, i]) => `<button class="btn sm" data-werkstatt="${c.n}" data-werk="${k}">${i ? icn(i) + ' ' : ''}${U(t)}</button>`).join('')}</div>${w.inline ? `<div data-werk-host="${c.n}"></div>` : ''}` : ''; };
 function werkTexts(c) {
   const out = [], walk = x => { if (out.length > 4000) return; if (typeof x === 'string') out.push(x); else if (Array.isArray(x)) x.forEach(walk); else if (x && typeof x === 'object') Object.values(x).forEach(walk); };
@@ -1851,6 +1862,7 @@ function sceneFrameMessages(n, f, onClose, fitHeight) {   // the protocol of a s
       f.after(preview);
       if (/^preview\./.test(new URLSearchParams(location.search).get('spot') || '')) preview.click();
     }
+    else if (d.type === 'werkstatt-playable') window.dispatchEvent(new Event('film:playable'));
     else if (d.type === 'werkstatt-max') { f.classList.toggle('werk-max', !!d.on); document.documentElement.style.overflow = d.on ? 'hidden' : ''; }
     else if (d.type === 'werkstatt-height' && fitHeight && Number.isFinite(d.h)) fitHeight(d.h);
     else if (d.type === 'werkstatt-height' && d.h > 100 && !f.dataset.hero) f.style.height = Math.min(4000, Math.ceil(d.h)) + 'px';
@@ -1885,7 +1897,7 @@ function mountOpening(c) {
   const idle = label.textContent, tag = `k${c.n}-opening|`;
   let src = null, recording = null, loading = null, wanted = false, gone = false;
   let lines = [], shown = -1, from = 0, later = 0, attempt = 0, cancelStart = null;
-  let source = null;
+  let source = null, stream = null, direct = true;      // stream: the film's own address, played while it loads; direct: false once that has failed
   const attached = () => !!source || video.hasAttribute('src');
   const detach = () => {
     if (source) { source.onerror = null; source.remove(); source = null; }
@@ -1902,12 +1914,17 @@ function mountOpening(c) {
     ready(); start.hidden = false;
     say(U('Der Film lädt gerade nicht. Tippe, um es noch einmal zu versuchen.'));
   }
+  const info = async () => {
+    const cues = await filmAudio(c.n), film = cues && cues[tag + 'film|-']; if (!film) throw Error('no opening film');
+    try { lines = JSON.parse(cues[tag + 'data|-'].say).lines || []; } catch (e) { lines = []; }
+    return (stream = film.url);
+  };
+  // The whole film first, then play: only for a browser that could not play it while it loads.
   const load = () => loading || (loading = (async () => {
     const generation = attempt;
-    const cues = await filmAudio(c.n), film = cues && cues[tag + 'film|-']; if (!film) throw Error('no opening film');
+    const url = await info();
     if (gone) return;
-    try { lines = JSON.parse(cues[tag + 'data|-'].say).lines || []; } catch (e) { lines = []; }
-    const r = await fetch(film.url); if (!r.ok) throw Error('opening film ' + r.status);
+    const r = await fetch(url); if (!r.ok) throw Error('opening film ' + r.status);
     const total = +r.headers.get('Content-Length') || 0, parts = []; let got = 0;
     for (const reader = r.body.getReader(); ;) {
       const { done, value } = await reader.read(); if (done) break;
@@ -1947,13 +1964,16 @@ function mountOpening(c) {
     // WebKit can signal "playing" and then fail to decode the first frame.
     // Keep listening for errors until the playback clock actually advances.
     return new Promise((resolve, reject) => {
-      const timer = setTimeout(() => finish(Error('Opening did not start')), 8000);
+      // (a film that plays while it loads may take longer, as long as something arrives)
+      const late = () => finish(Error('Opening did not start')); let timer = setTimeout(late, 8000);
+      const arriving = () => { if (source?.src === stream) { clearTimeout(timer); timer = setTimeout(late, 8000); } };
+      video.addEventListener('progress', arriving);
       const begin = from || video.currentTime;
       const progress = () => { if (!video.paused && video.currentTime > begin) finish(); };
       const cancel = () => finish(Error('Opening cancelled'));
       function finish(error) {
         if (cancelStart !== cancel) return;
-        cancelStart = null; clearTimeout(timer); video.onerror = video.ontimeupdate = null;
+        cancelStart = null; clearTimeout(timer); video.removeEventListener('progress', arriving); video.onerror = video.ontimeupdate = null;
         if (source) source.onerror = null;
         if (error) reject(error); else resolve();
       }
@@ -1989,6 +2009,12 @@ function mountOpening(c) {
       start.hidden = false;
       // Respect an explicit browser playback restriction even after a direct tap.
       if (error?.name === 'NotAllowedError') { ready(); return; }
+      if (source && source.src === stream) {      // it does not play while it loads: the complete file instead
+        direct = false; busy(); from = video.currentTime || from; detach();
+        try { await load(); } catch { if (id === attempt) { letGo(); failed(); } return; }
+        if (id !== attempt) return;
+        attach(); return begin();
+      }
       if (recording) {
         busy();
         from = video.currentTime || from;
@@ -2016,12 +2042,18 @@ function mountOpening(c) {
       pending = video.play();
       pending?.catch(() => { pending = null; });
     } catch { /* Older players need a source before they accept play(). */ }
+    const put = (url) => { source = document.createElement('source'); source.type = 'video/mp4'; source.src = url; video.appendChild(source); };
+    if (direct) return info().then((url) => {
+      if (id !== attempt) return;
+      const t = from; if (t) video.addEventListener('loadedmetadata', () => { if (id === attempt) video.currentTime = t; }, { once: true });
+      put(url);
+      if (!pending || video.paused) { video.load(); return begin(); }
+      return begin(pending);
+    }, () => { if (id === attempt) { letGo(); failed(); } });
     return load().then(() => {
       if (id !== attempt) return;
       if (!pending || video.paused) { attach(); return begin(); }
-      source = document.createElement('source');
-      source.type = 'video/mp4'; source.src = src;
-      video.appendChild(source);
+      put(src);
       return begin(pending);
     }, () => {
       if (id === attempt) { letGo(); failed(); }
@@ -2047,22 +2079,27 @@ function mountOpening(c) {
   video.addEventListener('pause', () => cap.classList.remove('on'));
   video.addEventListener('playing', () => cap.classList.toggle('on', lines.length > 0));
   video.addEventListener('ended', () => { stopStarting(); if (document.fullscreenElement === video) document.exitFullscreen(); video.webkitExitFullscreen?.(); video.controls = false; end.hidden = false; later = setTimeout(letGo, 600); });
-  if (!navigator.connection?.saveData) load().catch(() => {}); // A tap retries a failed preload.
+  box.loaded = info().catch(() => {}); // Only its address and its words; the film comes with the tap, which also retries.
   box.pauseOpening = letGo;
   return () => { gone = true; stopStarting(); video.pause(); detach(); release(); };
 }
 const pauseFrame = f => f?.contentWindow?.postMessage({ type: 'werkstatt-pause' }, location.origin);
+// On a phone a film waits in a short picture: title, people and start button are then on the first screen. The tap on
+// "Watch" gives it all the room there is (the boards appear above the people).
+const waitingHeight = () => innerWidth <= 600 && innerHeight > innerWidth ? Math.max(340, innerWidth * 1.05) : Infinity;
 // the 3D film above the chapter's other film; `other` is that film's frame: whichever is started, the other one stops
 function mount3d(c, other) {
   const o = c1Twice.has(c) && C1_3D[c.n], below = other.parentNode; if (!o) return () => {};
   below.insertAdjacentHTML('beforebegin', `${partHead(1, 'Animation mit Übungen', o.title, o.text)}<div class="gr-scene gr-scene-first" data-film-3d="${c.n}"></div>${partHead(2, 'Animation mit Übungen', o.other, o.otherText)}`);
   const host = document.querySelector(`[data-film-3d="${c.n}"]`);
   const f = document.createElement('iframe'); f.title = U(o.title); f.allow = 'autoplay; fullscreen'; f.dataset.hero = '1'; f.className = 'gr-sceneframe'; f.src = o.page + '&hero=1&lang=en&pick=1';
-  const size = () => { if (!f.classList.contains('werk-max')) f.style.height = Math.round(Math.max(180, Math.min(920, (window.visualViewport ? visualViewport.height : innerHeight) - topBar() - bottomBar() - 12))) + 'px'; };
+  let waiting = true;
+  const size = () => { if (!f.classList.contains('werk-max')) f.style.height = Math.round(Math.min(waiting ? waitingHeight() : Infinity, Math.max(180, Math.min(920, (window.visualViewport ? visualViewport.height : innerHeight) - topBar() - bottomBar() - 12)))) + 'px'; };
   host.append(f); size();
+  const started = e => { if (e.origin !== location.origin || e.data?.type !== 'werkstatt-focus') return; if (e.source === f.contentWindow) { waiting = false; size(); pauseFrame(other); } else if (e.source === other.contentWindow) pauseFrame(f); };
+  addEventListener('message', started);          // (before the page brings the film into view, see sceneFrameMessages)
   const off = sceneFrameMessages(c.n, f), observer = new ResizeObserver(size);
-  const started = e => { if (e.origin !== location.origin || e.data?.type !== 'werkstatt-focus') return; if (e.source === f.contentWindow) pauseFrame(other); else if (e.source === other.contentWindow) pauseFrame(f); };
-  addEventListener('message', started); addEventListener('resize', size); window.visualViewport?.addEventListener('resize', size);
+  addEventListener('resize', size); window.visualViewport?.addEventListener('resize', size);
   for (const el of document.querySelectorAll('header, nav.tabs')) observer.observe(el);
   return () => { off(); observer.disconnect(); removeEventListener('message', started); removeEventListener('resize', size); window.visualViewport?.removeEventListener('resize', size); };
 }
@@ -2107,16 +2144,30 @@ function mountHero(c) {
   f.allow = 'autoplay; fullscreen'; f.dataset.hero = '1'; f.className = 'gr-sceneframe';
   // Respect the actual visible room, including short screens and the mobile keyboard.
   let resizeFrame = 0, contentHeight = 0;
+  let waiting = !destination && !c1Players.has(c) && !W.fit;
+  const room = () => Math.max(180, Math.min(920, (window.visualViewport ? window.visualViewport.height : innerHeight) - topBar() - bottomBar() - 12));
   const size = () => {
     if (f.classList.contains('werk-max')) return;
-    const viewport = window.visualViewport ? window.visualViewport.height : innerHeight;
-    const room = Math.max(180, Math.min(920, viewport - topBar() - bottomBar() - 12));
-    f.style.height = Math.round(contentHeight || room) + 'px';
+    // (a C1 film reports its height once it is there: about 340 px on a phone, so the text below hardly moves)
+    const short = c1Players.has(c) ? Math.min(waitingHeight(), innerWidth <= 600 ? 340 : Infinity) : waiting ? waitingHeight() : Infinity;
+    f.style.height = Math.round(contentHeight || Math.min(room(), short)) + 'px';
   };
+  const begun = e => { if (waiting && e.source === f.contentWindow && e.origin === location.origin && e.data?.type === 'werkstatt-focus') { waiting = false; size(); } };
+  addEventListener('message', begun);          // (before the page brings the film into view, see sceneFrameMessages)
   const queueSize = () => { cancelAnimationFrame(resizeFrame); resizeFrame = requestAnimationFrame(size); };
   const fitHeight = c1Players.has(c) || W.fit ? h => { contentHeight = Math.min(4000, Math.max(0, h)); queueSize(); } : null;
   if (c1Twice.has(c)) f.loading = 'lazy';      // the second film of the page loads when the reader comes near it
-  host.append(f); size(); queueSize();
+  // Below an opening film the scene waits until that film is on the phone (two at once make both stop and start),
+  // or until the reader has scrolled to the scene.
+  let sceneSeen = null;
+  const first = !destination && document.querySelector(`[data-opening="${c.n}"]`)?.loaded;
+  if (first && typeof IntersectionObserver === 'function') {
+    const address = f.src; f.removeAttribute('src');
+    const begin = () => { sceneSeen.disconnect(); if (!f.hasAttribute('src') && f.isConnected) f.src = address; };
+    sceneSeen = new IntersectionObserver(seen => { if (seen.some(x => x.isIntersecting)) begin(); }, { threshold: .6 });
+    first.then(begin);
+  }
+  host.append(f); sceneSeen?.observe(f); size(); queueSize();
   const off3d = mount3d(c, f);
   const off = sceneFrameMessages(c.n, f, null, fitHeight), observer = new ResizeObserver(queueSize);
   let closeArchive = () => {};
@@ -2143,7 +2194,7 @@ function mountHero(c) {
         older.className = 'gr-sceneframe'; older.allow = 'autoplay; fullscreen';
         const source = old[old.btn[0]][0]+'&hero=1&lang='+language;
         older.src = seek ? jumpSource(source) : source;
-        older.style.height = f.style.height;
+        older.style.height = Math.round(room()) + 'px';
         stopOlder = sceneFrameMessages(c.n,older);
         archive.append(older);
         if (seek) focusHero(older);
@@ -2161,7 +2212,7 @@ function mountHero(c) {
   }
   for (const el of document.querySelectorAll('header, nav.tabs')) observer.observe(el);
   addEventListener('resize', queueSize); window.visualViewport?.addEventListener('resize', queueSize);
-  heroCleanup = () => { openingOff(); off3d(); off(); closeArchive(); observer.disconnect(); cancelAnimationFrame(resizeFrame); removeEventListener('resize', queueSize); window.visualViewport?.removeEventListener('resize', queueSize); };
+  heroCleanup = () => { sceneSeen?.disconnect(); removeEventListener('message', begun); openingOff(); off3d(); off(); closeArchive(); observer.disconnect(); cancelAnimationFrame(resizeFrame); removeEventListener('resize', queueSize); window.visualViewport?.removeEventListener('resize', queueSize); };
 
 }
 function openWerkstatt(n, kind) {
@@ -2429,6 +2480,30 @@ function warmLesson(n) {
     if (n!==1) for (const no of new Set([fileNo(n), ...livWay(n).back.map(b => b.number)])) fetch(new URL('schritte/' + no + '.js?v=2', page)).catch(()=>{});
   }).catch(()=>{});
 }
+// A chapter with a film: the list of its recordings and the film's own files (named in the head of its page) start
+// together with the lesson's text. The frame then finds them on the phone.
+function warmFilm(n) {
+  const c = { n, level: chLevel(n), vocab: isV(n) }, edition = englishFilm(c), W = WERKSTATT[n];
+  const page = edition ? `grammatik/${edition}/index.html?v=6&chapter=${n}` : W ? W.hero && W[W.btn[0]][0]
+    : c1Films.has(n) && `grammatik/c1/${n === 417 ? 'repair' : 'index'}.html?v=4&chapter=${n}`;
+  if (!page || c.vocab || !(acct() || window.APP_CONFIG?.openAccess) || !allowed(n)) return;
+  filmAudio(n, edition);
+  if (navigator.connection?.saveData || openingOf(c)) return;      // (the opening film comes first)
+  warmPage(page);
+}
+// The player's files are the same for every chapter and stay on the phone: on the list of chapters they come ahead.
+const warmed = new Set();
+function warmPage(page) {
+  const url = new URL(page, document.baseURI); if (warmed.has(url.href)) return; warmed.add(url.href);
+  fetch(url).then(r => r.ok ? r.text() : '').then(html => {
+    for (const [, file] of html.matchAll(/<link rel="(?:preload|modulepreload|stylesheet)" href="([^"]+)"/g)) fetch(new URL(file, url), { priority: 'low' }).catch(() => {});
+  }).catch(() => warmed.delete(url.href));
+}
+function warmPlayer() {
+  const cn = navigator.connection;
+  if (!(acct() || window.APP_CONFIG?.openAccess) || cn && (cn.saveData || /2g/.test(cn.effectiveType || ''))) return;
+  setTimeout(() => { if (isGram()) warmPage('grammatik/a1/index.html'); }, 2500);
+}
 async function openLiv(n=1) {
   closeLiv();
   const user = acct()?.id, epoch = lessonEpoch, key = livKey(n), session = livSession = {};
@@ -2574,7 +2649,7 @@ async function chapter(n, anchor) {
   const single = /^learn(?:-[\w-]{1,40})?$/.test(anchor || '') && !livRoute(n) && !isV(n) && !isRef(n);
   const c1 = !single && !study && c1Films.has(n) && !WERKSTATT[n] && (acct() || window.APP_CONFIG?.openAccess)
     ? Promise.race([filmAudio(n), new Promise(resolve => setTimeout(() => resolve(null), 4000))]) : null;
-  if (guided) warmLesson(n);
+  if (guided) warmLesson(n); else if (!study) warmFilm(n);
   try { await loadChapter(n); } catch (e) {
     if (location.hash!==route || !onCh(n) || (livRoute(n) && guided!==(location.hash===livRoute(n)))) return;
     V().innerHTML = `${back}<div class="empty"><span class="em">⚠️</span>${e.status === 401 || e.status === 403
@@ -3463,7 +3538,7 @@ function conjForm(inf, f) {
 function conj(el) {
   const b = JSON.parse(el.dataset.conj), out = el.querySelector('.gr-conjt'), note = el.querySelector('.gr-cnote');
   const draw = k => { const v = b.verbs[k], forms = Array.isArray(v) ? v : v.f;
-    out.innerHTML = forms.map((f, i) => `<div style="animation-delay:${i * 35}ms"><b>${PERS[i]}</b><span>${conjForm(k, f)}</span><button class="gr-say" data-say="${H(PERS[i].split('/')[0] + ' ' + f.replace(/\{e:([^}]*)\}/g, '$1'))}" style="margin-left:auto;width:28px;height:28px">${icn('volume-2')}</button></div>`).join('');
+    out.innerHTML = forms.map((f, i) => `<div style="animation-delay:${i * 35}ms"><b>${PERS[i]}</b><span>${conjForm(k, f)}</span><button class="gr-say" data-say="${H(PERS[i].split('/')[0] + ' ' + f.replace(/\{e:([^}]*)\}/g, '$1'))}">${icn('volume-2')}</button></div>`).join('');
     note.innerHTML = Array.isArray(v) ? '' : rich(v.n || ''); icons(); };
   el.querySelectorAll('[data-verb]').forEach(c => c.onclick = () => { el.querySelectorAll('[data-verb]').forEach(x => x.classList.toggle('on', x === c)); draw(c.dataset.verb); });
   draw(Object.keys(b.verbs)[0]);
@@ -3741,7 +3816,7 @@ function view(arg, m) {
   closeLiv();
   css(); closePop(); m = m === 'v' ? 'v' : 'g'; mode = m;
   const [a0, anchor] = String(arg || '').split('/');
-  if (!a0) { cur = null; overview(m);
+  if (!a0) { cur = null; overview(m); if (m === 'g') warmPlayer();
     featIcon(m);
     pull().then(() => { if (location.hash === '#/' + m || location.hash === '#/' + m + '/') list(); });
     pullPlace().then(() => refreshPlaceCard(m)); return; }

@@ -7,7 +7,7 @@
    - Case rings: a coloured ellipse on the ground around whoever is subject (N, amber) or object (A, teal), with the
      letter for colour-blind learners. Arrow and pin are not cases (plan §1.4), so they are not here.
    Nothing here holds lesson text. */
-import * as baked from './baked.js';           // the baked sprites (as the apps draw them); live drawing until loaded
+import * as baked from './baked.js?v=953156255';           // the baked sprites (as the apps draw them); live drawing until loaded
 const TAU = Math.PI * 2;
 export const CASE = { n: { col: '#d48a12', soft: 'rgba(252,240,217,.55)', l: 'N' }, a: { col: '#0b8579', soft: 'rgba(220,243,239,.55)', l: 'A' },
   d: { col: '#7c3aed', soft: 'rgba(241,234,254,.55)', l: 'D' }, g: { col: '#4b5d73', soft: 'rgba(230,235,241,.55)', l: 'G' } };
