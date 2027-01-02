@@ -57,7 +57,7 @@ export function teachingBoard(shell,el,button,notify,pack,{onPage=()=>false,leak
       }}
   }
   function table(b){
-    const slide=el('div',null,'slide ruled'),grid=el('div',null,'rows');grid.lang='de';
+    const slide=el('div',null,'slide ruled'+(b.title?'':' bare')),grid=el('div',null,'rows');grid.lang='de';
     if(b.title)slide.append(el('h3',b.title));
     const line=(html,words,cls)=>{const row=el('div',null,'row'+(cls?' '+cls:'')+(/^✗/.test(words)?' no':''));row.innerHTML=html;grid.append(row);parts.push({words:flat(words),node:row})};
     if(b.cells){
@@ -84,7 +84,9 @@ export function teachingBoard(shell,el,button,notify,pack,{onPage=()=>false,leak
       const tall=()=>grid.matches('.rows')&&[...grid.children].some(r=>!r.querySelector('small')&&r.offsetHeight>size*2.3);
       while(size>20&&tall()){size-=1;grid.style.fontSize=size+'px'}
       if(tall()){size=Math.min(most,26);grid.style.fontSize=size+'px'}
-      while(size>17&&(wide()||lines())){size-=1;grid.style.fontSize=size+'px'}
+      // A long sentence that Liv writes gets a third or fourth line before its letters get small.
+      const least=grid.closest('.bare')?21:17;
+      while(size>least&&(wide()||lines())){size-=1;grid.style.fontSize=size+'px'}
     }
     const room=Math.min(innerHeight*(innerWidth<1060?.5:.72),innerWidth<1060?430:640);
     for(const grid of place.querySelectorAll('.rows'))for(let size=parseFloat(grid.style.fontSize);size>16&&place.offsetHeight>room;){size-=1;grid.style.fontSize=size+'px'}

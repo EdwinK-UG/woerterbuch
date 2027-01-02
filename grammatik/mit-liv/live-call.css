@@ -123,7 +123,9 @@ label{display:block;text-align:left;font-weight:650;font-size:15px}
 .slideText strong{padding:0 .2em;justify-self:center}
 /* a sentence without a picture, or before its picture is there */
 .said .slideText{padding:40px 60px 36px}.two .said .slideText{padding:30px 14px 26px}
-.row.no{color:#a5382c}
+.row.no,.row.no mark{color:#a5382c}.row.no mark{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
+/* without a heading the first row leaves room for the button that closes the slide */
+.bare .row:first-child{padding-right:48px}
 .strip{margin:0;padding:10px 18px 12px;font-size:clamp(20px,5.2vw,28px);line-height:1.25;font-weight:750;color:#006357;background:#effaf6;text-align:center;overflow-wrap:break-word}
 .alone .strip{padding:34px 58px 30px;background:white}
 .two .slideText{padding:10px 12px 14px}.two .slideText span{font-size:15px;line-height:1.3}
