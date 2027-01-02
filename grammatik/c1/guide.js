@@ -1,17 +1,22 @@
-// A C1 chapter as a guided lesson, in the rhythm of A1: one concept at a time, each in small steps.
-//   watch (the film's own section) → remember (the rule with sentences to hear) → say it → a question → the film's own
-//   exercises → the chapter's graded exercises. The learner decides when to go on, and every step can be opened directly.
-// The film, its sentences and exercises are private and come with the chapter; concepts.js and steps.js only point to them.
+// A C1 chapter as a guided lesson, in the rhythm of A1: an overview of the sections, then one concept at a time. Every
+// concept goes the same way:
+//   1 watch       the film's own section, one idea after the other (beats.js); the film waits after each
+//   2 understand  how it works: new sentences of our own that build the idea up, one line after the other (explain.js)
+//   3 remember    the rule, with sentences of the film to hear
+//   4 say it      one sentence to repeat
+//   5 practise    a question, the film's own exercises, the chapter's graded exercises
+// The learner decides when to go on, and every step can be opened directly. The film, its sentences and exercises are
+// private and come with the chapter; concepts.js and steps.js only point to them.
 (() => {
 'use strict';
 
 const noBonus = new Set([414,415,417,419,429,432,440,445,467,483]);
 function sequence(n, exercises, en) {
-  const points = window.C1Concepts[n];
+  const points = window.C1Concepts[n], built = window.C1Explain?.[n] || [];
   const other = new Set(exercises.filter(x=>x.graded!==false).map(x=>x.id));
   const scenes = [{title:en?'Opening scene':'Einstieg', tasks:[]}];
-  for (const [title, question, ids, hint, rule, example] of points) {
-    scenes.push({title, question, hint, rule, example, tasks:ids.filter(id=>other.delete(id))});
+  for (const [k, [title, question, ids, hint, rule, example]] of points.entries()) {
+    scenes.push({title, question, hint, rule, example, built:built[k], tasks:ids.filter(id=>other.delete(id))});
   }
   const review = en ? ['Common mistakes','Memory aid','Summary'] : ['Typische Fehler','Merkhilfe','Zusammenfassung'];
   if (!noBonus.has(n)) review.push(en?'Bonus tip':'Zusatztipp');
@@ -27,6 +32,7 @@ function plan(n, scenes, opening=false) {
     const steps = [{kind:'watch'}];
     if (!i && opening) steps.unshift({kind:'intro'});
     if (scene.question) {
+      if (scene.built) steps.push({kind:'how'});
       steps.push({kind:'keep', examples:S.e[i-1]||[]});
       if (S.s[i-1]) steps.push({kind:'say', span:S.s[i-1]});
       steps.push({kind:'ask'});
@@ -38,6 +44,10 @@ function plan(n, scenes, opening=false) {
     return steps;
   });
 }
+
+// The steps of a section in five parts, the same in every section. Each part names its steps.
+const PHASES = [['watch',['intro','watch']],['how',['how']],['keep',['keep']],['say',['say']],['round',['ask','round','task','end']]];
+const phaseOf = kind => PHASES.findIndex(([,kinds])=>kinds.includes(kind));
 
 function clipSource(n) {
   const prefix = 'k'+n+([439,482].includes(n)?'b':'');
@@ -55,8 +65,12 @@ function script(n, audio) {
   }
   if (film.film?.caps) for (const [id, l] of Object.entries(film.lines||{})) lines.set(id, {who:l.who, text:l.text, gloss:l.gloss||''});
   const line = id => typeof id==='number' ? {who:film.film.caps[id].who, text:film.film.caps[id].h, gloss:film.film.caps[id].g||''} : lines.get(id);
+  const names = film.sections || film.titleList || film.film?.sect?.map(x=>x.t) || film.acts?.map(x=>x.name) || [];
   return {
-    film, line, rounds:window.C1Rounds.read(film),
+    film, line, rounds:window.C1Rounds.read(film), ideas:window.C1Beats?.split(n, film, line) || [],
+    names:names.map(x=>String(x).replace(/^(Opening|Step \w+):\s*/,'').replace(/^\p{Ll}/u,x=>x.toUpperCase())),
+    // the same sentence with the colours of the film
+    marked([id, part=-1]) { const l = line(id); return l ? part<0 ? l.text : [...l.text.matchAll(/\{de:([^}]*)\}/g)][part]?.[1] || '' : ''; },
     sentence([id, part=-1, from, to]) {
       const l = line(id); if (!l) return null;
       const text = part<0 ? l.text : [...l.text.matchAll(/\{de:([^}]*)\}/g)][part]?.[1];
@@ -125,7 +139,7 @@ const plain=s=>String(s||'').replace(/\{\w+:([^}]*)\}/g,'$1').replace(/<[^>]*>/g
 function lessonContext(c,scenes,index,step,sentences=()=>[]) {
   const title='C1 · '+plain(c.title), scene=scenes[index], summary=plain(c.intro).slice(0,340);
   const rule=scene.rule||summary||scene.title, task=step?.title?plain(step.title).slice(0,55):'';
-  const doing=step?.solved?'Der Lernende hat die Übung gerade gelöst.':{intro:'Der Lernende sieht den Kurzfilm zum Einstieg.',watch:'Der Lernende sieht den Film dazu.',keep:'Der Lernende liest die Regel.',say:'Der Lernende hört und spricht einen Satz nach.',end:'Das Kapitel ist zu Ende.'}[step?.kind];
+  const doing=step?.solved?'Der Lernende hat die Übung gerade gelöst.':{intro:'Der Lernende sieht den Kurzfilm zum Einstieg.',watch:'Der Lernende sieht den Film dazu.',how:'Der Lernende liest, wie es funktioniert.',home:'Der Lernende sieht die Übersicht des Kapitels.',keep:'Der Lernende liest die Regel.',say:'Der Lernende hört und spricht einen Satz nach.',end:'Das Kapitel ist zu Ende.'}[step?.kind];
   const focus=('C1 · '+scene.title+' · '+(doing??(task?'Übung „'+task+'“. ':'Der Lernende löst eine Übung. ')+'Gib nur einen Hinweis mit einem neuen Beispiel.')+' '+title).slice(0,229);
   const clips=scenes.map((s,i)=>{
     const said=s.question?sentences(i):[], keep={kind:'keep',rule:s.rule||(i?s.title:summary||s.title),rows:said.length?said.map(x=>[x.de]):[[s.title]]};
@@ -186,20 +200,28 @@ function mount(o) {
   const onward=o.chapters[o.chapters.findIndex(x=>x.n===c.n)+1];
   const button=(url,text,attr='')=>`<a class="btn sm" href="${url}" ${attr}>${text}</a>`;
   const rich=s=>H(String(s??'')).replace(/\{de:([^{}]*)\}/g,'<i lang="de">$1</i>').replace(/\{\w+:([^{}]*)\}/g,'<b lang="de">$1</b>').replace(/\{\w+:([^{}]*)\}/g,'$1');
-  const complete=s=>s.tasks.length>0 && s.tasks.every(passed);
+  // which sections are done and where the learner stopped: on this device, per learner, until the level is reset
+  const way=(()=>{
+    const KEY='dk-c1-way', mine=o.user||'guest', read=()=>{try{return JSON.parse(localStorage.getItem(KEY))||{};}catch{return {};}};
+    const own=()=>{const x=read()[mine]?.[c.n]; return x&&x.t>(o.since?.()||0)?x:{done:[]};};
+    return {own, save(change){const all=read(); (all[mine]??={})[c.n]={...own(),...change,t:Date.now()}; try{localStorage.setItem(KEY,JSON.stringify(all));}catch{/* private mode */}}};
+  })();
+  const complete=(s,k=scenes.indexOf(s))=>s.tasks.length>0?s.tasks.every(passed):way.own().done.includes(k);
+  const LIV=`<button class="btn sm lh-talk" type="button"><img src="assets/journey/liv.webp" alt="">${T('Talk to Liv','Mit Liv sprechen')}</button>`;
   view.innerHTML=`<article class="gr-ch focused-lesson c1-guide">
     <div class="cg-tools">
       ${button(home,icon('arrow-left')+`<span>${T('Today','Heute')}</span>`,`aria-label="${T('Back to Today','Zur Startseite')}"`)}
-      <button class="btn sm" type="button" data-sections>${icon('layers')}<span>${T('All sections','Alle Abschnitte')}</span></button>
-      <button class="btn sm lh-talk" type="button"><img src="assets/journey/liv.webp" alt="">${T('Talk to Liv','Mit Liv sprechen')}</button>
+      ${button(base+'/learn',icon('layers')+`<span>${T('All sections','Alle Abschnitte')}</span>`,'data-sections')}
+      ${LIV}
     </div>
-    <div class="cg-head"><p>${T('Chapter','Kapitel')} ${chapter} · <span lang="de">${H(c.title)}</span></p><h1 lang="de" tabindex="-1"></h1>
-      <nav class="cg-rail" aria-label="${T('Sections','Abschnitte')}">${scenes.map((s,k)=>`<a aria-label="${k+1}. ${H(s.title)}" title="${H(s.title)}" href="${clip(k)}"><i></i></a>`).join('')}</nav></div>
-    <select class="cg-jump" data-clip aria-label="${T('Jump to a clip','Zum Clip springen')}">
-      <option value="">${T('Jump to a clip','Zum Clip springen')}</option>
-      ${o.opening?`<option value="0.0">${T('Short film','Kurzfilm')} · ${H(o.opening.title)}</option>`:''}
-      ${scenes.map((s,k)=>`<option value="${k}.${steps[k].findIndex(x=>x.kind==='watch')}">${k+1} · ${H(s.title)}</option>`).join('')}
-    </select>
+    <div class="cg-home"></div>
+    <div class="cg-head">
+      <label class="cg-jump"><span></span>${icon('chevron-down')}<select data-clip aria-label="${T('Jump to a section','Zum Abschnitt springen')}">
+        ${o.opening?`<option value="0.0">${T('Short film','Kurzfilm')} · ${H(o.opening.title)}</option>`:''}
+        ${scenes.map((s,k)=>`<option value="${k}.${steps[k].findIndex(x=>x.kind==='watch')}">${k+1} · ${H(s.title)}</option>`).join('')}
+      </select></label>
+      <h1 lang="de" tabindex="-1"></h1>
+      <nav class="cg-way" aria-label="${T('Steps of this section','Schritte in diesem Abschnitt')}"></nav></div>
     <p data-status role="status"></p>
     <div class="cg-main">
       <div class="cg-film"><div class="cg-wait"><span class="spin"></span><span>${T('Loading the film …','Der Film wird geladen …')}</span></div></div>
@@ -207,34 +229,23 @@ function mount(o) {
     </div>
     <div class="cg-nav"><button class="btn" type="button" data-back>${icon('arrow-left')} ${T('Back','Zurück')}</button>
       <button class="btn primary" type="button" data-focus-next></button></div>
-    <div class="cg-links">
-      ${button(base,icon('book-open')+T('Full chapter & film','Kapitel und Film'))}
-      <a href="${base}/lesen">${T('Read','Lesen')}</a><a href="${base}/hoeren">${T('Listen','Hören')}</a>
-    </div>
-    <dialog class="cg-dialog" aria-labelledby="cg-title">
-      <div class="cg-tools"><h2 id="cg-title">${T('All sections','Alle Abschnitte')}</h2><button type="button" class="btn sm" data-close>${T('Close','Schließen')}</button></div>
-      <label>${T('Jump to a chapter','Kapitel wählen')}<select class="input" data-chapter>
-        ${o.chapters.map(x=>`<option value="${x.n}" ${x.n===c.n?'selected':''}>${x.no} · ${H(x.title)}</option>`).join('')}
-      </select></label>
-      <div class="cg-list"></div>
-    </dialog>
   </article>`;
   const root=view.querySelector('.c1-guide'), $=sel=>root.querySelector(sel);
-  const body=$('.cg-body'), filmBox=$('.cg-film'), main=$('.cg-main'), nextBtn=$('[data-focus-next]'), backBtn=$('[data-back]'), dialog=$('dialog');
+  const body=$('.cg-body'), filmBox=$('.cg-film'), main=$('.cg-main'), nextBtn=$('[data-focus-next]'), backBtn=$('[data-back]');
   const notice=t=>{$('[data-status]').textContent=t||'';};
-  const close=()=>dialog.close?dialog.close():dialog.removeAttribute('open');
 
   let offOpening=null;
   const pause=()=>{player?.pause(); $('[data-opening]')?.pauseOpening?.();};
-  let i=-1, j=0, story=null, film=null, player=null, standing=-1, secret=null, turn=0, tutor=null, open=null;
+  let i=-1, j=0, atHome=false, story=null, film=null, player=null, lost=false, standing=-1, secret=null, turn=0, tutor=null, open=null;
+  let idea=-1, heard=false, told=1;   // the idea of the film that is on (-1: not started), if it has been heard, and how much of the explanation is open
   const ready=()=>!signal.aborted;
   // the chapter's private film: sentences and exercises at once, the picture as soon as it can be drawn
   const loaded=o.audio().then(a=>{story=script(c.n,a);}).catch(()=>{story=null;});
-  if(c.n===413){main.style.setProperty('--below','465px');main.style.setProperty('--least','740px');}   // its words stand below the picture
-  else if(!/(^|\/)c1\//.test(o.film)){main.style.setProperty('--below','440px');main.style.setProperty('--least','524px');}   // a character scene has its caption and buttons below
+  if(c.n===413){main.dataset.film='clock';}   // its words stand below the picture
+  else if(!/(^|\/)c1\//.test(o.film)){main.dataset.film='scene';}   // a character scene has its caption and buttons below
   const sentences=k=>story&&scenes[k].question?(window.C1Steps[c.n]?.e[k-1]||[]).map(story.sentence).filter(Boolean):[];
 
-  const NAMES={intro:T('Short film','Kurzfilm'),watch:T('Watch','Ansehen'),keep:T('Remember','Merken'),say:T('Listen and say it','Hören und sprechen'),ask:T('Your turn','Du bist dran'),round:T('Practise','Üben'),task:T('Exercise','Übung'),end:T('Done','Geschafft')};
+  const NAMES={intro:T('Short film','Kurzfilm'),watch:T('Watch','Ansehen'),how:T('Understand','Verstehen'),keep:T('Remember','Merken'),say:T('Say it','Sprechen'),ask:T('Your turn','Du bist dran'),round:T('Practise','Üben'),task:T('Exercise','Übung'),end:T('Done','Geschafft')};
   const PEOPLE={lena:'Lena',anton:'Meister Anton',opa:'Opa Sepp',huber:'Frau Huber',berger:'Herr Berger',adler:'Frau Adler',liv:'Liv',max:'Max',jonas:'Jonas',selin:'Selin',kato:'Kato'};
   const who=x=>PEOPLE[x]||'';
 
@@ -251,22 +262,24 @@ function mount(o) {
     filmBox.classList.add('busy');
     film=window.C1Film.open({holder:filmBox,src:o.film,title:c.title,signal,index,audio:o.audio,sound:id=>story?.line(id),
       onTouch:()=>tutor?.stop(), onClick:reveal,texts:{play:'▶ '+T('Play clip','Clip starten'),again:'▶ '+T('Watch again','Noch einmal'),seek:T('Seek in this clip','Im Clip springen'),seeking:T('Seeking…','Suche…')},
-      onDone(){ if(ready()&&steps[i][j].kind==='watch'){nextBtn.classList.add('cg-call');notice('');} }});
+      onIdea(k,state){ if(ready()&&watching()){ if(state==='play'){ if(k!==idea||heard){idea=k;heard=false;read();} } else {idea=k;over();} } },
+      onDone(){ if(ready()&&watching()){ idea=Math.max(idea,ideas().length-1); over(); notice(''); } }});
     standing=index;
-    film.ready.then(p=>{ if(!ready())return; player=p; filmBox.classList.remove('busy'); filmBox.classList.add('there'); stage(); o.ready(film.frame); picture(); },
-      ()=>{ if(!ready())return; filmBox.classList.remove('busy'); filmBox.innerHTML=`<p class="cg-lost">${T('The film can’t load right now. You can go on with the exercises.','Der Film kann gerade nicht geladen werden. Du kannst mit den Übungen weitermachen.')} <button class="btn sm" type="button">${T('Try again','Noch einmal')}</button></p>`; filmBox.querySelector('button').onclick=()=>location.reload(); });
+    film.ready.then(p=>{ if(!ready())return; player=p; p.pace?.(pace); filmBox.classList.remove('busy'); filmBox.classList.add('there'); stage(); o.ready(film.frame); picture(); },
+      ()=>{ if(!ready())return; lost=true; nextText(); filmBox.classList.remove('busy'); filmBox.innerHTML=`<p class="cg-lost">${T('The film can’t load right now. You can go on with the exercises.','Der Film kann gerade nicht geladen werden. Du kannst mit den Übungen weitermachen.')} <button class="btn sm" type="button">${T('Try again','Noch einmal')}</button></p>`; filmBox.querySelector('button').onclick=()=>location.reload(); });
   }
   // brings the picture of the open step onto the stage
   let drawn=0;
   async function picture(){
     const step=steps[i][j], me=++turn;
-    if(!player||!hasPicture(step)){ player?.pause(); return; }
+    if(!player||atHome||!hasPicture(step)){ player?.pause(); return; }
     player.pause(); player.bare(step.kind!=='watch'); stage(); drawn=film.frame.clientWidth;
     const waiting=setTimeout(()=>{if(me===turn)filmBox.classList.add('busy');},200);
     try{
       if(step.kind==='round'){ standing=-1; await player.round(step.k); return; }
       if(standing!==i||step.kind==='watch'){ standing=i; await player.part(i); }
       if(me!==turn||!ready())return;
+      if(step.kind==='watch'){ await loaded; if(me!==turn||!ready())return; player.ideas?.(ideas()); if(idea>=0)play(idea); }
       const span=step.kind==='say'?step.span:step.kind==='watch'?null:step.examples?.[0]||steps[i].find(s=>s.examples)?.examples[0];
       if(span){ await player.still([span[0],span[2],span[3],story?.sentence(span)?.de]); if(me!==turn||!ready())return; }
       if(step.kind==='watch'&&scenes[i+1])player.ahead(i+1);
@@ -280,8 +293,50 @@ function mount(o) {
     const at=turn; player.line(x.span,slow,x).then(()=>{if(at===turn)button.classList.remove('on');});
   }
 
+  // ---------- one idea after the other
+  const watching=()=>!atHome&&steps[i]?.[j]?.kind==='watch', ideas=()=>story?.ideas[i]||[];
+  // the learner's own pace, for every chapter on this device (the films read the same speed, tempo.js)
+  const PACE={speed:'dk-c1-speed',through:'dk-c1-through'}, SPEEDS=[[.75,T('Slow','Langsam')],[.9,T('Calm','Ruhig')],[1,T('Normal','Normal')]];
+  const kept=k=>{try{return localStorage.getItem(PACE[k]);}catch{return null;}}, keepPace=k=>{try{localStorage.setItem(PACE[k],String(Number(pace[k])));}catch{/* private mode */} player?.pace?.({[k]:pace[k]});};
+  const pace={speed:SPEEDS.some(x=>x[0]===Number(kept('speed')))?Number(kept('speed')):.9,through:kept('through')==='1'};
+  function play(k,slow){
+    // on a phone the picture and its words fill the screen once the film runs
+    if(idea<0&&matchMedia('(max-width:899px)').matches)main.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+    idea=k; heard=false; tutor?.stop(); read(); nextText();
+    if(!player?.idea)return;
+    const me=++turn, waiting=setTimeout(()=>{if(me===turn)filmBox.classList.add('busy');},250);
+    Promise.resolve(player.idea(k,slow)).finally(()=>{clearTimeout(waiting); if(me===turn)filmBox.classList.remove('busy');});
+  }
+  // the idea has been heard: now it is the learner's turn
+  function over(){ heard=true; read(); nextText(); nextBtn.classList.add('cg-call'); }
+  // small dots for the parts of a step; each can be opened
+  const dots=(n,at,name)=>n<2?'':`<span class="cg-dots">${Array.from({length:n},(_,k)=>`<button type="button" data-dot="${k}" class="${k<at?'past':''}" ${k===at?'aria-current="step"':''} aria-label="${name} ${k+1} ${T('of','von')} ${n}"></button>`).join('')}</span>`;
+  const count=(k,n)=>n>1?` · ${k} ${T('of','von')} ${n}`:'';
+  const settings=()=>`<details class="cg-set"><summary>${icon('sliders-horizontal')}<span data-pace></span></summary><div>
+      <p id="cg-speed">${T('How fast should the film run?','Wie schnell soll der Film laufen?')}</p>
+      <div class="cg-speed" role="group" aria-labelledby="cg-speed">${SPEEDS.map(([v,t])=>`<button type="button" data-speed="${v}" aria-pressed="${v===pace.speed}">${t}</button>`).join('')}</div>
+      <label><input type="checkbox" data-wait ${pace.through?'':'checked'}> ${T('Stop after every part','Nach jedem Teil anhalten')}</label></div></details>`;
+  const tellPace=()=>{const x=$('[data-pace]'); if(x)x.textContent=SPEEDS.find(x=>x[0]===pace.speed)[1]+' · '+(pace.through?T('runs through','läuft durch'):T('stops after every part','hält nach jedem Teil an'));};
+  // the words of the open idea beside the picture
+  function read(){
+    const list=ideas(), box=$('.cg-words'); if(!box)return;
+    $('.cg-kicker').innerHTML=NAMES.watch+(idea<0||!list.length?'':count(idea+1,list.length))+dots(list.length,idea,T('Part','Teil'));
+    const x=list[idea], talk=x?.lines||[];
+    box.innerHTML=x?talk.map((l,k)=>l.who==='narrator'?`<p class="cg-told">${rich(l.text)}</p>`
+      :`<p class="cg-line-said">${who(l.who)&&talk[k-1]?.who!==l.who?`<small>${H(who(l.who))}</small>`:''}<span lang="de">${rich(l.text)}</span>${l.gloss?`<small class="cg-en">${rich(l.gloss)}</small>`:''}</p>`).join('')
+      :`<p class="cg-lead">${!i?T('A scene to begin with. After that we take one point at a time.','Zuerst eine Szene. Danach nehmen wir uns einen Punkt nach dem anderen vor.')
+        :scenes[i].question?T('First watch what it is about.','Sieh dir zuerst an, worum es geht.'):T('Watch and check what you remember.','Sieh zu und prüfe, was du noch weißt.')}</p>
+        ${list.length>1?`<p class="cg-note">${pace.through?T('The film runs through. The words stand here.','Der Film läuft durch. Der Text steht hier.'):`${list.length} ${T('short parts. The film waits after each one until you go on.','kurze Teile. Nach jedem wartet der Film, bis du weitergehst.')}`}</p>`:''}`;
+    $('.cg-again').hidden=!x; main.classList.toggle('heard',heard); paint();
+  }
+
   // ---------- the parts of a step
   const kicker=t=>`<p class="cg-kicker">${t}</p>`;
+  // the exercises of a section, one after the other
+  const tasks=()=>steps[i].map((x,k)=>k).filter(k=>['ask','round','task'].includes(steps[i][k].kind));
+  const practice=()=>{const all=tasks(), at=all.indexOf(j); return NAMES.round+count(at+1,all.length)+dots(all.length,at,T('Exercise','Übung'));};
+  // the sentence as it stands in the film, with its colours
+  const coloured=x=>{const t=x.marked.trim(), m=t.replace(/\s*[,;:–](\}*)$/,'$1'); return rich(window.C1Rounds.bare(m)+'.'===x.de?m+'.':m);};
   let model=null;
   function how(kind,guard){
     const directions=HOW[kind]?.[en?0:1]; if(!directions)return '';
@@ -354,11 +409,26 @@ function mount(o) {
       video.addEventListener('ended',()=>{if(body.contains(video))nextBtn.hidden=true;});
     },
     watch(){
-      body.innerHTML=i?'':`<p class="cg-lead">${T('A scene to begin with. Then we look at each point on its own.','Zuerst eine Szene. Danach sehen wir uns jeden Punkt einzeln an.')}</p>`;
+      body.innerHTML=`${kicker('')}<div class="cg-words" aria-live="polite"></div>
+        <div class="cg-hear cg-again" hidden><button class="cg-pill" type="button">${icon('rotate-ccw')} ${T('Again','Noch einmal')}</button><button class="cg-pill" type="button">${T('Slowly','Langsam')}</button></div>${settings()}`;
+      const [a,b]=body.querySelectorAll('.cg-again button'); a.onclick=()=>play(Math.max(0,idea)); b.onclick=()=>play(Math.max(0,idea),true);
+      for(const x of body.querySelectorAll('[data-speed]'))x.onclick=()=>{pace.speed=Number(x.dataset.speed); keepPace('speed'); for(const y of body.querySelectorAll('[data-speed]'))y.setAttribute('aria-pressed',y===x); tellPace();};
+      $('[data-wait]').onchange=e=>{pace.through=!e.target.checked; keepPace('through'); tellPace(); if(idea<0)read();};
+      tellPace(); read();
+      if(!story){ const me=turn; loaded.then(()=>{ if(ready()&&watching()&&(me===turn||idea<0)){read(); nextText();} }); }
+    },
+    // our own sentences build the idea up. They are short, and the learner opens one after the other.
+    how(){
+      const [en1,de1,...lines]=scenes[i].built, at=en?0:1, lang=en?'en':'de', mark=t=>H(t).replace(/\*([^*]+)\*/g,'<mark>$1</mark>');
+      const inside=t=>H(t).replace(/“([^“”]+)”/g,(m,x)=>en?`“<i lang="de">${x}</i>”`:m);
+      body.innerHTML=`${kicker(NAMES.how+dots(lines.length,told-1,T('Line','Zeile')))}<p class="cg-rule" lang="${lang}">${inside([en1,de1][at])}</p>
+        <ol class="cg-built">${lines.slice(0,told).map(([de,...note],k)=>{const no=de.startsWith('✗ ');
+          return `<li class="${no?'no':''}${k===told-1?' new':''}">${no?`<span class="cg-no">${icon('x')}<span class="cg-sr">${T('Not like this:','So nicht:')}</span></span>`:''}<p lang="de">${mark(no?de.slice(2):de)}</p><small lang="${lang}">${inside(note[at])}</small></li>`;}).join('')}</ol>`;
+      if(told>1&&matchMedia('(max-width:899px)').matches)body.querySelector('.new').scrollIntoView({block:'nearest',behavior:'smooth'});
     },
     keep(step){
-      const list=step.examples.map(x=>story?.sentence(x)).filter(Boolean);
-      body.innerHTML=`${kicker(NAMES.keep)}<p class="cg-rule" lang="de">${H(scenes[i].rule)}</p>${list.length?`<ul class="cg-ex">${list.map((x,k)=>`<li><button type="button" data-x="${k}"><span class="cg-ear">${icon('volume-2')}</span><span><span lang="de">${H(x.de)}</span>${x.en?`<small>${who(x.who)?H(who(x.who))+' · ':''}${H(x.en)}</small>`:''}</span></button></li>`).join('')}</ul>`:''}`;
+      const list=step.examples.map(x=>{const y=story?.sentence(x); return y&&{...y,marked:story.marked(x)};}).filter(Boolean);
+      body.innerHTML=`${kicker(NAMES.keep)}<p class="cg-rule" lang="de">${H(scenes[i].rule)}</p>${list.length?`<ul class="cg-ex">${list.map((x,k)=>`<li><button type="button" data-x="${k}"><span class="cg-ear">${icon('volume-2')}</span><span><span lang="de">${coloured(x)}</span>${x.en?`<small>${who(x.who)?H(who(x.who))+' · ':''}${H(x.en)}</small>`:''}</span></button></li>`).join('')}</ul>`:''}`;
       for(const b of body.querySelectorAll('[data-x]'))b.onclick=()=>hear(list[b.dataset.x],b);
     },
     say(step){
@@ -372,18 +442,18 @@ function mount(o) {
       const s=scenes[i], [before,right,other,after]=s.question.split(/\[([^/\]]+)\/([^\]]+)\]/), full=before+right+after;
       // the gap stands in the sentence; where whole sentences are compared, or the question is complete, there is none
       const gap=before+'___'+after, bare=gap.trim()==='___'?T('Which sentence is right?','Welcher Satz ist richtig?'):gap.trim().replace(/([?:])\s*___$/,'$1');
-      exercise({label:NAMES.ask,kind:'choice',big:bare.includes('___')&&!/[„?]/.test(bare),task:bare,options:[right,other],answers:[right],check:v=>v===right?'ok':'no',why:()=>`<span lang="de">${H(s.hint)}</span>`,after:s.rule,
+      exercise({label:practice(),kind:'choice',big:bare.includes('___')&&!/[„?]/.test(bare),task:bare,options:[right,other],answers:[right],check:v=>v===right?'ok':'no',why:()=>`<span lang="de">${H(s.hint)}</span>`,after:s.rule,
         secret:window.LivGuard.secretOf(gap,[right]),full});
     },
     round(step){
-      const r=story?.rounds[step.k]; if(!r){body.innerHTML=kicker(NAMES.round)+`<p class="cg-note">${T('This exercise comes with the film, which can’t load right now.','Diese Übung gehört zum Film, der gerade nicht geladen werden kann.')}</p>`;return;}
-      const sibs=steps[i].filter(x=>x.kind==='round'), explain=(at,value)=>{
+      const r=story?.rounds[step.k]; if(!r){body.innerHTML=kicker(practice())+`<p class="cg-note">${T('This exercise comes with the film, which can’t load right now.','Diese Übung gehört zum Film, der gerade nicht geladen werden kann.')}</p>`;return;}
+      const explain=(at,value)=>{
         // the film's two voices keep their order: "So there's a comma there" follows the sentence it is about
         const own=r.why(at,value), lines=r.react.map(story.line).filter(l=>l&&!(own&&l.who==='narrator'));
         return rich(own||'')+lines.map((l,k)=>l.who==='narrator'?(k?`<span class="cg-reply">${rich(l.text)}</span>`:rich(l.text))
           :`<span class="cg-reply"><b>${H(who(l.who))}:</b> <span lang="de">${rich(l.text)}</span></span>`).join('');
       };
-      exercise({...r,label:NAMES.round+(sibs.length>1?` · ${sibs.indexOf(step)+1} ${T('of','von')} ${sibs.length}`:''),check:v=>window.C1Rounds.grade(r,v),why:explain,
+      exercise({...r,label:practice(),check:v=>window.C1Rounds.grade(r,v),why:explain,
         note:r.spare?T('You don’t need every part.','Du brauchst nicht alle Teile.'):'',
         react:(ok,value,order,at)=>player?.answer(ok,value,order,at),
         secret:r.kind==='choice'&&/___/.test(r.task)?window.LivGuard.secretOf(r.task.replace(/___+/g,'___'),r.answers):{answers:r.answers,sentences:r.answers}});
@@ -391,7 +461,7 @@ function mount(o) {
     task(step){
       const ex=exs.find(x=>x.id===step.id);
       secret=o.secret(ex);
-      body.innerHTML=`<section id="grs-u" lang="de"></section>${how(ex.type,secret)}`;
+      body.innerHTML=`${kicker(practice())}<section id="grs-u" lang="de"></section>${how(ex.type,secret)}`;
       renderExercise(ex,$('#grs-u'));
       open={kind:ex.type,task:plain(ex.title),choices:[],solved:false};
     },
@@ -405,34 +475,70 @@ function mount(o) {
   };
 
   function nextText(){
-    const step=steps[i][j], last=j===steps[i].length-1;
-    const skip=(step.kind==='ask'||step.kind==='round')&&open&&!open.solved;
-    nextBtn.classList.toggle('primary',!skip&&step.kind!=='intro');
-    nextBtn.innerHTML=(step.kind==='end'?(onward?T('Next chapter','Nächstes Kapitel'):T('Back to Today','Zur Startseite'))
-      :step.kind==='intro'?T('Skip to animation','Direkt zur Animation'):skip?T('Skip for now','Erst einmal weiter'):step.kind==='say'?T('I said it','Ich habe es gesagt'):last&&scenes[i+1]?T('Next section','Nächster Abschnitt'):T('Next','Weiter'))+' '+icon('arrow-right');
+    const step=steps[i][j], last=j===steps[i].length-1, list=step.kind==='watch'?ideas():[];
+    const skip=(step.kind==='ask'||step.kind==='round')&&open&&!open.solved, start=list.length>0&&idea<0, more=list.length>0?idea<list.length-1:step.kind==='how'&&told<scenes[i].built.length-2;
+    nextBtn.classList.toggle('primary',!skip&&step.kind!=='intro'&&!(list.length&&idea>=0&&!heard&&player));
+    nextBtn.classList.remove('cg-call');
+    nextBtn.innerHTML=(start?T('Start','Start'):step.kind==='end'?(onward?T('Next chapter','Nächstes Kapitel'):T('Back to Today','Zur Startseite'))
+      :step.kind==='intro'?T('Skip to animation','Direkt zur Animation'):skip?T('Skip for now','Erst einmal weiter'):step.kind==='say'?T('I said it','Ich habe es gesagt'):last&&!more&&scenes[i+1]?T('Next section','Nächster Abschnitt'):T('Next','Weiter'))+' '+icon(start?'play':'arrow-right');
+    paint();
   }
+  // where the learner is: the section above the title, its parts below it
   function rail(){
-    for(const [k,a] of [...$('.cg-rail').children].entries()){
-      a.classList.toggle('complete',complete(scenes[k])); a.classList.toggle('here',k===i);
-      if(k===i)a.setAttribute('aria-current','step');else a.removeAttribute('aria-current');
-      a.firstChild.style.width=k===i?Math.round(100*(j+1)/steps[k].length)+'%':'';
-    }
+    $('.cg-jump span').textContent=`${T('Chapter','Kapitel')} ${chapter} · ${T('Section','Abschnitt')} ${i+1} ${T('of','von')} ${scenes.length}`;
+    $('[data-clip]').value=i+'.'+(steps[i][j].kind==='intro'?0:steps[i].findIndex(x=>x.kind==='watch'));
+    const now=phaseOf(steps[i][j].kind), parts=PHASES.map(([name],k)=>({name,k,at:steps[i].findIndex(x=>phaseOf(x.kind)===k)})).filter(x=>x.at>=0);
+    $('.cg-way').innerHTML=parts.length<2?'':parts.map((x,n)=>`<button type="button" data-go="${x.at}" class="${x.k<now?'past':''}" ${x.k===now?'aria-current="step"':''}><b>${x.k<now?icon('check'):n+1}</b><span>${NAMES[x.name]}</span></button>`).join('');
   }
   // A section, a practice round and a graded exercise can each be resumed from their own address.
   async function show(a,b,quiet){
-    const moved=a!==i; i=a; j=b; const step=steps[i][j], me=++turn;
-    offOpening?.(); offOpening=null; nextBtn.hidden=false;
-    player?.pause(); open=null; secret=null; model=null; notice(''); nextBtn.classList.remove('cg-call');
+    const moved=a!==i||atHome, back=a===i&&b<j; i=a; j=b; atHome=false; const step=steps[i][j], me=++turn;
+    $('.cg-home').innerHTML='';
+    offOpening?.(); offOpening=null; nextBtn.hidden=false; idea=-1; heard=false; told=step.kind==='how'&&back?scenes[i].built.length-2:1;
+    player?.pause(); open=null; secret=null; model=null; notice(''); nextBtn.classList.remove('cg-call'); main.classList.remove('heard');
     main.dataset.kind=step.kind; root.dataset.kind=step.kind;
     const h=$('h1');
     h.textContent=step.kind==='intro'?o.opening.title:scenes[i].title;
     h.lang=scenes[i].question||!en?'de':'en';
-    backBtn.disabled=!i&&!j; rail(); nextText();
+    rail(); nextText(); way.save({at:[i,j,step.kind]});
     if(!story&&['keep','say','round'].includes(step.kind)){body.innerHTML='<div class="spin"></div>';await loaded;if(me!==turn||!ready())return;}
-    draw[step.kind](step); nextText(); paint();
+    draw[step.kind](step); nextText();
     if(!film&&hasPicture(step))startFilm(i);
     picture(); tutor?.moved(); o.enter?.(anchorOf(i,j));
     if(!quiet){ if(root.getBoundingClientRect().top<0||moved)scrollTo(0,0); h.focus({preventScroll:true}); }
+  }
+
+  // ---------- the overview: what the chapter holds, where the learner is, and one button to go on
+  function overview(quiet){
+    atHome=true; turn++; if(i<0)i=0; idea=-1;
+    offOpening?.(); offOpening=null; player?.pause(); open=null; secret=null; notice(''); root.dataset.kind=main.dataset.kind='home'; body.innerHTML='';
+    const own=way.own(), stop=own.at&&steps[own.at[0]]?.[own.at[1]]?.kind===own.at[2]?own.at:null, begun=!!stop||own.done.length>0;
+    const first=scenes.findIndex((s,k)=>!complete(s,k)), to=stop&&!complete(scenes[stop[0]],stop[0])?stop:[Math.max(0,first),0], all=first<0;
+    const n=s=>s.tasks.length, row=(s,k)=>{const name=story?.names[k], done=complete(s,k), got=s.tasks.filter(passed).length;
+      return `<a class="cg-row${k===to[0]&&!all?' next':''}" href="${clip(k)}"><b>${done?icon('check'):k+1}</b><span><strong lang="${s.question||!en?'de':'en'}">${H(s.title)}</strong>${en&&name&&(s.question||!k)?`<small>${H(name)}</small>`:''}</span>
+        ${n(s)?`<em>${got?got+'/':''}${n(s)} ${n(s)===1?T('exercise','Übung'):T('exercises','Übungen')}</em>`:''}${done?`<span class="cg-sr">${T('Done','Geschafft')}</span>`:''}</a>`;};
+    const points=scenes.map((s,k)=>k).filter(k=>!k||scenes[k].question), rest=scenes.map((s,k)=>k).filter(k=>k&&!scenes[k].question);
+    const about={watch:T('The film, one idea at a time','Der Film, ein Gedanke nach dem anderen'),how:T('How it works, line by line','Wie es geht, Zeile für Zeile'),keep:T('The rule in one sentence','Die Regel in einem Satz'),say:T('One sentence out loud','Ein Satz zum Nachsprechen'),round:T('From easy to exam style','Von leicht bis prüfungsnah')};
+    $('.cg-home').innerHTML=`<div class="cg-hello"><p class="cg-kicker">C1 · ${T('Chapter','Kapitel')} ${chapter}</p><h1 lang="de" tabindex="-1">${H(c.title)}</h1>
+        ${c.intro?`<p lang="de">${H(plain(c.intro))}</p>`:''}
+        <div class="cg-begin"><a class="btn primary" href="${base}/${all?'learn-clip-'+(scenes.length-1):anchorOf(to[0],to[1])}" data-begin>${all?T('Practise again','Noch einmal üben'):begun?T('Continue','Weiterlernen'):T('Start','Starten')} ${icon('arrow-right')}</a>
+          ${all&&onward?button('#/g/'+onward.n+'/learn',T('Next chapter','Nächstes Kapitel')+' '+icon('arrow-right')):begun&&!all?`<span>${to[0]+1} · <span lang="${scenes[to[0]].question||!en?'de':'en'}">${H(scenes[to[0]].title)}</span></span>`:''}</div></div>
+      <ol class="cg-steps" aria-label="${T('Every point in five steps','Jeder Punkt in fünf Schritten')}">${PHASES.map(([x],k)=>`<li><b>${k+1}</b><strong>${NAMES[x]}</strong><small>${about[x]}</small></li>`).join('')}</ol>
+      <h2>${T('One point at a time','Ein Punkt nach dem anderen')}</h2><div class="cg-rows">${points.map(k=>row(scenes[k],k)).join('')}</div>
+      <h2>${T('Look back and practise','Rückblick und Üben')}</h2><div class="cg-rows">${rest.map(k=>row(scenes[k],k)).join('')}</div>
+      <details class="cg-all"><summary>${icon('pencil')} ${T('All graded exercises','Alle benoteten Übungen')} <span>${exs.filter(x=>passed(x.id)).length}/${exs.length}</span></summary>
+        <div>${exs.map(x=>`<a href="${task(x.id)}">${icon(passed(x.id)?'circle-check':'pencil')} <span lang="de">${H(x.title)}</span></a>`).join('')}</div></details>
+      <h2>${T('If you want more','Wenn du mehr möchtest')}</h2>
+      <div class="cg-more">${button(base+'/lesen',icon('book-open')+' '+T('Read','Lesen'))}${button(base+'/hoeren',icon('headphones')+' '+T('Listen','Hören'))}${button(base,icon('film')+' '+T('The whole film and chapter','Ganzer Film und Kapitel'))}</div>
+      <label class="cg-chapter">${T('Another chapter','Ein anderes Kapitel')}<select class="input" data-chapter>
+        ${o.chapters.map(x=>`<option value="${x.n}" ${x.n===c.n?'selected':''}>${x.no} · ${H(x.title)}</option>`).join('')}
+      </select></label>`;
+    $('[data-chapter]').onchange=e=>{const n=Number(e.target.value);if(o.chapters.some(x=>x.n===n))location.hash='#/g/'+n+'/learn';};
+    // the step where the learner stopped may have no address of its own
+    $('[data-begin]').onclick=e=>{ if(all)return; e.preventDefault(); move(to[0],to[1]); };
+    if(!story)loaded.then(()=>{ if(ready()&&atHome&&story)overview(true); });
+    paint(); tutor?.moved(); o.enter?.(null);
+    if(!quiet){ scrollTo(0,0); $('.cg-hello h1').focus({preventScroll:true}); }
   }
   function anchorOf(a,b){
     const step=steps[a][b];
@@ -447,10 +553,22 @@ function mount(o) {
     show(a,b);
   }
   nextBtn.onclick=()=>{
-    if(steps[i][j].kind==='end'){location.hash=onward?'#/g/'+onward.n+'/learn':home;return;}
+    const kind=steps[i][j].kind;
+    if(kind==='watch'&&idea<ideas().length-1){play(idea+1);return;}
+    if(kind==='how'&&told<scenes[i].built.length-2){told++; draw.how(); nextText(); return;}
+    if(!steps[i][j+1]){const {done}=way.own(); if(!done.includes(i))way.save({done:[...done,i]});}
+    if(kind==='end'){location.hash=onward?'#/g/'+onward.n+'/learn':home;return;}
     if(steps[i][j+1])move(i,j+1); else if(steps[i+1])move(i+1,0);
   };
-  backBtn.onclick=()=>{ if(j)move(i,j-1); else if(i)move(i-1,steps[i-1].length-1); };
+  backBtn.onclick=()=>{
+    if(steps[i][j].kind==='watch'&&idea>0)play(idea-1);
+    else if(j)move(i,j-1); else if(i)move(i-1,steps[i-1].length-1); else location.hash=base+'/learn';
+  };
+  $('.cg-way').onclick=e=>{const b=e.target.closest('[data-go]'); if(b)move(i,Number(b.dataset.go));};
+  body.addEventListener('click',e=>{
+    const b=e.target.closest('[data-dot]'); if(!b)return; const k=Number(b.dataset.dot), kind=steps[i][j].kind;
+    if(kind==='watch')play(k); else if(kind==='how'){told=k+1; draw.how(); nextText();} else move(i,tasks()[k]);
+  });
   function place(anchor){
     const id=/^learn(?:-try)?-(?!clip-)(.+)$/.exec(anchor||'')?.[1];
     if(id)for(const [a,list] of steps.entries()){const b=list.findIndex(s=>s.id===id);if(b>=0)return [a,b];}
@@ -461,60 +579,31 @@ function mount(o) {
   // the address changed (rail, list, back button): the same lesson goes there without loading anything again
   function go(anchor){
     if(!/^learn(?:-[\w-]{1,40})?$/.test(anchor||''))return false;
-    const [a,b]=place(anchor); close();
-    if(i!==a||j!==b)show(a,b);
+    if(anchor==='learn'){ if(!atHome)overview(); return true; }
+    const [a,b]=place(anchor);
+    if(atHome||i!==a||j!==b)show(a,b);
     return true;
   }
-
-  // ---------- the list of all sections
-  $('[data-clip]').onchange=e=>{
-    const pick=e.target.value; if(!pick)return;
-    e.target.value=''; move(...pick.split('.').map(Number));
-  };
-  const formats={choice:T('Choose','Wählen'),order:T('Build','Satz bauen'),type:T('Write','Schreiben')};
-  const ICONS={intro:'film',ask:'circle-help',watch:'play',keep:'lightbulb',say:'volume-2',round:'pencil'};
-  function list(){
-    $('.cg-list').innerHTML=scenes.map((s,k)=>{
-      let round=0;
-      const chips=steps[k].map((x,m)=>{
-        if(!ICONS[x.kind])return '';
-        const format=x.kind==='round'?story?.rounds[x.k]?.kind:null;
-        const label=x.kind==='round'?`${++round} · ${formats[format]||NAMES.round}`:NAMES[x.kind];
-        return `<button type="button" data-go="${k}.${m}" ${k===i&&m===j?'aria-current="step"':''}>${icon(ICONS[x.kind])} ${label}</button>`;
-      }).join('');
-      return `<div><a class="cg-clip" href="${clip(k)}" ${k===i?'aria-current="step"':''}><b>${complete(s)?icon('circle-check'):k+1}</b><span lang="${s.question?'de':en?'en':'de'}">${H(s.title)}</span></a>
-        ${s.question||s.last||(!k&&o.opening)?`<div class="cg-chips">${chips}</div>`:''}
-        ${s.tasks.map(id=>`<a href="${task(id)}" class="cg-task-link">${icon(passed(id)?'circle-check':'pencil')} <span lang="de">${H(exs.find(x=>x.id===id).title)}</span></a>`).join('')}</div>`;
-    }).join('');
-    paint(); $('.cg-list [aria-current]')?.scrollIntoView({block:'center'});
-  }
-  $('[data-sections]').onclick=()=>{ pause(); if(dialog.showModal)dialog.showModal();else dialog.setAttribute('open',''); list(); };
-  $('[data-close]').onclick=close;
-  dialog.onclick=e=>{
-    const b=e.target.closest('[data-go]'); if(b){close();move(...b.dataset.go.split('.').map(Number));return;}
-    const a=e.target.closest('a'); if(a&&a.getAttribute('href')===location.hash){e.preventDefault();close();go(location.hash.split('/')[3]);return;}
-    if(e.target===dialog||a)close();
-  };
-  $('.cg-rail').onclick=e=>{const a=e.target.closest('a');if(a&&a.getAttribute('href')===location.hash){e.preventDefault();if(j)show(i,0);}};
-  $('[data-chapter]').onchange=e=>{const n=Number(e.target.value);if(o.chapters.some(x=>x.n===n))location.hash='#/g/'+n+'/learn';};
+  $('[data-clip]').onchange=e=>{ const [a,b]=e.target.value.split('.').map(Number); move(a,b); };
   // a scene lays its boards out once: when its width changes (Liv's window opens, the phone is turned) the picture is made again
   let wide=0, redo=0;
   const fit=new ResizeObserver(()=>{
     if(filmBox.clientWidth===wide)return; wide=filmBox.clientWidth; stage(); clearTimeout(redo);
-    redo=setTimeout(()=>{if(ready()&&player&&wide&&Math.abs(film.frame.clientWidth-drawn)>2&&/^(keep|say|ask|round)$/.test(main.dataset.kind))picture();},200);
+    redo=setTimeout(()=>{if(ready()&&player&&wide&&Math.abs(film.frame.clientWidth-drawn)>2&&/^(how|keep|say|ask|round)$/.test(main.dataset.kind))picture();},200);
   }); fit.observe(filmBox);
   signal.addEventListener('abort',()=>{offOpening?.();fit.disconnect();clearTimeout(redo);},{once:true});
 
   tutor=attachTutor({root,signal,config:o.voice,notice,pause,secret:()=>open&&!open.solved?secret:null,
     failText:T('Liv can’t connect right now. Try again in a moment, or go on with the lesson.','Liv ist gerade nicht erreichbar. Versuch es gleich noch einmal oder lerne weiter.'),
-    context(){const step=steps[i][j];return {n:c.n,...lessonContext(c,scenes,i,{kind:step.kind,solved:!!open?.solved,title:step.kind==='task'?exs.find(x=>x.id===step.id).title:''},sentences)};},
+    context(){const step=atHome?{kind:'home'}:steps[i][j];return {n:c.n,...lessonContext(c,scenes,i,{kind:step.kind,solved:!!open?.solved,title:step.kind==='task'?exs.find(x=>x.id===step.id).title:''},sentences)};},
     here(){
-      const step=steps[i][j], x=step.kind==='say'?story?.sentence(step.span):null;
+      if(atHome)return {level:'C1',chapter:c.n,scene:plain(c.title),step:'home',german:'',english:''};
+      const step=steps[i][j], x=step.kind==='say'?story?.sentence(step.span):null, line=step.kind==='how'?scenes[i].built[told+1]:null;
       const example=open&&model&&{german:[model.before,model.german].filter(Boolean).join(' '),english:model.lang==='en'?model.note:HOW[open.kind][0]};
-      return {level:'C1',chapter:c.n,scene:scenes[i].title,step:step.kind,german:x?.de||'',english:x?.en||'',
+      return {level:'C1',chapter:c.n,scene:scenes[i].title,step:step.kind,german:x?.de||line?.[0].replace(/\*/g,'')||'',english:x?.en||line?.[1]||'',
         ...(open&&{exercise:{kind:open.kind,task:open.task,choices:open.choices,solved:open.solved,example:example||undefined,how:HOW[open.kind]?.[1]}})};
     }});
-  show(...place(o.anchor),true);
+  if(o.anchor==='learn')overview(true); else show(...place(o.anchor),true);
   return {dispose:()=>controller.abort(), go, get at(){return [i,j];}};
 }
 window.C1Guide={sequence,plan,script,mount,lessonContext,clipSource,exampleFor};

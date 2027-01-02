@@ -72,5 +72,5 @@ h2{font:700 1.45rem/1.2 Fraunces,Georgia,serif;margin:0}
 .guided.bare .bar, .guided.bare #cap, .guided.bare #start, .guided.bare #pan, .guided.bare #stage .board { display: none; }
 .guided.bare #stage, .guided #app > .pic { aspect-ratio: 16 / 9; height: auto; }
 .guided #film { width: 100%; border: 0; }
-.guided #cap { min-height: 4.1em; padding: 8px 14px; }
+.guided #cap { display: none; } /* its words stand beside the film */
 .guided #start { background: linear-gradient(transparent 45%, rgba(20, 13, 8, .42)); }

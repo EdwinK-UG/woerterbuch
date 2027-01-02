@@ -1056,15 +1056,31 @@ test('learner journey jumps from a saved exercise to a C1 concept, checks a cont
     pick.dispatchEvent(new s.window.Event('change'));
     const q=selector=>s.document.querySelector('.c1-guide '+selector);
     await until(()=>q('iframe'));
-    const kind=()=>q('.cg-main').dataset.kind, steps=()=>[...s.document.querySelectorAll('.c1-guide dialog [data-go]')];
+    const kind=()=>q('.cg-main').dataset.kind, steps=()=>[...s.document.querySelectorAll('.c1-guide .cg-way [data-go]')];
     assert.equal(kind(),'watch');
     assert.equal(q('h1').textContent,'Zwei Objekte');
     assert.ok(q('.lh-talk'));
-    // every step of the open section and every other section is one tap away
+    // every section has the same five parts, and each is one tap away
+    assert.deepEqual(steps().map(b=>b.textContent.replace(/\d/,'')),['Watch','Understand','Remember','Say it','Practise']);
+    steps()[1].click();
+    assert.equal(kind(),'how');
+    const built=()=>s.document.querySelectorAll('.cg-built li').length, all=s.window.C1Explain[408][1].length-2;
+    assert.equal(built(),1,'the explanation begins with one line');
+    for(let k=2;k<=all;k++){q('[data-focus-next]').click();assert.equal(kind(),'how');assert.equal(built(),k);}
+    q('[data-focus-next]').click();
+    await until(()=>kind()==='keep');
+    // the overview shows the whole chapter, and the film keeps its place behind it
+    const film=q('iframe');
     q('[data-sections]').click();
-    assert.equal(q('dialog [data-chapter]').options.length,48);
-    assert.ok(q('dialog a[href="#/g/408/learn-try-ga8-u1"]'));
-    steps().find(b=>b.dataset.go==='2.3').click();
+    await until(()=>q('.cg-hello'));
+    assert.equal(s.window.location.hash,'#/g/408/learn');
+    assert.equal(q('.cg-home [data-chapter]').options.length,48);
+    assert.ok(q('.cg-home a[href="#/g/408/learn-try-ga8-u1"]'));
+    assert.match(q('[data-begin]').textContent,/Continue/);
+    q('[data-begin]').click();
+    await until(()=>kind()==='keep');
+    assert.equal(q('iframe'),film);
+    steps()[4].click();
     await until(()=>kind()==='ask');
     const pill=text=>[...s.document.querySelectorAll('.cg-pill')].find(b=>b.textContent===text);
     assert.match(q('[data-focus-next]').textContent,/Skip for now/);
@@ -1138,6 +1154,11 @@ test('guided C1 offers the short film before animation and jumps directly to any
     const {opening}=w.GRAM.journey;
     assert.deepEqual(Object.keys(w.C1Concepts).map(Number).filter(n=>opening(n)),[401,407,408,410,412,415,439,482]);
     w.location.hash='#/g/407/learn';
+    await until(()=>q('.cg-hello'));
+    assert.match(q('[data-begin]').textContent,/Start/);
+    assert.equal(s.document.querySelectorAll('.cg-row').length,10);
+    assert.equal(q('iframe'),null);
+    q('[data-begin]').click();
     await until(()=>q('[data-open-play]'));
     assert.equal(q('.cg-main').dataset.kind,'intro');
     assert.ok(q('[data-opening="407"] video'));
@@ -1154,9 +1175,10 @@ test('guided C1 offers the short film before animation and jumps directly to any
     jump('9.0');
     assert.equal(q('h1').textContent,'Further practice');
     assert.equal(q('.cg-main').dataset.kind,'watch');
-    q('[data-sections]').click();
-    for(const b of [3,4,5,6,7])assert.ok(q(`[data-go="1.${b}"]`));
-    q('[data-go="1.5"]').click();
+    jump('1.0');
+    q('.cg-way [data-go="4"]').click();
+    assert.equal(s.document.querySelectorAll('.cg-dots [data-dot]').length,6);
+    q('[data-dot="2"]').click();
     await until(()=>q('.cg-bank'));
     assert.equal(w.location.hash,'#/g/407/learn-clip-1-round-1');
     assert.match(q('.cg-how').textContent,/auch nicht schwimmen/);
