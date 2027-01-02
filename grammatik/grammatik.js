@@ -1895,7 +1895,7 @@ function mountOpening(c) {
   const idle = label.textContent, tag = `k${c.n}-opening|`;
   let src = null, recording = null, loading = null, wanted = false, gone = false;
   let lines = [], shown = -1, from = 0, later = 0, attempt = 0, cancelStart = null;
-  let source = null;
+  let source = null, stream = null, direct = true;      // stream: the film's own address, played while it loads; direct: false once that has failed
   const attached = () => !!source || video.hasAttribute('src');
   const detach = () => {
     if (source) { source.onerror = null; source.remove(); source = null; }
@@ -1912,12 +1912,17 @@ function mountOpening(c) {
     ready(); start.hidden = false;
     say(U('Der Film lädt gerade nicht. Tippe, um es noch einmal zu versuchen.'));
   }
+  const info = async () => {
+    const cues = await filmAudio(c.n), film = cues && cues[tag + 'film|-']; if (!film) throw Error('no opening film');
+    try { lines = JSON.parse(cues[tag + 'data|-'].say).lines || []; } catch (e) { lines = []; }
+    return (stream = film.url);
+  };
+  // The whole film first, then play: only for a browser that could not play it while it loads.
   const load = () => loading || (loading = (async () => {
     const generation = attempt;
-    const cues = await filmAudio(c.n), film = cues && cues[tag + 'film|-']; if (!film) throw Error('no opening film');
+    const url = await info();
     if (gone) return;
-    try { lines = JSON.parse(cues[tag + 'data|-'].say).lines || []; } catch (e) { lines = []; }
-    const r = await fetch(film.url); if (!r.ok) throw Error('opening film ' + r.status);
+    const r = await fetch(url); if (!r.ok) throw Error('opening film ' + r.status);
     const total = +r.headers.get('Content-Length') || 0, parts = []; let got = 0;
     for (const reader = r.body.getReader(); ;) {
       const { done, value } = await reader.read(); if (done) break;
@@ -1957,13 +1962,16 @@ function mountOpening(c) {
     // WebKit can signal "playing" and then fail to decode the first frame.
     // Keep listening for errors until the playback clock actually advances.
     return new Promise((resolve, reject) => {
-      const timer = setTimeout(() => finish(Error('Opening did not start')), 8000);
+      // (a film that plays while it loads may take longer, as long as something arrives)
+      const late = () => finish(Error('Opening did not start')); let timer = setTimeout(late, 8000);
+      const arriving = () => { if (source?.src === stream) { clearTimeout(timer); timer = setTimeout(late, 8000); } };
+      video.addEventListener('progress', arriving);
       const begin = from || video.currentTime;
       const progress = () => { if (!video.paused && video.currentTime > begin) finish(); };
       const cancel = () => finish(Error('Opening cancelled'));
       function finish(error) {
         if (cancelStart !== cancel) return;
-        cancelStart = null; clearTimeout(timer); video.onerror = video.ontimeupdate = null;
+        cancelStart = null; clearTimeout(timer); video.removeEventListener('progress', arriving); video.onerror = video.ontimeupdate = null;
         if (source) source.onerror = null;
         if (error) reject(error); else resolve();
       }
@@ -1999,6 +2007,12 @@ function mountOpening(c) {
       start.hidden = false;
       // Respect an explicit browser playback restriction even after a direct tap.
       if (error?.name === 'NotAllowedError') { ready(); return; }
+      if (source && source.src === stream) {      // it does not play while it loads: the complete file instead
+        direct = false; busy(); from = video.currentTime || from; detach();
+        try { await load(); } catch { if (id === attempt) { letGo(); failed(); } return; }
+        if (id !== attempt) return;
+        attach(); return begin();
+      }
       if (recording) {
         busy();
         from = video.currentTime || from;
@@ -2026,12 +2040,18 @@ function mountOpening(c) {
       pending = video.play();
       pending?.catch(() => { pending = null; });
     } catch { /* Older players need a source before they accept play(). */ }
+    const put = (url) => { source = document.createElement('source'); source.type = 'video/mp4'; source.src = url; video.appendChild(source); };
+    if (direct) return info().then((url) => {
+      if (id !== attempt) return;
+      const t = from; if (t) video.addEventListener('loadedmetadata', () => { if (id === attempt) video.currentTime = t; }, { once: true });
+      put(url);
+      if (!pending || video.paused) { video.load(); return begin(); }
+      return begin(pending);
+    }, () => { if (id === attempt) { letGo(); failed(); } });
     return load().then(() => {
       if (id !== attempt) return;
       if (!pending || video.paused) { attach(); return begin(); }
-      source = document.createElement('source');
-      source.type = 'video/mp4'; source.src = src;
-      video.appendChild(source);
+      put(src);
       return begin(pending);
     }, () => {
       if (id === attempt) { letGo(); failed(); }
@@ -2057,7 +2077,7 @@ function mountOpening(c) {
   video.addEventListener('pause', () => cap.classList.remove('on'));
   video.addEventListener('playing', () => cap.classList.toggle('on', lines.length > 0));
   video.addEventListener('ended', () => { stopStarting(); if (document.fullscreenElement === video) document.exitFullscreen(); video.webkitExitFullscreen?.(); video.controls = false; end.hidden = false; later = setTimeout(letGo, 600); });
-  box.loaded = navigator.connection?.saveData ? Promise.resolve() : load().catch(() => {}); // A tap retries a failed preload.
+  box.loaded = info().catch(() => {}); // Only its address and its words; the film comes with the tap, which also retries.
   box.pauseOpening = letGo;
   return () => { gone = true; stopStarting(); video.pause(); detach(); release(); };
 }

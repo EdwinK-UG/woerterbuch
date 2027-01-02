@@ -3,7 +3,7 @@
    of light around the speaker (or around two speakers at once), which glides from one speaker to the next. When the
    narrator speaks, the light comes back up everywhere (her board explains instead). Drawn on one canvas above the
    set and the people, below bubbles, boards and cards. */
-import { $, REDUCED } from './stage.js?v=2172558221';
+import { $, REDUCED } from './stage.js?v=2248705470';
 
 export function createLicht(B) {
   const cv = document.createElement('canvas'); cv.className = 'spot'; cv.setAttribute('aria-hidden', 'true'); $('stage').append(cv);

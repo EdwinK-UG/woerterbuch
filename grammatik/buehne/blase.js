@@ -5,8 +5,8 @@
    kind 'say' has a pointed tail, 'think' (wishes, plans, questions to oneself) a trail of dots.
    It sits above the speaker's head, or beside it when there is no room, and follows them as the camera moves.
    The film leaves headroom for it (stage S.room: close-ups frame the face lower). */
-import { $, rich, REDUCED, isNarrator } from './stage.js?v=2172558221';
-import { createStrip } from './satzband.js?v=474301150';
+import { $, rich, REDUCED, isNarrator } from './stage.js?v=2248705470';
+import { createStrip } from './satzband.js?v=546183376';
 import { BILDER, ICONS } from './bilder.js?v=1652262225';
 import { picture as bakedPic, icon as bakedIcon, hasPicture } from './baked.js?v=953156255';   // the baked images (as the apps draw them); live drawing until loaded
 import { play } from './sfx.js?v=1122172494';

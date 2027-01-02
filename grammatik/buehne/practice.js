@@ -11,7 +11,7 @@
    Every wrong answer, the last one too, has its reason and reaction played out before the learner can go on (a choice of
    three ends after the 2nd miss: that pick is staged too, then "Richtig ist …"); a typed answer waits for it like a tap.
    Feedback is neutral ("passt nicht" + why) unless the chapter stages a Folge (the wrong sentence's real meaning). */
-import { $, rich, plain, esc, T } from './stage.js?v=2172558221';
+import { $, rich, plain, esc, T } from './stage.js?v=2248705470';
 import { play } from './sfx.js?v=1122172494';
 
 export const norm = (s) => plain(s).replace(/[„“"«»]/g, '').replace(/\s+/g, ' ').replace(/\s*([.!?,])\s*$/, '').trim();

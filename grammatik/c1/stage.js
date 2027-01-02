@@ -2,9 +2,11 @@ import { createHaende } from './haende.js?v=872462017';
 import { viewingTime } from './pace.js?v=1819208732';
 import { createVoice } from './voice.js?v=2861184641';
 import { boardRows } from './board.js?v=2012840098';
+import { fullScreen } from './full.js?v=387026308';
 
 // The private lesson supplies all speech, text, practice and drawing labels.
 export async function mount(film, listen) {
+  let full;
   const captions = film.labels;
 
   // direction
@@ -115,6 +117,9 @@ export async function mount(film, listen) {
     const h = C.m * z;
     c.drawImage(buf, x - h * 0.375, y - (h * C.g) / 2048, h * 0.75, h);
   }
+  // chapter 26 has its own pictures: a presentation at the town hall
+  const { townHall } = film.id === 426 ? await import('./rathaus.js?v=2154437397') : {};
+  let hall;
   async function warmup() {
     await cast();
     const probe = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
@@ -735,6 +740,9 @@ export async function mount(film, listen) {
       line('#fff2c964', 2, -2, 18, -2, -h);
     };
     switch (name) {
+      case 'remote':
+        hall.remote();
+        break;
       case 'flag':
         stick(brown, 112);
         path('#b34035', 'M3 -114H110L92 -89 110 -67H3Z');
@@ -3573,6 +3581,30 @@ export async function mount(film, listen) {
     return true;
   }
 
+  hall = townHall?.(film, {
+    at, back, box, oval, line, path, ring, label, grad, arrow, ease,
+    words: (s, x, y, w, h) => wordsOnBoard(s, x, y, w, h, 1),
+    canvas: () => c,
+  });
+  // the meeting of chapter 26: the slide on the big screen, the speaker beside it, the public in front
+  function meeting(l, t, g, state, choice, round) {
+    const quest = !!state, id = quest ? 'b07' : l.id;
+    hall.screen(() => {
+      if (quest && state !== 'end' && round?.kind === 'act')
+        return hall.slide({ id, picture: 'seasons', t: state === 'ask' ? 0.9 : t + 0.9, g, l: null, sentence: state === 'ask' ? '' : (state === 'good' ? '✓ ' : '✗ ') + choice, sign: state !== 'bad' });
+      if (quest)
+        return hall.slide({ id, t, g, board: () => {
+          at(300, 212, 0.98);
+          if (state === 'end') badge(score + ' / 10', 0, -30, 338, 133, cream, teal, 77);
+          else responseBoard(round, state, choice, t);
+          back();
+        } });
+      let picture = hall.pictures[id] || 'title', from = 0;
+      if (id === 'b02' && t >= l.caps[1][0]) { picture = 'hours'; from = l.caps[1][0]; }
+      hall.slide({ id: from ? 'h02' : id, picture, t: t - from, g, l, sentence: l.act > 0 && isActor(l) ? spoken(l, t) : '', sign: !l.slip });
+      if (l.who === 'berger' && !whole) hall.pointer(t, g);
+    });
+  }
   function drawConcept(l, t, g) {
     if (!/^e\d+/.test(l.id)) return false;
     const n = parseInt(l.id.slice(1), 10),
@@ -4762,12 +4794,19 @@ export async function mount(film, listen) {
   }
   function teach(l, t, g) {
     room(g);
-    box('#27151266', 29, 31, 1230, 579, 23);
-    box('#6b3625', 24, 20, 1232, 576, 20);
-    box(grad(22, 590, '#e9b578', wood, '#bf7940'), 29, 25, 1222, 566, 18);
-    box('#372c23', 43, 39, 1194, 540, 10);
-    box(grad(44, 575, '#284d42', deep, '#152d2d'), 49, 45, 1182, 528, 7);
-    for (let x of [36, 1244]) for (let y of [32, 584]) screw(x, y, 5);
+    if (hall) {
+      box('#0a162666', 29, 27, 1230, 583, 12);
+      box('#e8ebe9', 33, 22, 1214, 574, 6);
+      box(grad(30, 590, '#1f4565', '#17324d', '#122a41'), 41, 30, 1198, 558, 3);
+      box('#57b7cf', 41, 30, 1198, 8, 2);
+    } else {
+      box('#27151266', 29, 31, 1230, 579, 23);
+      box('#6b3625', 24, 20, 1232, 576, 20);
+      box(grad(22, 590, '#e9b578', wood, '#bf7940'), 29, 25, 1222, 566, 18);
+      box('#372c23', 43, 39, 1194, 540, 10);
+      box(grad(44, 575, '#284d42', deep, '#152d2d'), 49, 45, 1182, 528, 7);
+      for (let x of [36, 1244]) for (let y of [32, 584]) screw(x, y, 5);
+    }
     const erratum = formerCommaRule(l, t);
     label(
       erratum ? captions.cc32b8342a7 : heading(film.sections[l.act]),
@@ -4800,7 +4839,7 @@ export async function mount(film, listen) {
       if (prior) {
         wordsOnBoard(prior, 640, 221, 1044, 151, 1);
         line('#f5dca358', 2, 98, 317, 1182, 317);
-        oval(deep, 640, 317, 33);
+        oval(hall ? '#1b3b57' : deep, 640, 317, 33);
         arrow(640, 300, 640, 334, gold, 4);
       }
       if (current) {
@@ -4812,6 +4851,11 @@ export async function mount(film, listen) {
     if (l.rows.length > 1)
       for (let [j] of l.rows.entries())
         oval(j === visible.length - 1 ? gold : '#ffffff48', 640 + 20 * (j - (l.rows.length - 1) / 2), 550, 5);
+    if (hall) {
+      label(place, 76, 563, 19, '#9fb9c6', 600, 300, 'Inter', 'left');
+      label(String(l.act + 1), 1204, 563, 19, '#9fb9c6', 600, 60, 'Inter', 'right');
+      return;
+    }
     box('#ebd595', 1011, 556, 96, 15, 5);
     box(chalk, 903, 556, 72, 15, 5);
     shelf(864, 567, 284);
@@ -4946,13 +4990,25 @@ export async function mount(film, listen) {
     }
 
     if (copy.length > 244) copy = (ask ? sentence : answer).slice(0, 188) + '…';
-    box(brown, -308, -177, 616, 278, 15);
-    box(deep, -299, -168, 598, 260, 10);
+    if (!hall) {
+      box(brown, -308, -177, 616, 278, 15);
+      box(deep, -299, -168, 598, 260, 10);
+    }
     wordsOnBoard(copy, 0, sub ? -77 : -39, 550, sub ? 154 : 225, ask ? 1 : ease(t, 0, 0.55));
     if (sub) {
       line('#e7ddd977', 2, -258, 10, 258, 10);
       wordsOnBoard(sub, 0, 52, 516, 65, ease(t, 0, 0.68));
     }
+  }
+  // what somebody is saying, with its important words marked
+  function spoken(l, t) {
+    const current = l.caps.findLast((a) => a[0] <= t) || l.caps[0];
+    const a = l.caps.indexOf(current);
+    const from = l.caps.slice(0, a).reduce((s, v) => s + v[1].split(/\s+/).length, 0);
+    const mark = (cue, all) =>
+      cue[1].split(/\s+/).map((word, j) => (cue[3][j] === '1' && (all || t >= (l.words[from + j] || 0)) ? captions.ce6dca403bf + word + '}' : word));
+    const terms = whole ? l.caps.flatMap((cue) => mark(cue, true)) : mark(current);
+    return (l.slip ? '✗ ' : '') + terms.join(' ');
   }
   function storyScene(l, t, g, state = '', choice = '', round = null, voiceTime = t, focus = false) {
     room(g);
@@ -4983,6 +5039,10 @@ export async function mount(film, listen) {
       setName,
     );
     const held = gear.slice();
+    if (hall) {
+      held[0] = 'remote';
+      meeting(l, t, g, state, choice, round);
+    }
     if (third && !kids)
       held[1] = {
         anton: 'hammer',
@@ -5030,6 +5090,10 @@ export async function mount(film, listen) {
       }
       return;
     }
+    if (hall) {
+      if (!focus || isActor(l)) hall.audience(g);
+      return;
+    }
     if (film.id === 432 && l?.act === 0) {
       const hand = stage.handAt('huber', 'r');
       if (hand) {
@@ -5061,13 +5125,7 @@ export async function mount(film, listen) {
     } else if (!quest && l?.act > 0 && isActor(l)) {
       box(brown, -291, -121, 582, 217, 10);
       box(deep, -283, -113, 566, 201, 8);
-      const current = l.caps.findLast((a) => a[0] <= t) || l.caps[0];
-      const a = l.caps.indexOf(current);
-      const from = l.caps.slice(0, a).reduce((s, v) => s + v[1].split(/\s+/).length, 0);
-      const mark = (cue, all) =>
-        cue[1].split(/\s+/).map((word, j) => (cue[3][j] === '1' && (all || t >= (l.words[from + j] || 0)) ? captions.ce6dca403bf + word + '}' : word));
-      const terms = whole ? l.caps.flatMap((cue) => mark(cue, true)) : mark(current);
-      wordsOnBoard((l.slip ? '✗ ' : '') + terms.join(' '), 0, -8, 527, 165, 1);
+      wordsOnBoard(spoken(l, t), 0, -8, 527, 165, 1);
     } else demonstrate(l, t, g, state, choice, round);
     back();
     if (quest && choice && round?.kind === 'act') {
@@ -5100,8 +5158,12 @@ export async function mount(film, listen) {
         let zoom = (model ? 1.56 : 1.31) + slide * 0.074;
         let offset = model ? 640 - 640 / zoom : l.who === leads[0] ? 36 : 1244 - 1280 / zoom;
         c.save();
+        if (hall && model) {
+          zoom = 1.72 + slide * 0.03;
+          offset = 640 - 640 / zoom;
+        }
         c.scale(zoom, zoom);
-        c.translate(-offset, model ? -177 : -130);
+        c.translate(-offset, model ? (hall ? -114 : -177) : hall ? -106 : -130);
         storyScene(l, t, g, '', '', null, t, true);
         back();
       } else storyScene(l, t, g);
@@ -5543,9 +5605,7 @@ export async function mount(film, listen) {
     $('next').onclick = () => seek(startOf(Math.min(film.sections.length - 1, find(pos).act + 1)), true);
     $('scrub').oninput = () => seek(+$('scrub').value);
     $('hit').onclick = $('play').onclick = toggle;
-    $('wide').hidden = !document.fullscreenEnabled;
-    $('wide').onclick = () =>
-      document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+    full = fullScreen($('wide'));
     $('sound').onclick = $('qsound').onclick = () => {
       voice.muted = !voice.muted;
       audioIcon();
@@ -5649,6 +5709,7 @@ export async function mount(film, listen) {
     }
     if (pos >= duration) {
       window.frameElement?.dkClip?.done();
+      if (film.part != null) full.leave();
       run = false;
       stop();
       playButton();

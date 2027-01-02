@@ -8,19 +8,19 @@
    `set` and `cast` repeat the file's own `set` and `cast` so the web page can start loading the set and the figures
    before the private file arrives (tests/scene-format.test.cjs checks that they match). `langs`: the versions the scene
    has (default all four; the B2–C1 films have 'de' and 'en'), for the language switch and the feedback form. */
-import { createStage, $, rich, LANG, LANGS, T } from './stage.js?v=2172558221';
-import { createDirector } from './regie.js?v=1078955370';
-import { createStrip, wheel as makeWheel } from './satzband.js?v=474301150';
-import { createPractice } from './practice.js?v=2227661271';
-import { createBlase } from './blase.js?v=1719575857';
-import { createTafel } from './tafel.js?v=1718633359';
-import { createLicht } from './licht.js?v=3662220014';
+import { createStage, $, rich, LANG, LANGS, T } from './stage.js?v=2248705470';
+import { createDirector } from './regie.js?v=3928327509';
+import { createStrip, wheel as makeWheel } from './satzband.js?v=546183376';
+import { createPractice } from './practice.js?v=2601361504';
+import { createBlase } from './blase.js?v=535064647';
+import { createTafel } from './tafel.js?v=2645864974';
+import { createLicht } from './licht.js?v=3101879722';
 import { createFx } from './tiere.js?v=4001632846';
 import { sfx, play, unlockSfx } from './sfx.js?v=1122172494';
 import { createKlang } from './klang.js?v=3677811783';
-import { createHaende } from './haende.js?v=2514626630';
+import { createHaende } from './haende.js?v=4125200775';
 import { createFilmclip } from './filmclip.js?v=1711244633';
-import { createDetails } from './details.js?v=3985408681';
+import { createDetails } from './details.js?v=323021772';
 import { createWerkstatt } from './sets/werkstatt.js?v=1836895033';
 import { createVillage } from '../dorf/village.js?v=2479475698';
 import { createSee } from './sets/see.js?v=2743668664';
@@ -30,7 +30,7 @@ import { createRedaktion } from './sets/redaktion.js?v=3623070393';
 import { createBahnhof } from './sets/bahnhof.js?v=2011544241';
 import { createKulisse } from './sets/kulisse.js?v=2010313158';
 import { bakeable, preloadFilm, picturesNext, ownArt, M as manifest } from './baked.js?v=953156255';
-import { createRequisiten } from './requisiten.js?v=2971393546';
+import { createRequisiten } from './requisiten.js?v=3014580600';
 
 const SETS = { werkstatt: createWerkstatt, dorf: createVillage, see: createSee, wohnung: createWohnung, redaktion: createRedaktion, /* k87 */ bahnhof: createBahnhof };
 
@@ -66,6 +66,8 @@ function ensure(id, tag, before) {          // the layers every scene may need, 
   return el;
 }
 
+// the figures whose hands can be led, one file each for all films (a phone keeps them from one chapter to the next)
+const HANDS = ['adler', 'berger', 'anton', 'huber', 'lena', 'opa', 'max', 'liv'];
 export function playScene({ base, set: setName, sets: more = [], cast, cases = false, feedback, langs = LANGS, hook, minW = 4.3, roomy = false, art = false, z0, edge, clothes = [], corner = false, details = false, makeSet, sceneTag, sprites, cast3d = null, onSceneLoad, keepTrying = false }) {
   if (art) ownArt(base);                                   // this film's own pictures, things and places (assets/film/<base>/)
   ensure('fxb', 'canvas', 'people'); ensure('fx', 'canvas', 'fg');
@@ -78,7 +80,7 @@ export function playScene({ base, set: setName, sets: more = [], cast, cases = f
   const set = multiSet(make, setName, roomy); for (const n of more) make(n);
   const TAG = sceneTag || base + (LANG === 'de' ? '' : '-' + LANG) + '-long';
   const B = createStage({ set, priv: `../../.local/scenes/${TAG}/`, tag: TAG, keys: cast, minW, roomy, z0, edge, corner, sprites,
-    clothes: Object.fromEntries(clothes.map((k) => [k, `../../assets/film/${base}/${k}.riv`])) });      // who wears something of the film's own
+    clothes: Object.fromEntries(cast.filter((k) => HANDS.includes(k)).map((k) => [k, base === 'k415' && clothes.includes(k) ? `../../assets/film/${base}/${k}.riv` : `../../assets/figuren/${k}.riv`])) });      // who wears something of the film's own
   const { A, S, place, trig, face, say, wait, need } = B;
   S.zoom = false;                                          // the camera stays steady: no zooming in and out on speakers
   const fx = createFx(B);
@@ -88,7 +90,7 @@ export function playScene({ base, set: setName, sets: more = [], cast, cases = f
   const tafel = createTafel(B, { cases, bubble });          // the narrator's explanations, drawn in the picture
   if (details) createDetails(B, { tafel });                 // small moving drawings under the picture (the film's visualCues)
   createLicht(B);                                            // a soft spotlight on whoever speaks
-  const props = createRequisiten(B);                        // props, the tape, dimming, ghosts (steps prop, move, morph, tape, dim, ghost)
+  const props = createRequisiten(B, base);                        // props, the tape, dimming, ghosts (steps prop, move, morph, tape, dim, ghost)
   const haende = createHaende(B, props);                    // hands that hold and write (step hands)
   const ani = {}, klang = createKlang(B, base), filmclip = createFilmclip(B, base);            // the film's own sounds
 
@@ -132,7 +134,7 @@ export function playScene({ base, set: setName, sets: more = [], cast, cases = f
 
   // an act in another place (act.set): that set, its parts as its manifest starts them; back home: the file's setStart
   function useSet(name) {
-    const other = name && name !== setName, s = set.use(other ? name : setName);
+    const other = name && name !== setName, s = set.use(other ? name : setName); B.S.room = other ? name : setName;
     const s0 = other ? ((manifest('sets/' + name) || {}).state || {}) : (S.lines && S.lines.setStart) || {};
     for (const [k, v] of Object.entries(s0)) s.V[k] = k === 'sign' ? (v ? (B.data('signs')[v] ?? v) : v) : v;
   }

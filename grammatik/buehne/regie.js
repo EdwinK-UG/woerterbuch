@@ -43,7 +43,8 @@
      clip: { name, x, rate } | false            a short silent film of the film's own `clips` over the picture (since k176)
    An act may name its own `set` (since k439: a film in two places); it then starts with that set's parts as its baked
    manifest starts them. An unknown step is an error (tests/scene-format.test.cjs checks every scene file). */
-import { rich, plain } from './stage.js?v=2172558221';
+import { atDesk } from './sitz.js?v=6027315';
+import { rich, plain } from './stage.js?v=2248705470';
 import { play } from './sfx.js?v=1122172494';
 
 export const STEPS = ['say', 'line', 'bubble', 'place', 'walk', 'run', 'turn', 'face', 'calm', 'trig', 'cam', 'wait', 'set', 'sfx',
@@ -88,7 +89,11 @@ export function createDirector(ctx) {
         for (const [w, p] of Object.entries(v)) {
           const a = who(w); if (!a) continue;
           if (isAnimal(w)) ctx.fx.place(a, p.x ?? a.x, { d: p.d ?? a.d, left: p.left ?? a.left, show: p.show ?? true });
-          else B.place(a, p.x ?? a.x, { d: p.d ?? a.d, left: p.left ?? a.left, show: p.show ?? true, y: p.y ?? 0 });
+          else {
+            const seat = atDesk(B.S.room, B.S.roomy, p, w);
+            B.place(a, seat?.x ?? p.x ?? a.x, { d: seat?.d ?? p.d ?? a.d, left: p.left ?? a.left, show: p.show ?? true, y: seat?.y ?? p.y ?? 0 });
+            if (seat) B.sit(a, true);
+          }
         }
         return;
       case 'walk': case 'run':

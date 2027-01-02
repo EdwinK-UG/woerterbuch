@@ -8,7 +8,7 @@
      filled wagon to send its tile back. Keyboard: every tile and wagon is a button.
    Parts are { w: text, r: role, id }: r = 'v' engine (conjugated verb), 't' end (infinitive, verb part), 'n' subject,
    'x' anything else, 'c' a connector at seat 0. */
-import { rich, plain, esc, REDUCED, T } from './stage.js?v=2172558221';
+import { rich, plain, esc, REDUCED, T } from './stage.js?v=2248705470';
 import { play } from './sfx.js?v=1122172494';
 
 const EASE = 'cubic-bezier(.3,.8,.3,1)';

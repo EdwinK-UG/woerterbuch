@@ -1,4 +1,4 @@
-import { playScene } from '../buehne/szene.js?v=19607807';
+import { playScene } from '../buehne/szene.js?v=3485591113';
 import { A1_FILMS } from './catalog.js?v=1785834109';
 import { a1Stage, prepareArt } from './drawing.js?v=3606322212';
 import { makeMiaSprites } from './mia.js?v=1913877810';

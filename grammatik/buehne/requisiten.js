@@ -30,7 +30,9 @@ import { drawAnimated } from './bewegung.js?v=4170109002';
 import { THINGS } from './tiere.js?v=4001632846';
 import { BILDER } from './bilder.js?v=1652262225';
 import * as baked from './baked.js?v=953156255';
-import { REDUCED } from './stage.js?v=2172558221';
+import { REDUCED } from './stage.js?v=2248705470';
+import { held } from './griff.js?v=1465384321';
+import { fitSeats, EXTRA, PLACED } from './sitz.js?v=6027315';
 import { play } from './sfx.js?v=1122172494';
 import { margin } from './platz.js?v=2858770259';
 
@@ -46,9 +48,9 @@ export function runs(s) {
   return out;
 }
 
-export function createRequisiten(B) {
+export function createRequisiten(B, base = '') {
   const set = B.set, cv = document.createElement('canvas'); cv.className = 'props'; cv.setAttribute('aria-hidden', 'true'); document.getElementById('stage').append(cv);
-  const cvb = document.createElement('canvas'); cvb.className = 'props propsb'; cvb.setAttribute('aria-hidden', 'true'); if (B.S.roomy) document.getElementById('stage').append(cvb);     // props with d ≤ -0.35 stand behind the people (chairs, benches)
+  const cvb = document.createElement('canvas'); cvb.className = 'props propsb'; cvb.setAttribute('aria-hidden', 'true'); document.getElementById('stage').append(cvb);     // props with d ≤ -0.35 stand behind the people (chairs, benches)
   const P = new Map();                      // id → prop
   let tape = null; const D = { dim: 0, rain: 0, back: false, tint: 0, tone: null };
   const bursts = [], riders = new Map();          // pops in flight; who rides on which prop (and how far from it)
@@ -64,6 +66,7 @@ export function createRequisiten(B) {
       if ('tone' in o && (o.tone !== p.tone || o.tone === 'guess')) p.sure = null;   // a new tone, or the tone guess again: its "?" again
       if ('on' in o && o.on !== p.on && !o.on && p.on) { const w = where(p); p.x = w.x; p.d = w.d; }     // let go: it stays where it is
       for (const f of FIELDS) if (f in o) p[f] = o[f];
+      const put = PLACED[base]?.[p.thing]; if (put && !p.on && 'y' in o) Object.assign(p, put);
       if ('thing' in o) { p.word = null; p.pic = null; } if ('word' in o) { p.thing = null; p.pic = null; } if ('pic' in o) { p.thing = null; p.word = null; }
       const show = o.show ?? true;
       if (show && !p.show) { p.show = true; p.pop = p.pop0 = B.S.t; if (B.S.roomy && B.S.t - (B.S.cutAt ?? -9) < 0.05) { p.vis = 1; p.pop = null; } } else if (!show) p.show = false;
@@ -159,6 +162,7 @@ export function createRequisiten(B) {
     let x = p.x, d = p.d, y = p.y, flip = p.flip;
     const a = p.on && B.A[p.on];
     if (a) { x = a.x + (a.left ? -p.x : p.x); d = a.d + (p.d || 0.02); flip = a.left ? !p.flip : p.flip; }
+    const g = a && held(p, a); if (g) { x = a.x + (a.left ? -g.x : g.x); y = g.y; }      // in a firm grip (griff.js)
     // in the person's hand (since k176, haende.js): x, y from the hand, turned with it when `turn` is set
     if (a && p.grip) { const h = B.handAt && B.handAt(p.on, p.grip); if (h) { x = h.x + (a.left ? -p.x : p.x); y = h.y + p.y; } }
     if (p.mv && p.mv.arc) { const k = Math.min(1, (B.S.t - p.mv.t0) / p.mv.dur); y += Math.sin(Math.PI * p.mv.ease(k)) * p.mv.arc; }
@@ -405,12 +409,22 @@ export function createRequisiten(B) {
       g.addColorStop(0, `rgba(255,253,248,${a.toFixed(3)})`); g.addColorStop(0.6, `rgba(238,236,232,${(a * 0.7).toFixed(3)})`); g.addColorStop(1, 'rgba(225,225,226,0)'); c.fillStyle = g; c.beginPath(); c.arc(F.x, y, r, 0, TAU); c.fill();
     }
   }
+  // the fingers over what they hold: the hand once more, from the person's own picture, on top of the thing
+  function fingers(c, p) {
+    const a = p.on && B.A[p.on], g = a && held(p, a), b = a && a.box; if (!g || !g.G.over || !b || !a.cv.width || !B.handAt) return;
+    for (const s of ['r', 'l']) {
+      if (!p.hands || !p.hands.includes(s)) continue; const h = B.handAt(p.on, s); if (!h) continue;
+      const f = set.foot(h.x, a.d), z = set.V.cam.z * f.k;
+      c.save(); c.globalAlpha = p.vis ?? 1; c.beginPath(); c.arc(f.x, f.y - h.y * z, 0.05 * z * Math.min(1, a.C.m / 1.9), 0, 7); c.clip(); c.drawImage(a.cv, b.x, b.y, b.w, b.h); c.restore();
+    }
+  }
   function drawProp(c, p, Z) {
-    const w = where(p), f = set.foot(w.x, w.d), s = Z * f.k;
+    const w = where(p), fit = p.fit; if (fit) { w.x = fit.x; w.flip = fit.flip; }
+    const f = set.foot(w.x, w.d), s = Z * f.k;
     const pop = p.pop != null ? Math.min(1, (B.S.t - p.pop) / 0.28) : 1, coming = p.show && pop < 1 && !REDUCED, sc = p.s * (coming && !B.S.roomy ? 0.6 + 0.4 * ease(pop) + Math.sin(Math.PI * pop) * 0.08 : 1),
       set0 = coming && B.S.roomy && !p.on ? (1 - ease(pop)) * 0.16 * s : 0;     // roomy: a new thing is set down, it does not swell up out of nothing
     const draw = (cc) => {
-      cc.save(); cc.translate(f.x + (p.nx || 0), f.y - w.y * s + (p.ny || 0) - set0); cc.rotate(p.rot); cc.scale(w.flip ? -sc : sc, sc);
+      cc.save(); cc.translate(f.x + (p.nx || 0), f.y - w.y * s + (p.ny || 0) - set0); cc.rotate(p.rot); cc.scale(w.flip ? -sc : sc, fit ? sc * fit.sy : sc);
       if (p.glow > 0 && p.tone !== 'ghost') { cc.shadowColor = `rgba(255,250,215,${Math.min(1, p.glow)})`; cc.shadowBlur = 18 * p.glow; }
       if (p.word != null) { if (w.flip) cc.scale(-1, 1); drawWord(cc, p, s); } else if (p.pic != null) { if (w.flip) cc.scale(-1, 1); drawPic(cc, p, s); }
       else if (p.thing?.startsWith('dk')) drawAnimated(cc, p, s, B.S.t - p.t0, drawThing, REDUCED);
@@ -561,7 +575,7 @@ export function createRequisiten(B) {
       const g = a.ghost || 0; if (a._ghost === g) continue; a._ghost = g;
       a.cv.style.filter = g > 0.005 ? `saturate(${(1 - g).toFixed(2)}) brightness(${(1 + 0.9 * g).toFixed(2)}) opacity(${(1 - 0.72 * g).toFixed(2)}) drop-shadow(0 0 ${(4 * g).toFixed(1)}px rgba(255,255,240,${(0.95 * g).toFixed(2)}))` : '';
     }
-    const c = fit(), cb = B.S.roomy ? fitBack() : c, Z = set.V.cam.z; labels = [];
+    const c = fit(), cb = fitBack(), Z = set.V.cam.z; labels = [];
     // the tint: sepia as a filter on the set, the people and the props; a "what if" as a lilac glow (drawn below)
     const sep = D.tone === 'sepia' && D.tint > 0.005 ? `sepia(${(0.85 * D.tint).toFixed(2)}) saturate(${(1 - 0.15 * D.tint).toFixed(2)})` : '';
     if (sep !== D._f) { D._f = sep; for (const el of [document.getElementById('bg'), document.getElementById('people'), document.getElementById('fg'), cv, cvb]) if (el) el.style.filter = sep; }
@@ -582,11 +596,14 @@ export function createRequisiten(B) {
     }
     for (const [w, r] of riders) { const a = B.A[w], p = P.get(r.id); if (a && p) { const x = where(p).x; a.x = x + r.dx; a.tx = null; a.bob = p.mv && !p.mv.done && a.y ? 0.01 * Math.sin(x * 8 + r.dx) : 0; } }      // a rider bobs a little while the bike rolls
     if (riders.size && B.drawActors) B.drawActors();      // in the same frame as the bike, never one behind it
-    if (B.S.roomy) { B.S.low = null; B.S.high = [];      // for the camera's tilt (stage.js stepTilt): the lowest word, the picture bubbles
-      for (const p of P.values()) { if (!p.show || (p.alpha != null && p.alpha < 0.3)) continue; const b = screenBox(p), gy = set.V.gy; if (!b) { const q = where(p), y = q.y - Math.max(0, q.d) * 0.55; if (y < 0) B.S.low = Math.min(B.S.low ?? 9, y - 0.05); continue; }
-        if (p.pic != null) B.S.high.push({ x: where(p).x, w: b.w / Z, top: (gy - b.y) / Z }); else B.S.low = Math.min(B.S.low ?? 9, (gy - b.y - b.h) / Z - 0.05); } }
+    if (B.S.roomy) { B.S.low = null; B.S.words = null; B.S.high = [];      // for the camera's tilt (stage.js stepTilt): the lowest word, the picture bubbles
+      for (const p of P.values()) { if (!p.show || (p.alpha != null && p.alpha < 0.3)) continue; const b = screenBox(p), gy = set.V.gy; if (!b) { const q = where(p), y = q.y - Math.max(0, q.d) * 0.55; if (y < 0) B.S.low = Math.min(B.S.low ?? 9, y - 0.05); if (base === 'k153b' && /^(blue|orange)/.test(p.thing)) B.S.words = Math.min(B.S.words ?? 9, y - 0.14); continue; }
+        if (p.pic != null) B.S.high.push({ x: where(p).x, w: b.w / Z, top: (gy - b.y) / Z }); else { B.S.low = Math.min(B.S.low ?? 9, (gy - b.y - b.h) / Z - 0.05); if (b.x + b.w > 0 && b.x < set.V.W) B.S.words = Math.min(B.S.words ?? 9, (gy - b.y - b.h) / Z); } } }
+    for (const [w, thing] of Object.entries(EXTRA[base] || {})) { const a = B.A[w], id = 'seat-' + w, on = !!(a && a.show && a.sit); if (on || P.get(id)?.show) prop({ [id]: { thing, x: a.x - (a.left ? -0.24 : 0.24), y: 0, d: a.d - 0.05, show: on } }); }
+    fitSeats({ base, actors: Object.values(B.A), props: [...P.values()], set, dt, now: B.S.t - (B.S.cutAt ?? -9) < 0.1 });
     if (tape) drawTape(c, tape, Z);
-    [...P.values()].filter((p) => p.vis > 0.01).sort((p, q) => where(p).d - where(q).d).forEach((p) => drawProp(where(p).d <= -0.35 ? cb : c, p, Z));
+    [...P.values()].filter((p) => p.vis > 0.01).sort((p, q) => where(p).d - where(q).d).forEach((p) => drawProp(p.taken || (B.S.roomy && where(p).d <= -0.35) ? cb : c, p, Z));
+    for (const p of P.values()) if (p.on && p.vis > 0.5) fingers(c, p);
     if (tape) drawTape(c, tape, Z, true);
     for (let i = bursts.length - 1; i >= 0; i--) if (!drawBurst(c, bursts[i], Z)) bursts.splice(i, 1);
     if (D.rain > 0.005) drawRain(c, Z);

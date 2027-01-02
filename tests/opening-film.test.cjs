@@ -35,10 +35,16 @@ test("a film's own art: every file its manifest names is there, and nothing else
   }
 });
 
+// The safety net: a browser that could not play the film while it loads gets the complete file (`now`: it is here already).
+const complete = (code, now) => {
+  const a = 'direct = true;', b = 'box.loaded = info()'; assert.ok(code.includes(a) && code.includes(b));
+  code = code.replace(a, 'direct = false;'); return now ? code.replace(b, 'box.loaded = load()') : code;
+};
+
 // The opening's own code with stand-ins for the page: what the phone's sound is held by, and when it is let go.
 test('the opening lets go of the phone\'s sound at its end and, inside the same tap, when the lesson starts', { timeout: 10000 }, async () => {
-  const sleep = (ms) => new Promise((r) => setTimeout(r, ms)), a = src.indexOf('function mountOpening(c) {'), code = src.slice(a, src.indexOf('let heroCleanup', a));
-  const el = () => { const on = {}; return { hidden: false, textContent: 'Film ansehen', innerHTML: '', classList: { add() {}, remove() {}, toggle() {} }, addEventListener(k, f, o) { (on[k] = on[k] || []).push([f, o]); }, fire(k, e = {}) { for (const x of [...(on[k] || [])]) { if (x[1] && x[1].once) on[k].splice(on[k].indexOf(x), 1); x[0](e); } } }; };
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms)), a = src.indexOf('function mountOpening(c) {'), code = complete(src.slice(a, src.indexOf('let heroCleanup', a)), true);
+  const el = () => { const on = {}; return { removeEventListener() {}, hidden: false, textContent: 'Film ansehen', innerHTML: '', classList: { add() {}, remove() {}, toggle() {} }, addEventListener(k, f, o) { (on[k] = on[k] || []).push([f, o]); }, fire(k, e = {}) { for (const x of [...(on[k] || [])]) { if (x[1] && x[1].once) on[k].splice(on[k].indexOf(x), 1); x[0](e); } } }; };
   const video = Object.assign(el(), { attr: null, currentTime: 0, paused: true, ended: false, controls: false, loads: 0, hasAttribute() { return this.attr !== null; }, removeAttribute() { this.attr = null; }, load() { this.loads++; this.currentTime = 0; this.ended = false; },
     play() { this.paused = this.ended = false; this.currentTime += 0.1; return Promise.resolve(); }, pause() { this.paused = true; } });
   let markLoaded;
@@ -82,7 +88,7 @@ async function openingPlayer(t, options = {}) {
   video.pause = video.load = () => {};
   Object.defineProperty(video, 'paused', { value: false });
   const advance = () => { video.currentTime += 0.2; video.dispatchEvent(new w.Event('timeupdate')); };
-  const k = src.indexOf('function mountOpening(c) {'), code = src.slice(k, src.indexOf('let heroCleanup', k));
+  const k = src.indexOf('function mountOpening(c) {'), part = src.slice(k, src.indexOf('let heroCleanup', k)), code = options.direct ? part : complete(part, !options.saveData);
   const off = Function('document', 'filmAudio', 'fetch', 'URL', 'Blob', 'U', 'H', 'location', 'navigator', 'FileReader', code + ';return mountOpening({n:439})')(
     w.document, async () => cues, fetch, urls, w.Blob, x => x, x => x, w.location, { connection: { saveData: !!options.saveData } }, options.reader || w.FileReader);
   t.after(() => { off(); w.close(); });
@@ -278,4 +284,36 @@ test('a decoder failing just after startup switches sources without losing the p
   assert.equal(plays, 2);
   assert.equal(requests.length, 1);
   assert.ok(button.hidden);
+});
+
+test('the film plays from its address while it loads: nothing is downloaded before the tap, or twice', async t => {
+  const { video, button, cap, requests, advance, box, fire } = await openingPlayer(t, { direct: true });
+  const start = Promise.withResolvers(); let plays = 0;
+  assert.ok(!video.hasAttribute('src') && !video.querySelector('source'), 'the page alone loads no film');
+  video.play = () => { plays++; return start.promise; };
+  const playing = button.onclick();
+  assert.equal(plays, 1, 'asked for inside the tap');
+  await new Promise(resolve => setImmediate(resolve));
+  assert.match(video.querySelector('source').src, /test$/);
+  assert.equal(video.querySelector('source').type, 'video/mp4');
+  advance(); start.resolve(); await playing;
+  assert.ok(button.hidden); assert.deepEqual(requests, []);
+  video.currentTime = 1; fire('timeupdate'); assert.equal(cap.textContent, 'Hallo!');
+  // stopped by the lesson, then on from the same place
+  box.pauseOpening(); assert.ok(!video.querySelector('source')); assert.equal(button.hidden, false);
+  video.play = async () => { plays++; advance(); };
+  const again = button.onclick(); await new Promise(resolve => setImmediate(resolve));
+  video.currentTime = 0; fire('loadedmetadata'); assert.equal(video.currentTime, 1);
+  advance(); await again; assert.equal(plays >= 2, true); assert.deepEqual(requests, []);
+});
+
+test('a browser that cannot play it while it loads gets the complete file once, on the same tap', async t => {
+  const { video, button, requests, advance } = await openingPlayer(t, { direct: true });
+  const pending = Promise.withResolvers(); let plays = 0;
+  video.play = () => { if (++plays === 1) return pending.promise; advance(); return Promise.resolve(); };
+  const playing = button.onclick(); await new Promise(resolve => setImmediate(resolve));
+  video.querySelector('source').dispatchEvent(new video.ownerDocument.defaultView.Event('error'));
+  pending.reject(new DOMException('no', 'NotSupportedError')); await playing;
+  assert.deepEqual(requests, ['test']); assert.equal(video.src, 'blob:opening');
+  assert.ok(!video.querySelector('source')); assert.ok(button.hidden);
 });

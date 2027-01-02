@@ -443,9 +443,6 @@ body:fullscreen {
     flex: 1 0 100%;
     max-width: 100%;
   }
-  #wide {
-    display: none;
-  }
   .primary {
     padding: 0 12px;
     font-size: 14px;
@@ -509,9 +506,6 @@ body:fullscreen {
   }
   .tools {
     gap: 2px;
-  }
-  #wide {
-    display: none;
   }
   select {
     font-size: 16px;

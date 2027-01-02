@@ -5,7 +5,7 @@
    practice, problems. Sent to the Worker (POST /scene-feedback); nothing about the person is sent.
    Versions: de-long, en-long, sw-long, fr-long (one per explaining language; the short versions de, en, sw, fr were
    archived on 24 Nov 2026, and their old ratings stay in their own columns). */
-import { $, LANG, VERSION, esc } from './stage.js?v=2172558221';
+import { $, LANG, VERSION, esc } from './stage.js?v=2248705470';
 import { screenshotAccept, screenshotCount, screenshotSize } from './feedback-attachments.mjs?v=2001176042';
 
 const TXT = {

@@ -145,7 +145,7 @@ async function start() {
     }
   }
   const [{ mount }] = await Promise.all([
-    chapter === 417 ? import('./repair.js?v=4137016864') : import('./stage.js?v=3824110202'),
+    chapter === 417 ? import('./repair.js?v=113087871') : import('./stage.js?v=3398413208'),
     cast(film),
     loadRecordings(film, audio),
     engine,
@@ -165,12 +165,12 @@ async function start() {
   // On a portrait phone the lesson should start just below the controls. Let the
   // frame grow again for the answer form, feedback and expanded board.
   const fit = () => {
-    if (document.fullscreenElement) return;
+    if (document.documentElement.classList.contains('max')) return;
     const h = film.part != null || innerWidth <= 670 ? Math.ceil(wrap.getBoundingClientRect().height) : 0;
     parent.postMessage({ type: 'werkstatt-height', h }, location.origin);
   };
   new ResizeObserver(fit).observe(wrap);
-  document.addEventListener('fullscreenchange', fit);
+  new MutationObserver(fit).observe(document.documentElement, { attributeFilter: ['class'] });
 }
 
 start().catch(() => {

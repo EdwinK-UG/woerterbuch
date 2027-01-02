@@ -1,5 +1,5 @@
 import { layoutPlayer } from '../a1/player.js?v=3631683585';
-import { playScene } from '../buehne/szene.js?v=19607807';
+import { playScene } from '../buehne/szene.js?v=3485591113';
 import { B1_FILMS } from './catalog.js?v=3502900793';
 import { b1Stage, prepareArt } from './drawing.js?v=3504627987';
 import { makeMiaSprites, makeSprites } from '../a1/mia.js?v=1913877810';

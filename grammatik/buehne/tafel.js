@@ -23,8 +23,8 @@
                                               (since k439) a time line: x from 0 (left, the past) to 1 (right, the
                                               future); a bright point at `now`; marks under the line (a flag ⚑),
                                               notes above it (row 0 or 1), curved arrows from `from` to `to` */
-import { $, rich, plain, REDUCED, isNarrator } from './stage.js?v=2172558221';
-import { createStrip, wheel } from './satzband.js?v=474301150';
+import { $, rich, plain, REDUCED, isNarrator } from './stage.js?v=2248705470';
+import { createStrip, wheel } from './satzband.js?v=546183376';
 import { BILDER, ICONS } from './bilder.js?v=1652262225';
 import { picture as bakedPic, icon as bakedIcon, hasPicture } from './baked.js?v=953156255';   // the baked images (as the apps draw them); live drawing until loaded
 import { play } from './sfx.js?v=1122172494';
@@ -198,7 +198,9 @@ export function createTafel(B, { cases = false, bubble = null } = {}) {
     if (el.classList.contains('on') && (!out || now - outT > 250 || outWH !== `${w}x${h}x${W}x${H}`)) { out = reach(el, fk); outT = now; outWH = `${w}x${h}x${W}x${H}`; }
     const o = out || { l: 0, t: 0, r: 0, b: 0 }; fk = fitScale(w, h, W, H, o, m);
     const ow = (w + o.l + o.r) * fk, oh = (h + o.t + o.b) * fk;
-    const dy = B.S.room4 || 0, cands = [{ x: m, y: m, dy }, { x: (W - ow) / 2, y: m, dy }, { x: W - ow - m, y: m, dy }]; if (B.S.corner && W >= 520) cands.push({ x: W - ow - m, y: 52, dy });      // quite in the corner, under the buttons (since k415)
+    // (a tall phone picture has room above the people: the board hangs under the round buttons, not behind them)
+    const top = W < 520 && H > W * 1.2 && !B.S.close ? Math.max(m, 54) : m;
+    const dy = B.S.room4 || 0, cands = [{ x: m, y: top, dy }, { x: (W - ow) / 2, y: top, dy }, { x: W - ow - m, y: top, dy }]; if (B.S.corner && W >= 520) cands.push({ x: W - ow - m, y: 52, dy });      // quite in the corner, under the buttons (since k415)
     if (!spot || t - spotT > 0.5) { spot = bestSpot(cands, { w: ow, h: oh, W, H, m, busy: B.occupied(), prev: spot, faces: B.S.roomy }); spotT = t; }
     const tgt = bestSpot([cands[spot.i]], { w: ow, h: oh, W, H, m, busy: [] });
     if (!pos) pos = { x: tgt.x, y: tgt.y }; else { pos.x += (tgt.x - pos.x) * 0.15; pos.y += (tgt.y - pos.y) * 0.15; }
