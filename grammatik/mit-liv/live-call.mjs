@@ -4,9 +4,9 @@ import {conversation} from './live-speech.mjs?v=16';
 import {teachingBoard} from './live-board.mjs?v=5';
 import {screenOf,lessonIndex,describe,LONG} from './live-context.mjs?v=4';
 // Liv as she teaches now. The voice service says in its answer whether a call gets her (teacher:'class').
-import {conversation as classTalk} from './live-class.mjs?v=4';
-import {teachingBoard as slides} from './live-slides.mjs?v=1';
-import {lessonPack,packed} from './live-pack.mjs?v=2';
+import {conversation as classTalk} from './live-class.mjs?v=5';
+import {teachingBoard as slides} from './live-slides.mjs?v=2';
+import {lessonPack,packed} from './live-pack.mjs?v=3';
 
 // Works on every A1 and C1 lesson page. page is what the call needs from it (app.js for Chapter 1, verbs.js for the others):
 //   root, notice(text), pause()      its element, a short message, stop everything that sounds
@@ -42,7 +42,7 @@ export function install(config,page){
   const host=el('aside');
   host.setAttribute('aria-label','Talk to Liv');
   const panel=host.attachShadow({mode:'open'});
-  const style=el('link');style.rel='stylesheet';style.href=new URL('./live-call.css?v=11',import.meta.url).href;
+  const style=el('link');style.rel='stylesheet';style.href=new URL('./live-call.css?v=12',import.meta.url).href;
   const launch=makeButton('Talk to Liv',show,'launch');
   const shell=el('section',null,'call');
   const picture=el('div',null,'stage');
@@ -91,7 +91,7 @@ export function install(config,page){
       const board=slides(shell,el,makeButton,explain,pack,{leaks,onPage});
       return {talk:classTalk,choice:{'class/1':'Liv'},hide:board.hide,
         example(x){if(x?.picture)pack.boards.set('example',{k:'example',kind:'picture',shot:x.picture,de:x.german,en:x.english});else pack.boards.delete('example')},
-        api:{lesson:packed(pack),...(level==='C1'&&{room:LONG,held:'Die Lösung verrate ich nicht. Aber ich helfe dir gern mit der Regel.'}),show:board.show,say:board.say,turn:board.turn,rescue(){if(pack.boards.has('example'))board.show(['example'])},
+        api:{lesson:packed(pack),...(level==='C1'&&{room:LONG,held:'Die Lösung verrate ich nicht. Aber ich helfe dir gern mit der Regel.'}),show:board.show,say:board.say,turn:board.turn,prepare:board.prepare,ahead:board.fetchAhead,visible:()=>board.keys,rescue(){if(pack.boards.has('example'))board.show(['example'])},
           // Somebody who is busy with the page is not waiting for a hint.
           calm:()=>Date.now()-touched>8000&&!document.hidden}};
     },
@@ -116,7 +116,7 @@ export function install(config,page){
     beforeCall(){
       pause();connected=true;chat.focusOn(lessonExample());
     },
-    afterCall(){connected=false;hideBoard()},
+    afterCall(){connected=false;hideBoard();kit?.api.ahead?.(false)},
     speaking:draw=>current()?.act('explain',draw,page.rig?.()?page.mode?.()||'':''),
     demonstrate(mode,word,draw,changed){
       mark(word);

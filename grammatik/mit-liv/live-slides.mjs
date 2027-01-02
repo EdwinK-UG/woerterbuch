@@ -1,5 +1,7 @@
 // What Liv shows while she explains: the pictures, rule boards and film boards of the chapter (live-pack.mjs), one or two
 // at a time. The row she is talking about lights up. German that stands on no board is written underneath.
+// A board is never empty: a sentence without a picture stands there alone and large, and so does a sentence whose picture
+// is still on its way. The picture joins it when everything on it has arrived.
 const flat=s=>' '+(String(s).toLowerCase().match(/[\p{L}\p{N}]+/gu)||[]).join(' ')+' ';
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 // *der* in a lesson and {e:der} in a film mark what matters on the board.
@@ -15,20 +17,40 @@ export function teachingBoard(shell,el,button,notify,pack,{onPage=()=>false,leak
   let shown=[],parts=[];                          // parts: what can light up, {words, node}
   const open=()=>{box.hidden=false;shell.classList.add('showing');fit()};
   function hide(){shown=[];parts=[];box.hidden=true;shell.classList.remove('showing');place.replaceChildren();strip.hidden=true;strip.textContent=''}
+  const drawn=b=>b?.kind==='picture'&&!!b.shot&&!!window.LivStep?.picture;
+  // null when a picture can be drawn at once, otherwise a promise that says whether its parts came.
+  const coming=b=>{try{return window.LivStage?.ready?.(b.shot)??null}catch{return Promise.resolve(false)}};
   function picture(b){
-    const slide=el('figure',null,'slide drawn'),frame=el('div',null,'framePicture'),canvas=el('canvas'),text=el('figcaption',null,'slideText'),de=el('strong',b.de);
-    canvas.width=1040;canvas.height=585;canvas.setAttribute('role','img');canvas.setAttribute('aria-label',b.shows||b.de);
-    de.lang='de';text.append(de);if(b.en)text.append(el('span',b.en));frame.append(canvas);slide.append(frame,text);
+    const slide=el('figure',null,'slide drawn'),text=el('figcaption',null,'slideText'),de=el('strong',b.de);
+    de.lang='de';text.append(de);if(b.en)text.append(el('span',b.en));slide.append(text);
     parts.push({words:flat(b.de),node:de});
-    return [slide,()=>LivStep.picture(canvas,b.shot,{hold:1.35})];
+    const wait=drawn(b)?coming(b):Promise.resolve(false);
+    const paint=()=>{
+      const frame=el('div',null,'framePicture'),canvas=el('canvas');
+      canvas.setAttribute('role','img');canvas.setAttribute('aria-label',b.shows||b.de);
+      frame.append(canvas);slide.prepend(frame);slide.classList.remove('said');LivStep.picture(canvas,b.shot,{hold:1.35});
+    };
+    if(!wait)return [slide,paint];
+    slide.classList.add('said');
+    return [slide,()=>wait.then(came=>{if(came&&slide.isConnected){paint();fit()}})];
+  }
+  // The pictures of these boards are fetched before Liv comes to them.
+  const prepare=keys=>{for(const k of keys){const b=pack.boards.get(k);if(drawn(b))coming(b)}};
+  // During a call the chapter's pictures come one after the other, so that none of them is waited for later. Each of them
+  // weighs as much as a few seconds of Liv's voice. Somebody who saves data gets them only when they are shown.
+  let ahead=0;
+  async function fetchAhead(on){
+    const mine=++ahead;if(!on||navigator.connection?.saveData)return;
+    await new Promise(r=>setTimeout(r,2500));
+    for(const b of pack.boards.values()){if(mine!==ahead)return;if(drawn(b))await coming(b)}
   }
   function table(b){
     const slide=el('div',null,'slide ruled'),grid=el('div',null,'rows');grid.lang='de';
     if(b.title)slide.append(el('h3',b.title));
-    const line=(html,words,cls)=>{const row=el('div',null,'row'+(cls?' '+cls:''));row.innerHTML=html;grid.append(row);parts.push({words:flat(words),node:row})};
+    const line=(html,words,cls)=>{const row=el('div',null,'row'+(cls?' '+cls:'')+(/^✗/.test(words)?' no':''));row.innerHTML=html;grid.append(row);parts.push({words:flat(words),node:row})};
     if(b.cells){
       for(const [a,key,c,en] of b.cells){const all=[a,key,c].join(' ').replaceAll('*','');
-        line((a?'<span>'+ink(a)+'</span> ':'')+'<b>'+ink(key)+'</b>'+(c?' <span>'+ink(c)+'</span>':'')+(en?'<small lang="en">'+esc(en)+'</small>':''),all)}
+        line((a?'<span>'+ink(a)+'</span> ':'')+'<b>'+ink(key)+'</b>'+(c?' <span>'+ink(c)+'</span>':'')+(en?'<small lang="'+(b.tongue||'en')+'">'+esc(en)+'</small>':''),all)}
     }else{
       // "Nominativ · der Fahrer": the name in front stands in a column of its own when every row has one.
       const rows=b.film.map(r=>r.replace(/\s*\|\s*/g,' ')),named=rows.length>1&&rows.every(r=>/^[^·→\n]{2,24} · /.test(r)),bare=s=>s.replace(/\{[a-z]+:([^}]+)\}/g,'$1');
@@ -63,10 +85,12 @@ export function teachingBoard(shell,el,button,notify,pack,{onPage=()=>false,leak
     // The lesson itself shows this very picture: a second one in front of it would only hide it.
     if(list.length===1&&list[0].kind==='picture'&&onPage(list[0].de)){hide();notify(ids,false);return}
     parts=[];strip.hidden=true;strip.textContent='';shown=ids;
-    const drawn=list.map(b=>b.kind==='picture'?picture(b):table(b));
-    place.replaceChildren(...drawn.map(d=>d[0]));
+    const slides=list.map(b=>b.kind==='picture'?picture(b):table(b));
+    // A phone keeps the memory of old drawings for a while, and too much of it leaves new ones empty.
+    for(const c of place.querySelectorAll('canvas'))c.width=c.height=0;
+    place.replaceChildren(...slides.map(d=>d[0]));
     place.className='slides'+(list.length>1?' two':'')+(list.length>1&&list.some(b=>b.kind!=='picture')?' mixed':'');
-    open();for(const d of drawn)d[1]?.();
+    open();for(const d of slides)d[1]?.();
     notify(ids,false);
   }
   // The German Liv is saying right now. A word that fits half the board points at nothing.
@@ -82,5 +106,5 @@ export function teachingBoard(shell,el,button,notify,pack,{onPage=()=>false,leak
   // A new answer begins: words that stood alone go away, boards stay until Liv decides.
   function turn(){if(!shown.length)hide();else{strip.hidden=true;for(const p of parts)p.node.classList.remove('now')}}
   addEventListener('resize',()=>{if(!box.hidden)fit()});
-  return {show,say,turn,hide,get keys(){return shown}};
+  return {show,say,turn,hide,prepare,fetchAhead,get keys(){return shown}};
 }

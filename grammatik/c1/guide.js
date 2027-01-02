@@ -142,7 +142,9 @@ function lessonContext(c,scenes,index,step,sentences=()=>[]) {
   const doing=step?.solved?'Der Lernende hat die Übung gerade gelöst.':{intro:'Der Lernende sieht den Kurzfilm zum Einstieg.',watch:'Der Lernende sieht den Film dazu.',how:'Der Lernende liest, wie es funktioniert.',home:'Der Lernende sieht die Übersicht des Kapitels.',keep:'Der Lernende liest die Regel.',say:'Der Lernende hört und spricht einen Satz nach.',end:'Das Kapitel ist zu Ende.'}[step?.kind];
   const focus=('C1 · '+scene.title+' · '+(doing??(task?'Übung „'+task+'“. ':'Der Lernende löst eine Übung. ')+'Gib nur einen Hinweis mit einem neuen Beispiel.')+' '+title).slice(0,229);
   const clips=scenes.map((s,i)=>{
-    const said=s.question?sentences(i):[], keep={kind:'keep',rule:s.rule||(i?s.title:summary||s.title),rows:said.length?said.map(x=>[x.de]):[[s.title]]};
+    // Liv's two boards of a section: the rule with sentences of the film, and the idea built up line by line (explain.js).
+    const said=s.question?sentences(i):[], [,idea,...lines]=s.built||[], keep={kind:'keep',rule:s.rule||(i?s.title:summary||s.title),rows:said.length?said.map(x=>[x.de]):[[s.title]],
+      ...(lines.length&&{more:{t:s.title,p:idea,rows:lines.map(([de,,note])=>[de,'','',,note])}})};
     return {en:s.title,de:s.title,steps:[...said.map(x=>({kind:'say',de:x.de,en:x.en||'',shot:'',who:x.who==='narrator'?'':x.who||''})),keep]};
   });
   const rows=scenes.map((s,i)=>[title.slice(0,60),s.title,[],i===index?[rule,...sentences(i).map(x=>x.de)].join(' '):s.title,'scene']);
@@ -172,7 +174,7 @@ function attachTutor({root,signal,config,pause,secret,notice,context,here,failTe
     leaks:text=>{const s=secret();return s?window.LivGuard?.leaks(text,s)??false:false;}
   };
   async function connect(){
-    const [voice,service]=await Promise.all([config(), import('../mit-liv/live-call.mjs?v=18')]);
+    const [voice,service]=await Promise.all([config(), import('../mit-liv/live-call.mjs?v=19')]);
     if(signal.aborted)return;
     if(!voice)throw Error('Voice unavailable');
     panel=service.install(voice,{root,title:context().title,signal,notice,pause,garden:loadGarden,tutor,

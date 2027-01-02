@@ -134,7 +134,7 @@ export function conversation(host,api,cue,back){
   course.append(where,begin,chat,earlier,pause,proceed,later);let klass=null;
   function showCourse(){
     const s=ready?klass?.state:'';course.hidden=!['offer','playing','waiting'].includes(s);
-    begin.hidden=chat.hidden=s!=='offer';earlier.hidden=later.hidden=s==='offer';pause.hidden=s!=='playing';proceed.hidden=s!=='waiting';
+    begin.hidden=s!=='offer';chat.hidden=s!=='offer'||!reply;earlier.hidden=later.hidden=s==='offer';pause.hidden=s!=='playing';proceed.hidden=s!=='waiting';
     where.hidden=s==='offer';if(klass?.part)where.textContent=klass.part+' of '+klass.of+' · '+klass.name;later.disabled=klass?.part===klass?.of;
   }
   bar.append(note,mic,interrupt,extra,end);
@@ -143,7 +143,7 @@ export function conversation(host,api,cue,back){
   if(live?.comparison)host.append(choice,providerRow);
   host.append(disclaimer);
   let alive=true,running=false,ready=false,muted=false,remaining=null,per='month',deadline=0,attempt=0;
-  let ducked,conn,ctx,volume,stream,source,proc,worklet=false,micPending=false,timer,abort;
+  let conn,ctx,volume,stream,source,proc,worklet=false,micPending=false,timer,abort,early=[];
   let pendingText=null,lastQuestion=-Infinity,thinking=false,epoch=0;
   let next=0,first=null,response=false,talking=false,caption='',nodes=[],activeIndex=-1;
   const playing=new Map();
@@ -230,13 +230,13 @@ export function conversation(host,api,cue,back){
   }
   function send(obj){if(conn?.readyState===1)conn.send(JSON.stringify(obj));}
   // At a time in the sound: show a board, light up a row.
-  function plan(at,run){events.push({at,run});events.sort((a,b)=>a.at-b.at)}
+  function plan(at,run,board=false){events.push({at,run,board});events.sort((a,b)=>a.at-b.at)}
   // Liv names the word at which each of her boards comes. They wait until that word has a time.
   function settle(now){
     while(wanted.length&&ctx){
       const {keys,word:n}=wanted[0],word=words.find(w=>w.i>=n);if(!word&&!now)return;
       wanted.shift();
-      if(word&&word.at>ctx.currentTime)plan(word.at-.12,()=>api.show?.(keys));else api.show?.(keys);
+      if(word&&word.at>ctx.currentTime)plan(word.at-.12,()=>api.show?.(keys),true);else api.show?.(keys);
     }
   }
   // She asked something and nothing came: one small hint, once.
@@ -268,9 +268,12 @@ export function conversation(host,api,cue,back){
       turnGain=null;
     }
     for(const x of playing.keys()){x.onended=null;try{x.stop(now+.009);}catch{}}
+    // A board that was planned and now never comes: the service has to know what really is on the screen.
+    const lost=wanted.length>0||events.some(e=>e.board);
     clearTimeout(opening?.timer);opening=null;collect=null;events=[];wanted=[];place={i:0,at:0};clearTimeout(hush);
     cancelAnimationFrame(frame);mode='';lastWord=-1;api.restore();
     playing.clear();phrase=null;words=[];cursor=-1;first=null;next=0;response=false;talking=false;api.silence();
+    if(lost)explainView(api.visible?.()||[]);
     if(ready)idle();
   }
   function playOpening(){
@@ -329,7 +332,8 @@ export function conversation(host,api,cue,back){
     if(ready)send({type:'clear'});
     layout();if(ready)idle();
   }
-  async function startMic(early=false){
+  const speak=data=>send({type:'pcm',data:btoa(String.fromCharCode(...new Uint8Array(data)))});
+  async function startMic(first=false){
     if(micPending||stream)return;
     const id=attempt;
     micPending=true;layout();
@@ -344,9 +348,12 @@ export function conversation(host,api,cue,back){
       if(id!==attempt){s.getTracks().forEach(t=>t.stop());return;}
       stream=s;source=ctx.createMediaStreamSource(s);proc=new AudioWorkletNode(ctx,'liv-mic');
       proc.port.onmessage=e=>{
-        if(!ready||id!==attempt||!stream||conn.bufferedAmount>100000)return;
+        if(id!==attempt||!stream)return;
+        // Whoever speaks at once is heard: the first seconds wait here until the line is open.
+        if(!ready){early.push(e.data);if(early.length>90)early.shift();return;}
+        if(conn.bufferedAmount>100000)return;
         // Liv keeps her volume: the microphone also hears her own voice from the speakers.
-        if(!api.lessonSounding?.())send({type:'pcm',data:btoa(String.fromCharCode(...new Uint8Array(e.data)))});
+        if(!api.lessonSounding?.())speak(e.data);
       };
       source.connect(proc);proc.connect(ctx.destination);
       s.getAudioTracks()[0].onended=()=>{if(stream===s)disableMic();};
@@ -354,7 +361,7 @@ export function conversation(host,api,cue,back){
     }catch(e){
       if(id!==attempt)return;
       const reason=e.name==='NotAllowedError'?'denied':'mic';
-      disableMic();if(early)throw Error(reason);note.textContent=reasons[reason];
+      disableMic();if(first)throw Error(reason);note.textContent=reasons[reason];
     }finally{if(id===attempt){micPending=false;layout();}}
   }
   // Some minutes a day, and an hour a month. The service says which of the two runs out first.
@@ -378,13 +385,14 @@ export function conversation(host,api,cue,back){
     switch(d.type){
       case 'ready':
         epoch=0;klass=null;lastQuestion=-Infinity;speed.value='0';remaining=d.remaining;ready=true;deadline=performance.now()+remaining;
-        write('');idle();note.textContent=stream?'Ask me anything':'Type a question';layout();if(!stream)input.focus();
-        send({type:'cue',cue:'open'});
+        write('');idle();note.textContent=stream?'I’m listening. Go ahead.':'Type a question';layout();if(!stream)input.focus();api.ahead?.(true);
+        // Liv listens first. Only if nothing comes for a while, she says hello.
+        send({type:'cue',cue:'open'});for(const data of early.splice(0))speak(data);
         timer=setInterval(()=>{if(klass?.state==='playing')deadline=performance.now()+remaining;remaining=Math.max(0,deadline-performance.now());layout();if(!remaining)stop('limit');},500);
         break;
       case 'end':stop(d.reason,d.remaining);break;
-      case 'board':if(response||playing.size){wanted.push({keys:d.keys,word:d.word||0});settle(!response&&!playing.size)}break;
-      case 'interrupt':nudged=false;clearTimeout(ducked);if(volume&&!muted)volume.gain.setTargetAtTime(1,ctx.currentTime+.05,.03);cut(!/^class\//.test(choice.value));note.textContent='I’m listening…';break;
+      case 'board':if(response||playing.size){api.prepare?.(d.keys);wanted.push({keys:d.keys,word:d.word||0});settle(!response&&!playing.size)}break;
+      case 'interrupt':nudged=false;cut(!/^class\//.test(choice.value));note.textContent='I’m listening…';break;
       case 'pace':
         if([0,1,2].includes(d.level))speed.value=String(d.level);
         break;
@@ -410,8 +418,6 @@ export function conversation(host,api,cue,back){
       case 'phrase':if(response){playOpening();phrase=d;collect=collectPhrase(d.ms);}break;
       case 'audio':if(response)audio(d.data);break;
       case 'class':klass=d;stay(d);layout();break;
-      // Somebody starts to speak: she gets quieter at once, and comes back if it was nothing.
-      case 'duck':if(volume&&!muted){clearTimeout(ducked);volume.gain.setTargetAtTime(d.on?.22:1,ctx.currentTime,.05);if(d.on)ducked=setTimeout(()=>{if(volume&&!muted)volume.gain.setTargetAtTime(1,ctx.currentTime,.1)},4000)}break;
       case 'done':stay(d);
         playOpening();response=false;collect=null;phrase=null;idle();break;
       case 'wait':{
@@ -447,9 +453,9 @@ export function conversation(host,api,cue,back){
       const even=ctx.createDynamicsCompressor();even.threshold.value=-26;even.knee.value=20;even.ratio.value=3.5;even.attack.value=.005;even.release.value=.25;
       volume.connect(even);even.connect(ctx.destination);
       await ctx.resume();if(id!==attempt)return;
-      if(withMic)await startMic(true);
+      early=[];if(withMic)await startMic(true);
       if(id!==attempt)return;
-      note.textContent='Connecting…';
+      note.textContent=withMic?'Go ahead, I’m listening.':'Connecting…';
       const state=await live.access(true,AbortSignal.any([abort.signal,AbortSignal.timeout(12000)]));
       if(id!==attempt)return;
       conn=live.connect(choice.value);

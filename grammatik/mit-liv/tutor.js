@@ -49,7 +49,7 @@ window.LivTutor=(()=>{
       const start=async()=>{
         const config=panel?null:await host.voice?.().catch(()=>null);
         if(!config||panel)return;
-        try{panel=(await import(new URL('live-call.mjs?v=18',document.baseURI))).install(config,desk)}
+        try{panel=(await import(new URL('live-call.mjs?v=19',document.baseURI))).install(config,desk)}
         catch(e){console.warn('voice',e);if(config.open)desk.notice('Voice chat could not load. Reload the chapter to try again.')}
       };
       // a code that was accepted while the lesson is open

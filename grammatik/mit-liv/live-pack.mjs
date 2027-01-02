@@ -24,7 +24,7 @@ export function lessonPack({chapter,level='A1',title,steps,film,lines={},shows=(
     rule={k:'c'+n+'r',kind:'rule',title:tidy(C.en),rows,rule:german(s.rule),cells:cells(s.rows)};boards.set(rule.k,rule);
     const extra=(s.more?.rows||[]).map(r=>[bare(r[0]),bare(r[1]),bare(r[2])].filter(Boolean)).filter(r=>r.length);
     if(s.more)rule.more=german(s.more.t+' '+s.more.p);
-    if(extra.length){const m={k:'c'+n+'m',kind:'rule',title:tidy(s.more.t),rows:extra,rule:german(s.more.p),cells:cells(s.more.rows)};boards.set(m.k,m);rule.extra=m}
+    if(extra.length){const m={k:'c'+n+'m',kind:'rule',title:tidy(s.more.t),rows:extra,rule:german(s.more.p),cells:cells(s.more.rows),...(level==='C1'&&{tongue:'de'})};boards.set(m.k,m);rule.extra=m}
    }});
   scenes.push({n,en:tidy(C.en),de:bare(C.de),cards,rule});
  });
