@@ -9,8 +9,9 @@ const SPEED={"opa":[0.78,2.166],"lena":[0.776,2.155],"anton":[0.74,2.055],"mia":
 const ANIMALS={"katze:idle":["cat-idle",32,332,302,8.6,187,296],"katze:run":["cat-run",16,332,302,17.8,187,296],"hund:idle":["dog-idle",32,411,358,11.9,203,355],"hund:happy":["dog-happy",32,411,358,11.6,203,355],"hund:run":["dog-run",24,411,358,16.5,203,355]};
 const cl=(x,a=0,b=1)=>max(a,min(b,x)),sm=x=>(x=cl(x),x*x*(3-2*x)),seg=(t,a,b)=>sm((t-a)/(b-a));
 const navy='#172453',ink='#5b3a24',cream='#fffaf0',yellow='#ffbf32',red='#e5533d';
-const images=new Map(),small=new Map();let asked=null;
+const images=new Map(),small=new Map();let asked=null,listed=null;
 function image(name,ready,from='spiel/'){
+  if(listed){listed.add(from+name+'.webp');return null}
   const kept=from==='spiel/'?images:small, limit=from==='spiel/'?14:60;
   let a=kept.get(name);
   if(!a){a=new Image();a.src=from+name+'.webp';kept.set(name,a);if(kept.size>limit)kept.delete(kept.keys().next().value);}
@@ -215,11 +216,14 @@ PROPS.stapel=(t,n,m,...a)=>{for(let i=0;i<+n;i++){at((i-(n-1)/2)*96,0);small1(m,
 const words=shot=>typeof shot==='string'?(z=>[z.place,...z.weather,...z.items.map(o=>o.raw.replace(/@.*/,'').replace(':',' '))])(compile(shot)):[shot.place,...shot.cast.map(p=>p[0].replace('-',' '))];
 // Everything a picture needs has arrived. It is drawn once where nobody sees it, which also fetches what is missing.
 let scratch=null;
+const unseen=shot=>draw((scratch??=Object.assign(document.createElement('canvas'),{width:26,height:15})).getContext('2d'),shot,1.35,1.35);
 const ready=(shot,tries=3)=>{
-  const g=(scratch??=Object.assign(document.createElement('canvas'),{width:26,height:15})).getContext('2d'),mine=asked=[];
-  try{draw(g,shot,1.35,1.35)}finally{asked=null}
+  const mine=asked=[];
+  try{unseen(shot)}finally{asked=null}
   // null: everything is here. Otherwise a promise that says whether it came.
   return mine.length?tries?Promise.all(mine.map(a=>a.decode().catch(()=>{}))).then(()=>ready(shot,tries-1)??true):Promise.resolve(false):null;
 };
-return {draw,ready,compile,words,SHEETS,places:()=>[...Object.keys(places),...PLACED],props:()=>[...Object.keys(PROPS),...PAINTED],sheetsOf:shot=>typeof shot==='string'?compile(shot).items.filter(o=>o.kind==='person').map(o=>o.sheet):shot.cast.map(p=>p[0]),preload:names=>names.forEach(n=>image(n)),W,H};
+// The files of a picture, without opening any of them.
+const files=shot=>{const mine=listed=new Set();try{unseen(shot)}finally{listed=null}return [...mine]};
+return {draw,ready,files,compile,words,SHEETS,places:()=>[...Object.keys(places),...PLACED],props:()=>[...Object.keys(PROPS),...PAINTED],sheetsOf:shot=>typeof shot==='string'?compile(shot).items.filter(o=>o.kind==='person').map(o=>o.sheet):shot.cast.map(p=>p[0]),preload:names=>names.forEach(n=>image(n)),W,H};
 })();

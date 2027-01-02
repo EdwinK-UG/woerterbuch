@@ -91,7 +91,7 @@ export function install(config,page){
       const board=slides(shell,el,makeButton,explain,pack,{leaks,onPage});
       return {talk:classTalk,choice:{'class/1':'Liv'},hide:board.hide,
         example(x){if(x?.picture)pack.boards.set('example',{k:'example',kind:'picture',shot:x.picture,de:x.german,en:x.english});else pack.boards.delete('example')},
-        api:{lesson:packed(pack),...(level==='C1'&&{room:LONG,held:'Die Lösung verrate ich nicht. Aber ich helfe dir gern mit der Regel.'}),show:board.show,say:board.say,turn:board.turn,prepare:board.prepare,ahead:board.fetchAhead,visible:()=>board.keys,rescue(){if(pack.boards.has('example'))board.show(['example'])},
+        api:{lesson:packed(pack),...(level==='C1'&&{room:LONG,held:'Die Lösung verrate ich nicht. Aber ich helfe dir gern mit der Regel.'}),show:board.show,say:board.say,turn:board.turn,write:board.write,prepare:board.prepare,ahead:board.fetchAhead,visible:()=>board.keys,rescue(){if(pack.boards.has('example'))board.show(['example'])},
           // Somebody who is busy with the page is not waiting for a hint.
           calm:()=>Date.now()-touched>8000&&!document.hidden}};
     },

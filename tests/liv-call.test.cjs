@@ -233,3 +233,40 @@ test('the page says whether the minutes of the day or of the month are left',()=
     assert.match(text,/reason==='limit'&&!remaining\?usedUp\(\)/);
   }
 });
+
+test('Liv listens first: what is said before the line opens is kept, and nothing but her words decides about her volume',()=>{
+  const text=require('node:fs').readFileSync('grammatik/mit-liv/live-class.mjs','utf8');
+  assert.match(text,/if\(!ready\)\{early\.push\(e\.data\)/);
+  assert.match(text,/send\(\{type:'cue',cue:'open'\}\);for\(const data of early\.splice\(0\)\)speak\(data\)/);
+  assert.ok(!/case 'duck'/.test(text));
+  // A board that was planned and cut off is reported, so that she does not believe it is on the screen.
+  assert.match(text,/if\(lost\)explainView\(/);
+});
+
+test('a C1 section gives Liv its idea line by line, and a sentence without a picture has no empty frame',async()=>{
+  const {lessonPack,packed}=await import('../grammatik/mit-liv/live-pack.mjs');
+  const steps={title:'Test',clips:[{en:'A',de:'A',steps:[{kind:'say',de:'Hätte ich bloß gefragt!',en:'',shot:'',who:''},
+    {kind:'keep',rule:'Regel',rows:[['Hätte ich bloß gefragt!']],more:{t:'A',p:'Der Gedanke',rows:[['Ich habe nicht gefragt.','','',null,'So war es.']]}}]}]};
+  const pack=lessonPack({chapter:401,level:'C1',title:'Test',steps});
+  assert.ok(pack.boards.get('c1m'));
+  assert.equal(pack.boards.get('c1m').tongue,'de');
+  assert.ok(JSON.stringify(packed(pack)).includes('c1m'));
+  const slides=require('node:fs').readFileSync('grammatik/mit-liv/live-slides.mjs','utf8');
+  assert.match(slides,/drawn=b=>b\?\.kind==='picture'&&!!b\.shot/);
+  // LivStage is a constant of the page, not a property of window.
+  assert.ok(!/window\.LivStage/.test(slides));
+});
+
+test('the files of a picture are known without opening them',()=>{
+  const fs=require('node:fs'),vm=require('node:vm');let made=0;
+  const ctx=new Proxy({},{get:(t,k)=>k in t?t[k]:k==='measureText'?()=>({width:10}):/Gradient/.test(String(k))?()=>({addColorStop(){}}):()=>{},set:(t,k,v)=>(t[k]=v,true)});
+  const room={document:{createElement:()=>({getContext:()=>ctx,width:0,height:0})},Image:class{constructor(){made++}},Path2D:class{moveTo(){}lineTo(){}},matchMedia:()=>({matches:true}),requestAnimationFrame(){},console};
+  const read=f=>fs.readFileSync('grammatik/mit-liv/'+f,'utf8');
+  room.window=room;vm.createContext(room);
+  const order=[...read('verbs.html').matchAll(/<script src="((?!http)[\w-]+\.js)[^"]*"/g)].map(m=>m[1]);
+  let known=null;
+  try{vm.runInContext(order.slice(0,order.indexOf('steps-scenes.js')+1).map(read).join(';\n')+';globalThis.stage=LivStage',room);known=room.stage.files('kitchen | lena:ask@240,470; theke@520,590,95; topf@660,500,130')}catch(e){known=e}
+  assert.ok(Array.isArray(known),String(known?.stack||known));
+  assert.ok(known.length&&known.every(f=>/^[\w/-]+\.webp$/.test(f)),known.join());
+  assert.equal(made,0);
+});

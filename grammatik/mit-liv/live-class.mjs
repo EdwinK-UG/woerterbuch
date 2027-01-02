@@ -391,7 +391,7 @@ export function conversation(host,api,cue,back){
         timer=setInterval(()=>{if(klass?.state==='playing')deadline=performance.now()+remaining;remaining=Math.max(0,deadline-performance.now());layout();if(!remaining)stop('limit');},500);
         break;
       case 'end':stop(d.reason,d.remaining);break;
-      case 'board':if(response||playing.size){api.prepare?.(d.keys);wanted.push({keys:d.keys,word:d.word||0});settle(!response&&!playing.size)}break;
+      case 'board':if(response||playing.size){if(Array.isArray(d.rows))api.write?.(d.keys[0],d.rows);api.prepare?.(d.keys);wanted.push({keys:d.keys,word:d.word||0});settle(!response&&!playing.size)}break;
       case 'interrupt':nudged=false;cut(!/^class\//.test(choice.value));note.textContent='I’m listening…';break;
       case 'pace':
         if([0,1,2].includes(d.level))speed.value=String(d.level);

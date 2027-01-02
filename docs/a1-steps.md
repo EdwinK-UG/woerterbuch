@@ -59,3 +59,11 @@ An open exercise shows a pale "Next", a practice task shows "Skip for now". Neit
 `live-context.mjs` turns the open lesson into what the call may know: one line about the screen (at most 235 characters) and an index of all scenes, then the film clips. Scene 3 and clip 3 mean the same topic. A reply that would solve the open exercise is stopped before it is heard, and the example appears on the board instead. While a lesson recording plays, the microphone sends nothing.
 
 Microphone, consent, cost limits and the model itself belong to the tutor, not to the lesson.
+
+How the call listens and shows (`live-class.mjs`, `live-slides.mjs`, `live-pack.mjs`, for A1 and C1):
+
+- **The learner speaks first.** The microphone runs from the tap on. Up to about five seconds that are spoken before the line is open are kept and sent afterwards. The service says hello only after a while of silence. The introduction starts with its button or when somebody asks for it.
+- **Her volume never changes** because of a sound. Only the message `interrupt` stops her, and the service sends it when words were meant for her.
+- **Slides:** a picture's files are fetched one after the other during the call (`fetchAhead`, `LivStage.files`), and a picture that is not complete yet shows its sentence first. When an interruption cuts off a planned slide, the page reports what is really on the screen (`explainView`).
+- **C1:** every section has the rule board (`c3r`) and the board with its idea line by line (`c3m`, from `c1/explain.js`). Sentences there have no picture, so they are shown without an empty frame.
+- **Slides that Liv writes:** a message `board` with `rows` (`[[German, meaning], …]`, at most three, key `w1`, `w2`, …) puts up a sentence that no board of the chapter has. `*word*` is marked, `✗` stands before something wrong.

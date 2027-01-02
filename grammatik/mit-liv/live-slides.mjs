@@ -19,7 +19,7 @@ export function teachingBoard(shell,el,button,notify,pack,{onPage=()=>false,leak
   function hide(){shown=[];parts=[];box.hidden=true;shell.classList.remove('showing');place.replaceChildren();strip.hidden=true;strip.textContent=''}
   const drawn=b=>b?.kind==='picture'&&!!b.shot&&!!window.LivStep?.picture;
   // null when a picture can be drawn at once, otherwise a promise that says whether its parts came.
-  const coming=b=>{try{return window.LivStage?.ready?.(b.shot)??null}catch{return Promise.resolve(false)}};
+  const coming=b=>{try{return typeof LivStage==='undefined'?null:LivStage.ready(b.shot)}catch{return Promise.resolve(false)}};
   function picture(b){
     const slide=el('figure',null,'slide drawn'),text=el('figcaption',null,'slideText'),de=el('strong',b.de);
     de.lang='de';text.append(de);if(b.en)text.append(el('span',b.en));slide.append(text);
@@ -34,15 +34,27 @@ export function teachingBoard(shell,el,button,notify,pack,{onPage=()=>false,leak
     slide.classList.add('said');
     return [slide,()=>wait.then(came=>{if(came&&slide.isConnected){paint();fit()}})];
   }
+  // A slide that Liv writes herself during the call: one to three sentences, with what they mean where that helps.
+  const write=(key,rows)=>{
+    const list=rows.slice(0,3).filter(r=>Array.isArray(r)&&typeof r[0]==='string').map(r=>[r[0].slice(0,200),String(r[1]??'').slice(0,120)]);
+    if(/^w\d{1,3}$/.test(key)&&list.length)pack.boards.set(key,{k:key,kind:'pen',title:'',rows:list.map(r=>[r[0].replaceAll('*','')]),cells:list.map(([de,en])=>[de,'','',en])});
+  };
   // The pictures of these boards are fetched before Liv comes to them.
   const prepare=keys=>{for(const k of keys){const b=pack.boards.get(k);if(drawn(b))coming(b)}};
-  // During a call the chapter's pictures come one after the other, so that none of them is waited for later. Each of them
-  // weighs as much as a few seconds of Liv's voice. Somebody who saves data gets them only when they are shown.
-  let ahead=0;
+  // During a call the files of the chapter's pictures come one after the other, so that none of them is waited for later.
+  // They are only fetched, not opened: a phone has little memory for pictures. On a slow line every file is followed by a
+  // pause as long as itself, because Liv's voice comes first. Somebody who saves data gets them only when they are shown.
+  const fetched=new Set();let ahead=0;
   async function fetchAhead(on){
-    const mine=++ahead;if(!on||navigator.connection?.saveData)return;
-    await new Promise(r=>setTimeout(r,2500));
-    for(const b of pack.boards.values()){if(mine!==ahead)return;if(drawn(b))await coming(b)}
+    const mine=++ahead;if(!on||navigator.connection?.saveData||typeof LivStage==='undefined')return;
+    const rest=ms=>new Promise(r=>setTimeout(r,ms));await rest(2500);
+    for(const b of pack.boards.values())if(drawn(b)){
+      let files=[];try{files=LivStage.files(b.shot)}catch{}
+      for(const f of files){
+        if(mine!==ahead)return;if(fetched.has(f))continue;fetched.add(f);
+        const start=Date.now();try{await (await fetch(f,{priority:'low'})).blob()}catch{fetched.delete(f)}
+        const took=Date.now()-start;if(took>800)await rest(took);
+      }}
   }
   function table(b){
     const slide=el('div',null,'slide ruled'),grid=el('div',null,'rows');grid.lang='de';
@@ -106,5 +118,5 @@ export function teachingBoard(shell,el,button,notify,pack,{onPage=()=>false,leak
   // A new answer begins: words that stood alone go away, boards stay until Liv decides.
   function turn(){if(!shown.length)hide();else{strip.hidden=true;for(const p of parts)p.node.classList.remove('now')}}
   addEventListener('resize',()=>{if(!box.hidden)fit()});
-  return {show,say,turn,hide,prepare,fetchAhead,get keys(){return shown}};
+  return {show,say,turn,hide,write,prepare,fetchAhead,get keys(){return shown}};
 }
