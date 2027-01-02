@@ -74,7 +74,7 @@ export function conversation(host,api,cue,back){
   const providerRow=el('label','Voice','speedRow');
   const provider=el('select');provider.setAttribute('aria-label','Liv’s voice');
   provider.add(new Option('Liv · Hybrid',''));providerRow.append(provider);
-  let company='ElevenLabs, Google or Microsoft';
+  let company='ElevenLabs, Microsoft or Google';
   const voiceUsage=el('small','','apiUsage');voiceUsage.hidden=true;
   let characters=0;
   const sub=el('div','');sub.className='speech';sub.setAttribute('aria-live','polite');
@@ -487,7 +487,7 @@ export function conversation(host,api,cue,back){
       if(Array.isArray(state.voices))state.voices.forEach((label,i)=>provider.add(new Option(label,String(i))));
       if(state.voices?.length)provider.remove(0);
       if(state.company){company=state.company;tell();}
-      else if(state.voice==='azure'){company='Google or Microsoft';tell();}
+      else if(state.voice==='azure'){company='Microsoft or Google';tell();}
       if(!state.voices?.length){
         const off=new Option('ElevenLabs · setup needed','');off.disabled=true;provider.add(off);
       }
